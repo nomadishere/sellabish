@@ -75,7 +75,7 @@ body.in.chat #chat{top:60px}
 #bar::-webkit-scrollbar{display:none}
 #mc{color:#d9b95a;font-weight:700}
 #ppl button.glow::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:8px;background:#40E0D0;box-shadow:0 0 10px 3px rgba(64,224,208,.8)}
-#ppl button.dim{opacity:.45}
+#ppl button.dim{opacity:1}#ppl button.sel{background:rgba(64,224,208,.22)}
 #brief{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:9;width:min(420px,calc(100vw - 24px));padding:12px 14px;border-radius:14px;background:rgba(6,6,8,.9);border:1px solid rgba(217,185,90,.5);color:#eaf7f5;font:14px system-ui,sans-serif;line-height:1.4}
 #brief.show{display:block}
 #brief b{display:block;color:#d9b95a;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
@@ -151,7 +151,7 @@ html[data-mode=day] .m{background:var(--card);color:var(--ink)}
 #mic svg{width:17px;height:17px}
 #mic.on{background:linear-gradient(180deg,#F0D890,#C9962F)!important;color:var(--medalink)!important;animation:none!important}
 </style></head><body><iframe id="web" title="Indra roots web" allow="fullscreen"></iframe><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
-<div id="ppl"><div class="h">Group chats</div><button data-k="chat">God mode chat <small>Izzy, Waz and Juicy</small></button><div class="h">Agents</div><button data-k="chat" data-who="Izzy">Izzy</button><button data-k="chat" data-who="Waz">Waz</button><button data-k="soon">Ace</button><button data-k="soon">Jayden</button><button data-k="soon">Michelle</button><button data-k="soon">Mosaic</button><div class="h">Top nine</div><button data-k="soon">Empress Alexandra</button><button data-k="soon">Joey</button><button data-k="soon">Mom</button><button data-k="soon">Ace</button><button data-k="soon">Joey (second)</button><button data-k="soon">Sydney</button><button data-k="soon">Nusheen</button><button data-k="soon">Naomi</button><button data-k="soon">Cath</button></div><div id="toast"></div><div id="brief"></div><div id="strip"><div id="sel"><button data-s="contacts" class="on">Contacts</button><button data-s="images">Images</button><button data-s="videos">Videos</button><button data-s="texts">Texts</button></div><div id="film"></div></div><div id="ov"><div class="ovh"><b id="ovt"></b><button id="ovx" type="button">Close</button></div><div id="ovb"></div></div><div id="wrap">
+<div id="ppl"><div class="h">Group chats</div><button data-k="chat">God mode chat <small>Izzy, Waz and Juicy</small></button><div class="h">Agents</div><button data-k="chat" data-who="Tina">Tina</button><button data-k="chat" data-who="Ryan">Ryan</button><button data-k="chat" data-who="Izzy">Izzy</button><button data-k="chat" data-who="Waz">Waz</button><button data-k="soon">Ace</button><button data-k="soon">Jayden</button><button data-k="soon">Michelle</button><button data-k="soon">Mosaic</button><div class="h">Top nine</div><button data-k="soon">Empress Alexandra</button><button data-k="soon">Joey</button><button data-k="soon">Mom</button><button data-k="soon">Ace</button><button data-k="soon">Joey (second)</button><button data-k="soon">Sydney</button><button data-k="soon">Nusheen</button><button data-k="soon">Naomi</button><button data-k="soon">Cath</button></div><div id="toast"></div><div id="brief"></div><div id="strip"><div id="sel"><button data-s="contacts" class="on">Contacts</button><button data-s="images">Images</button><button data-s="videos">Videos</button><button data-s="texts">Texts</button></div><div id="film"></div></div><div id="ov"><div class="ovh"><b id="ovt"></b><button id="ovx" type="button">Close</button></div><div id="ovb"></div></div><div id="wrap">
 
 <div id="login">
   <h1 class="gold">God mode</h1>
@@ -170,7 +170,7 @@ html[data-mode=day] .m{background:var(--card);color:var(--ink)}
   </div>
   <div id="msgs"></div>
   <div class="err" id="err2"></div>
-  <form id="send"><input id="tx" placeholder="Say something" autocomplete="off"><button id="mic" type="button" aria-label="Talk" title="Talk"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button><button class="btn" type="submit">Send</button></form>
+  <form id="send"><input id="tx" placeholder="Talk to Tina" autocomplete="off"><button id="mic" type="button" aria-label="Talk" title="Talk"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button><button class="btn" type="submit">Send</button></form>
 </div>
 
 </div>
@@ -211,7 +211,7 @@ function poll(){
 $("go").onclick=function(){$("err").textContent="";
   auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
-$("send").onsubmit=function(e){e.preventDefault();var t=$("tx").value.trim();if(!t)return;
+$("send").onsubmit=function(e){e.preventDefault();var t=$("tx").value.trim();if(!t)return;var TG=window.TARGET||"Tina";if(!/^\s*(tina|ryan|izzy|waz)\b/i.test(t))t=TG+", "+t;
   fetch(U+"/rest/v1/messages",{method:"POST",headers:Object.assign(hdr(),{Prefer:"return=minimal"}),body:JSON.stringify({conversation_id:CONV,speaker_name:me,words:t})})
   .then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error(x)});$("tx").value="";poll()}).catch(function(e){$("err2").textContent="Not sent: "+e.message})};
 $("mv").onclick=function(){document.body.classList.remove("chat")};
@@ -240,7 +240,7 @@ function W(){var f=document.getElementById("web");try{return f&&f.contentWindow&
 function ppl(on){document.getElementById("ppl").classList.toggle("show",on);document.getElementById("bppl").classList.toggle("on",on)}
 document.getElementById("bchat").onclick=function(){ppl(false);document.body.classList.toggle("chat")};
 document.getElementById("bppl").onclick=function(){ppl(!document.getElementById("ppl").classList.contains("show"))};
-document.getElementById("ppl").onclick=function(e){var b=e.target.closest("button");if(!b)return;ppl(false);if(b.dataset.k==="chat")document.body.classList.add("chat");else T(b.firstChild.textContent.trim()+": chat opens here soon. Sending to people waits for your yes.")};
+document.getElementById("ppl").onclick=function(e){var b=e.target.closest("button");if(!b)return;ppl(false);if(b.dataset.who){window.TARGET=b.dataset.who;document.getElementById("tx").placeholder="Talk to "+b.dataset.who;document.querySelectorAll("#ppl button.sel").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}if(b.dataset.k==="chat")document.body.classList.add("chat");else T(b.firstChild.textContent.trim()+": chat opens here soon. Sending to people waits for your yes.")};
 document.getElementById("bgame").onclick=function(){T("Opening the Kira game. It works on devices signed into your Tailscale.");window.open(GAME,"_blank","noopener")};
 document.getElementById("bsend").onclick=function(){var w=W();if(!w){T("Load the web first.");return}try{var d=w.document,ct=d.getElementById("ct").textContent.trim(),cp=d.getElementById("cp").textContent.trim();if(!ct){T("Tap an orb first, then Send to chat.");return}var tx=document.getElementById("tx");tx.value=(tx.value?tx.value+" ":"")+"[orb: "+ct+(cp?" - "+cp.slice(0,240):"")+"] ";document.body.classList.add("chat");tx.focus();T("Orb added to your message. Press Send when ready.")}catch(e){T("Could not read that orb.")}};
 function go(word,label){var w=W();if(!w){T("Load the web first.");return}try{w.goWord(word);T(label)}catch(e){T(label+" did not find it.")}}
