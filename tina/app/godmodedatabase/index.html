@@ -27,7 +27,19 @@ button{font:500 13px system-ui,-apple-system,sans-serif;color:var(--ink);cursor:
 #app{position:fixed;inset:0;z-index:1;display:flex}
 #side{width:300px;flex:none;background:var(--side);border-right:.5px solid var(--line);display:flex;flex-direction:column;min-height:0}
 #side .top{padding:12px;display:flex;gap:8px;align-items:center}
-#side .top b{font:600 13px system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--turq);flex:1}
+#tina-brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+#tina-face{width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:50%;overflow:hidden;flex:none;background:var(--in)}
+#tina-face img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 20%}
+#tina-brand strong,#tina-brand small{display:block}
+#tina-brand strong{font:600 19px Georgia,serif;color:var(--ink)}
+#tina-brand small{font:500 12px system-ui;color:#7cc5ff}
+html[data-mode=day] #tina-brand small{color:#125d9a}
+#tina-face-options{margin:0 12px 8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+#tina-face-options[hidden],#search-results[hidden]{display:none}
+#search-results{overflow:auto;flex:0 1 45%;min-height:0;padding:0 6px 14px}
+#lists{min-height:0}
+#search-results .search-hit{padding:8px;font-size:13px;overflow-wrap:anywhere}
+#search-results .search-hit small{display:block;color:var(--mut)}
 #xs{display:none}
 #q{margin:0 12px 8px;height:34px;border-radius:10px;border:.5px solid var(--line);background:var(--in);color:var(--ink);padding:0 10px;font-size:14px}
 #lists{overflow:auto;flex:1;padding:0 6px 14px;overscroll-behavior:contain}
@@ -143,6 +155,11 @@ html[data-mode=day] #tina-cap-save{color:#087043}
   display:flex;flex-wrap:wrap;gap:6px;box-shadow:0 12px 26px var(--shadow)}
 @media(max-width:390px){#bar{gap:3px;padding:4px}#bar>button{padding:0 7px;font-size:11px}
 #bar-more summary{padding:0 7px}}
+@media(max-width:800px){
+  body.in #side.open{width:100%;border-radius:0;background:var(--side)}
+  body.in:has(#side.open) #main,body.in:has(#side.open) #bar,
+  body.in:has(#side.open) #ppl,body.in:has(#side.open) #lnk{visibility:hidden}
+}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Show secondary controls" title="Show secondary controls">☰</summary><div id="bar-extra"><button id="bweb" type="button">Web</button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></details></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
@@ -154,8 +171,16 @@ html[data-mode=day] #tina-cap-save{color:#087043}
 </div>
 <div id="app" class="hide">
   <aside id="side">
-    <div class="top"><b>God mode database</b><button class="pill" id="xs" title="Hide">✕</button></div>
-    <input id="q" placeholder="Search chats">
+    <div class="top"><div id="tina-brand">
+      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
+      <span><strong>Tina</strong><small>God Mode Database</small></span>
+    </div><button class="pill" id="xs" title="Hide" aria-label="Hide navigation">✕</button></div>
+    <div id="tina-face-options" hidden>
+      <button type="button" class="pill" data-portrait="ocean">Ocean</button>
+      <button type="button" class="pill" data-portrait="oshun">Oshun portrait</button>
+    </div>
+    <input id="q" type="search" aria-label="Search God Mode" placeholder="Search chats, texts, people" title="Press Enter to search message contents" maxlength="100">
+    <div id="search-results" hidden aria-live="polite"></div>
     <div id="lists"></div>
   </aside>
   <section id="main">
@@ -311,20 +336,81 @@ $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclic
 $("out").onclick=function(){ls(SK,"");location.reload()};
 function ago(d){var s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+"m";if(s<86400)return Math.round(s/3600)+"h";return Math.round(s/86400)+"d"}
 function loadSide(){loadVers();loadNav();rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
+var PORTRAITS={ocean:"tina-ocean.jpg",oshun:"tina-oshun.jpg"};
+function setPortrait(value){
+  if(!Object.prototype.hasOwnProperty.call(PORTRAITS,value)) value="ocean";
+  $("tina-portrait").src=PORTRAITS[value];
+  $("tina-face-options").querySelectorAll("[data-portrait]").forEach(function(button){
+    button.setAttribute("aria-pressed",String(button.dataset.portrait===value));
+  });
+  ls("tina_portrait",value);
+}
+setPortrait(ls("tina_portrait")||"ocean");
+$("tina-face").onclick=function(){
+  var options=$("tina-face-options");options.hidden=!options.hidden;
+  this.setAttribute("aria-expanded",String(!options.hidden));
+};
+$("tina-face-options").onclick=function(event){
+  var button=event.target.closest("[data-portrait]");if(!button)return;
+  setPortrait(button.dataset.portrait);$("tina-face-options").hidden=true;
+  $("tina-face").setAttribute("aria-expanded","false");$("tina-face").focus();
+};
 var OPEN=(function(){try{return JSON.parse(localStorage.getItem("gm_open")||"null")||{}}catch(e){return{}}})(),PROJ=[],PPL=[];
 function sec(k,title,def){var o=OPEN[k]===undefined?def:OPEN[k];return{o:o,h:'<button class="sh" data-k="'+k+'"><span>'+(o?"\u25BE":"\u25B8")+'</span> '+title+'</button>'}}
 function drawSide(){
   var q=$("q").value.trim().toLowerCase(),h="",x;
-  x=sec("ppl","People <small>"+PPL.length+"</small>",true);h+=x.h;if(x.o)PPL.slice(0,9).forEach(function(p){h+='<button class="it" data-p="'+esc(p.name)+'"><span>'+esc(p.name)+'</span><small>'+esc(p.rel||"")+'</small></button>'});
+  x=sec("ppl","People <small>"+PPL.length+"</small>",true);h+=x.h;if(x.o)PPL.filter(function(p){return !q||p.name.toLowerCase().includes(q)}).slice(0,q?30:9).forEach(function(p){h+='<button class="it" data-p="'+esc(p.name)+'"><span>'+esc(p.name)+'</span><small>'+esc(p.rel||"")+'</small></button>'});
   x=sec("ag","Agents <small>"+AG.length+"</small>",true);h+=x.h;if(x.o)AG.forEach(function(a){h+='<button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+a+'"><span>'+a+(a==="Waz"?" (CEO Waz)":"")+'</span></button>';var nm=ALIAS[a]||a,L=VERS.filter(function(v){return v.agent===nm});if(L.length){h+='<div class="vrow">';L.forEach(function(v){h+='<button class="vb'+(saved==="ver:"+v.id?' sel':'')+'" data-v="'+v.id+'" data-t="'+esc(a+' '+v.version)+'">'+esc(v.version)+'</button>'});h+='</div>'}});
   x=sec("pr","Projects <small>"+PROJ.length+"</small>",true);h+=x.h;if(x.o)PROJ.forEach(function(p){if(q&&p.name.toLowerCase().indexOf(q)<0)return;h+='<button class="it'+(saved==="proj:"+p.id?' sel':'')+'" data-j="'+p.id+'" data-t="'+esc(p.name)+'"><span>'+esc(p.name)+'</span><small>'+esc(p.status||"")+'</small></button>'});
   x=sec("gr","Groups",false);h+=x.h+'<button class="pill" id="ng" style="height:24px;padding:0 10px;margin:0 0 6px 12px">+ New group</button>';if(x.o)convs.forEach(function(c){if(c.id===DEF)return;if(q&&(c.name||"").toLowerCase().indexOf(q)<0)return;h+='<button class="it'+(conv===c.id&&!saved?' sel':'')+'" data-c="'+c.id+'"><span>'+esc(c.name)+'</span><small>'+esc((c.members||[]).join(", "))+'</small></button>'});
-  x=sec("ch","Chats <small>"+chats.length+"</small>",true);h+=x.h;if(x.o)chats.forEach(function(c){var t=c.title||c.ref;if(q&&t.toLowerCase().indexOf(q)<0)return;h+='<button class="it'+(saved===c.ref?' sel':'')+'" data-r="'+esc(c.ref)+'" data-t="'+esc(t)+'"><span>'+esc(t)+'</span><small>'+c.n+' turns \u00b7 '+ago(c.last)+' ago</small></button>'});
+  x=sec("ch","Chats <small>"+chats.length+"</small>",true);h+=x.h;
+  if(x.o){var groups=new Map();chats.forEach(function(c){
+    var title=c.title||c.ref;if(q&&!title.toLowerCase().includes(q))return;
+    var group=/codex/i.test(title)?"Codex":/claude/i.test(title)?"Claude":
+      AG.find(function(agent){return title.toLowerCase().includes(agent.toLowerCase())})||"Other chats";
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(c);
+  });groups.forEach(function(rows,group){
+    h+='<div class="h">'+esc(group)+'</div>';
+    rows.forEach(function(c){var title=c.title||c.ref;
+      h+='<button class="it'+(saved===c.ref?' sel':'')+'" data-r="'+esc(c.ref)+'" data-t="'+esc(title)+'"><span>'+esc(title)+'</span><small>'+c.n+' turns · '+ago(c.last)+' ago</small></button>';
+    });
+  });}
   $("lists").innerHTML=h
 }
 function loadNav(){rpc("gm_web_projects").then(function(a){if(Array.isArray(a)){PROJ=a;drawSide()}}).catch(function(){});rpc("gm_web_people").then(function(a){if(Array.isArray(a)){PPL=a;drawSide()}}).catch(function(){})}
 function openProj(id,t){saved="proj:"+id;savedT="Ryan on "+t;SV="";HIST='<div class="m"><div class="w">Project <b>'+esc(t)+'</b>. Ryan has the goal and notes loaded. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
-$("q").oninput=drawSide;
+var searchRevision=0;
+$("q").oninput=function(){
+  drawSide();searchRevision++;
+  var results=$("search-results");results.hidden=true;results.textContent="";
+};
+$("q").onkeydown=async function(event){
+  if(event.key!=="Enter"||!S||me!=="Woz")return;
+  event.preventDefault();
+  var query=this.value.trim(),revision=++searchRevision,results=$("search-results");
+  if(query.length<3)return;
+  results.hidden=false;results.textContent="Searching messages…";
+  try {
+      var rows=await rpc("gm_web_owner_search",{p_query:query});
+      if(revision!==searchRevision)return;
+      if(!Array.isArray(rows))throw new Error("Search failed");
+      results.textContent="";
+      if(!rows.length){results.textContent="No matching messages.";return}
+      var groups=new Map();
+      rows.forEach(function(hit){if(!groups.has(hit.kind))groups.set(hit.kind,[]);groups.get(hit.kind).push(hit)});
+      groups.forEach(function(matches,kind){
+        var heading=document.createElement("div");heading.className="h";heading.textContent=kind;results.append(heading);
+        matches.forEach(function(hit){
+          var el=document.createElement(hit.ref?"button":"div");
+          el.className=hit.ref?"it search-hit":"search-hit";el.textContent=hit.title;
+          var snippet=document.createElement("small");snippet.textContent=hit.snippet||"";el.append(snippet);
+          if(hit.ref){el.type="button";el.onclick=function(){$("side").classList.remove("open");openSaved(hit.ref,hit.title)}}
+          results.append(el);
+        });
+      });results.hidden=false;
+  }catch(error){if(revision===searchRevision){results.textContent="Message search is unavailable.";results.hidden=false}}
+};
 $("lists").onclick=function(e){
   if(e.target.id==="ng"){groupModal();return}
   var sh=e.target.closest("button.sh");if(sh){OPEN[sh.dataset.k]=!(OPEN[sh.dataset.k]===undefined?(sh.dataset.k!=="gr"):OPEN[sh.dataset.k]);try{localStorage.setItem("gm_open",JSON.stringify(OPEN))}catch(e){}drawSide();return}var pb=e.target.closest("button.it[data-p]");if(pb){$("q").value=pb.dataset.p;drawSide();return}var jb=e.target.closest("button.it[data-j]");if(jb){$("side").classList.remove("open");openProj(jb.dataset.j,jb.dataset.t);return}var vb=e.target.closest("button.vb");if(vb){$("side").classList.remove("open");openVer(vb.dataset.v,vb.dataset.t);return}var b=e.target.closest("button.it");if(!b)return;$("side").classList.remove("open");
