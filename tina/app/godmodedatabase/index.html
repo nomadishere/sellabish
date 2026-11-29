@@ -96,12 +96,11 @@ html[data-mode=day][data-vibe=sky]{--ink:#12303A;--accent:#12A596;--hi:#0b7a6f;-
 html[data-mode=day][data-vibe=rose]{--ink:#3A2024;--accent:#C9806A;--hi:#9b4e3b;--grad:linear-gradient(120deg,#b86f5a,#f1c3b0 48%,#C9806A);--line:rgba(201,128,106,.38);--line2:rgba(201,128,106,.75);--rim:rgba(201,128,106,.3);--gl:201,128,106}
 #bar{background:var(--glassfill);border:.5px solid var(--line);border-radius:999px;box-shadow:0 1px 2px var(--shadow),0 10px 30px -14px var(--shadow);gap:5px;padding:5px 7px;font-family:system-ui,-apple-system,sans-serif}
 #bar button{position:relative;height:36px;padding:0 13px;border-radius:999px;font:500 12.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.01em;text-transform:none;color:var(--ink);text-shadow:none;border:.5px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%,rgba(255,255,255,.05)),var(--glassfill);box-shadow:inset 0 .5px 0 rgba(255,255,255,.45),inset 0 -.5px 0 rgba(0,0,0,.18),0 1px 2px var(--shadow);transition:transform .14s ease,box-shadow .5s ease,filter .4s}
-html[data-mode=day] #bar button:not(#bsend){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,243,238,.8)),var(--glassfill);box-shadow:inset 0 .5px 0 #fff,inset 0 -.5px 0 rgba(60,40,10,.12),0 1px 2px rgba(60,40,10,.14)}
+html[data-mode=day] #bar button{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,243,238,.8)),var(--glassfill);box-shadow:inset 0 .5px 0 #fff,inset 0 -.5px 0 rgba(60,40,10,.12),0 1px 2px rgba(60,40,10,.14)}
 #bar button:hover{filter:brightness(1.08)}
 #bar button:active{transform:scale(.97);box-shadow:inset 0 1px 3px rgba(0,0,0,.25);filter:brightness(.94)}
 #bar button.on{color:var(--hi);border-color:var(--line2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--line2),0 1px 2px var(--shadow);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(var(--gl),.12)),var(--glassfill)}
 #bar button.on:before{content:"";position:absolute;bottom:-5px;left:50%;width:4px;height:4px;margin-left:-2px;background:var(--crystal);transform:rotate(45deg);opacity:.85}
-#bar button#bsend,#bar button#bsend:hover{height:38px;border:0;color:var(--medalink);font-family:var(--serif);font-weight:600;letter-spacing:.03em;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%,rgba(0,0,0,.10)),linear-gradient(180deg,#F0D890,#C9962F);box-shadow:inset 0 .5px 0 rgba(255,255,255,.8),inset 0 -.5px 0 rgba(90,55,5,.35),0 1px 3px rgba(var(--gl),.35)}
 #bar button span{font-size:10px;opacity:.9;background:var(--grad);color:var(--medalink);border-radius:999px;padding:1px 6px;margin-left:4px;font-weight:600}
 #bvibe{display:none!important}#bday{min-width:64px}
 #ppl,#ov{background:var(--card);border:.5px solid var(--line2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 -14px 36px -22px var(--shadow);color:var(--ink)}
@@ -126,17 +125,25 @@ body.in #bar{display:flex}
 #tina-control-form input{width:5.4rem;max-width:100%}
 #tina-emergency-off{background:#8b2029;color:white;font-weight:800;min-height:42px}
 #tina-control-note{overflow-wrap:anywhere}
-#bar{overflow:visible;align-items:center;max-width:calc(100vw - 12px)}
+#tina-control-form{justify-content:flex-end}
+#tina-cap-save{min-width:44px;min-height:42px;border-radius:50%;color:#39d98a;border-color:currentColor;font-size:22px;line-height:1}
+html[data-mode=day] #tina-cap-save{color:#087043}
+#tina-stop-meter{display:flex;gap:9px;align-items:center;width:100%}
+#tina-meter-content{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+#tina-emergency-off[hidden]{display:none}
+#ppl,#lnk{left:auto!important;right:max(6px,env(safe-area-inset-right));transform:none!important}
+#bar{left:auto;right:max(6px,env(safe-area-inset-right));transform:none;overflow:visible;align-items:center;max-width:calc(100vw - 12px)}
 #bar-more{flex:none}
 #bar-more summary{cursor:pointer;list-style:none;border:.5px solid var(--line);border-radius:999px;
   height:36px;display:grid;place-items:center;padding:0 11px;color:var(--ink);font:500 12px system-ui}
+#bar-more summary{font-size:19px;line-height:1}
 #bar-more summary::-webkit-details-marker{display:none}
 #bar-extra{position:absolute;right:0;top:calc(100% + 7px);width:min(20rem,calc(100vw - 24px));
   padding:8px;background:var(--card);border:1px solid var(--line2);border-radius:14px;
   display:flex;flex-wrap:wrap;gap:6px;box-shadow:0 12px 26px var(--shadow)}
 @media(max-width:390px){#bar{gap:3px;padding:4px}#bar>button{padding:0 7px;font-size:11px}
 #bar-more summary{padding:0 7px}}
-</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bsend" type="button">Send to chat</button><details id="bar-more"><summary>More</summary><div id="bar-extra"><button id="bweb" type="button">Web</button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></details></div>
+</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Show secondary controls" title="Show secondary controls">☰</summary><div id="bar-extra"><button id="bweb" type="button">Web</button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></details></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -160,14 +167,18 @@ body.in #bar{display:flex}
       <button class="pill" id="out">Sign out</button>
     </div>
     <div id="ryan-budget" hidden>
-      <span id="ryan-budget-label">Juicy daily usage unavailable</span>
-      <progress id="ryan-budget-meter" aria-label="Juicy daily budget used" max="1" value="0" hidden></progress>
+      <div id="tina-stop-meter">
+        <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
+        <div id="tina-meter-content">
+          <span id="ryan-budget-label">Juicy daily usage unavailable</span>
+          <progress id="ryan-budget-meter" aria-label="Juicy daily budget used" max="1" value="0" hidden></progress>
+        </div>
+      </div>
       <form id="tina-control-form" hidden>
         <label>Free ($)<input id="tina-free" inputmode="decimal" autocomplete="off" required></label>
         <label>Treasurer ($)<input id="tina-treasurer" inputmode="decimal" autocomplete="off" required></label>
         <label>Daily ($)<input id="tina-daily" inputmode="decimal" autocomplete="off" required></label>
-        <button type="submit" class="pill" id="tina-cap-save">Save caps</button>
-        <button type="button" class="pill" id="tina-emergency-off">OFF</button>
+        <button type="submit" class="pill" id="tina-cap-save" aria-label="Save all three caps" title="Save all three caps">✓</button>
       </form>
       <span id="tina-control-note" role="status"></span>
     </div>
@@ -209,7 +220,7 @@ var tinaCaps=null,tinaDirty=false,tinaSending=false;
 var tinaFields={SPEND_FREE:"tina-free",SPEND_TREASURER:"tina-treasurer",DAILY_CAP:"tina-daily"};
 function renderTinaControls(data){
   var note=$("tina-control-note"),form=$("tina-control-form");
-  form.hidden=false;
+  form.hidden=false;$("tina-emergency-off").hidden=false;
   if(!data||!data.snapshot||!data.snapshot.caps||
      !Number.isFinite(Date.parse(data.observed_at))||Date.now()-Date.parse(data.observed_at)>45000){
     tinaCaps=null;$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
@@ -516,7 +527,6 @@ var barMore=$("bar-more");
 $("bar-extra").addEventListener("click",function(event){if(event.target.closest("button"))barMore.open=false});
 document.addEventListener("click",function(event){if(barMore.open&&!barMore.contains(event.target))barMore.open=false});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&barMore.open){barMore.open=false;barMore.querySelector("summary").focus()}});
-$("bsend").onclick=function(){B.classList.remove("nochat");$("tx").focus()};
 $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: ";$("tx").focus()};
 ["bwave","brew"].forEach(function(i){$(i).onclick=function(){var w=$("web").contentWindow;try{w.postMessage({gmBar:i},"*")}catch(e){}}});
 $("bchat").classList.add("on");
