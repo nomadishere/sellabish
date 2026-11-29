@@ -119,6 +119,9 @@ body.in #bar{display:flex}
 #ryan-budget progress{width:100%;height:8px;accent-color:#d9b95a}
 #ryan-files{margin:4px 14px;color:var(--ink);font:13px system-ui}
 #attach[hidden],#ryan-files[hidden]{display:none}
+#ryan-cap-form:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ryan-cap-form input{width:7rem;max-width:100%}
+#ryan-cap-note{overflow-wrap:anywhere}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bweb" type="button">Web</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
@@ -145,6 +148,14 @@ body.in #bar{display:flex}
     <div id="ryan-budget" hidden>
       <span id="ryan-budget-label">Juicy daily usage unavailable</span>
       <progress id="ryan-budget-meter" aria-label="Juicy daily budget used" max="1" value="0" hidden></progress>
+      <button type="button" class="pill" id="ryan-cap-edit">Change today’s cap</button>
+      <form id="ryan-cap-form" hidden>
+        <label for="ryan-cap-amount">Today’s cap (USD)</label>
+        <input id="ryan-cap-amount" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" required>
+        <button type="submit" class="pill" id="ryan-cap-approve">Approve until reset</button>
+        <button type="button" class="pill" id="ryan-cap-cancel">Cancel</button>
+      </form>
+      <span id="ryan-cap-note" role="status"></span>
     </div>
     <div id="tg"></div>
     <div id="msgs"></div>
@@ -180,15 +191,44 @@ function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",
 function refresh(){var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}if(!s||!s.r)return Promise.reject(new Error("none"));return auth({refresh_token:s.r},"refresh_token").then(take)}
 function api(path,opt){opt=opt||{};var h0=opt.headers;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh().then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
 window.tst=function(m){try{var e=document.getElementById("toast");if(e){e.textContent=m;e.style.opacity=1;setTimeout(function(){e.style.opacity=0},3000)}}catch(x){}}; function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);tst("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
+var currentRyanBudget=null;
+$("ryan-cap-edit").onclick=function(){
+  if(!currentRyanBudget)return;
+  $("ryan-cap-form").hidden=false;
+  $("ryan-cap-amount").value=Number(currentRyanBudget.cap_usd).toFixed(2);
+  $("ryan-cap-amount").focus()
+};
+$("ryan-cap-cancel").onclick=function(){$("ryan-cap-form").hidden=true};
+$("ryan-cap-form").onsubmit=async function(event){
+  event.preventDefault();
+  var amount=$("ryan-cap-amount"),approve=$("ryan-cap-approve");
+  if(!currentRyanBudget||!amount.reportValidity())return;
+  approve.disabled=true;
+  try{
+    await rpc("gm_ryan_cap_approve",{p_cap_usd:Number(amount.value)});
+    $("ryan-cap-form").hidden=true;
+    $("ryan-cap-note").textContent="Approved. Waiting for Ryan’s worker to apply it.";
+    refreshRyanBudget()
+  }catch(error){
+    $("ryan-cap-note").textContent=error.message||"Cap approval failed."
+  }finally{approve.disabled=false}
+};
 function renderRyanBudget(data){
   var label=$("ryan-budget-label"),meter=$("ryan-budget-meter");
-  meter.hidden=true;
+  meter.hidden=true;currentRyanBudget=null;$("ryan-cap-edit").disabled=true;
   if(!data||!Number.isFinite(Number(data.used_usd))||!Number.isFinite(Number(data.cap_usd))||
      Date.now()-Date.parse(data.observed_at)>90000||Date.now()>=Date.parse(data.resets_at)||
      !Number.isFinite(Date.parse(data.observed_at))||!Number.isFinite(Date.parse(data.resets_at))){
     label.textContent="Juicy daily usage unavailable or stale";return
   }
+  currentRyanBudget=data;$("ryan-cap-edit").disabled=false;
   var used=Number(data.used_usd),cap=Number(data.cap_usd);
+  var note=$("ryan-cap-note");
+  if(data.requested_cap_usd!=null){
+    var requested=Number(data.requested_cap_usd);
+    note.textContent=requested===cap?"Today’s approved cap is active.":"Approved $"+requested.toFixed(2)+"; waiting for Ryan’s worker."
+  }else if(!$("ryan-cap-form").hidden){note.textContent="Changes apply until the daily reset."}
+  else{note.textContent=""}
   meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
   label.textContent="Juicy daily usage · $"+used.toFixed(4)+" / $"+cap.toFixed(2)+
     " · resets "+new Date(data.resets_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})
