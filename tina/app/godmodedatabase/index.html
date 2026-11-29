@@ -326,5 +326,5 @@ $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").styl
 document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});
 $("mini").onclick=function(){B.classList.add("nochat");$("bchat").classList.remove("on")};
 $("side").addEventListener("click",function(e){if(e.target.closest(".it")){B.classList.remove("nochat");$("bchat").classList.add("on")}});
-$("bwh").onclick=function(){WH=!WH;this.textContent=WH?"Whisper on":"Whisper";if(cur)cur.volume=WH?0.25:1};$("blib").onclick=function(){try{OPEN.projects=1;OPEN.chats=1;OPEN.proj=1;localStorage.setItem("gm_open",JSON.stringify(OPEN))}catch(e){}drawSide()};$("bmir").onclick=function(){$("tx").value="miracles: ";$("tx").focus()};$("bgame").onclick=function(){window.open("http://100.90.60.123:8000/kira","_blank","noopener")};
+$("bwh").onclick=function(){WH=!WH;this.textContent=WH?"Whisper on":"Whisper";if(cur)cur.volume=WH?0.25:1};$("blib").onclick=function(){try{OPEN.pr=1;OPEN.ch=1;OPEN.ag=1;localStorage.setItem("gm_open",JSON.stringify(OPEN))}catch(e){}drawSide()};$("bmir").onclick=function(){$("tx").value="miracles: ";$("tx").focus()};$("bgame").onclick=function(){window.open("http://100.90.60.123:8000/kira","_blank","noopener")};
 })();</script></body></html>
