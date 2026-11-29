@@ -38,9 +38,9 @@ function step(){T+=.016;
  document.getElementById("st").textContent=st;requestAnimationFrame(step)}
 step();
 function pick(mx,my){var wx=(mx-W/2-cam.x)/cam.z,wy=(my-H/2-cam.y)/cam.z,b=null,bd=1e9;N.forEach(function(n){var d=Math.hypot(n.x-wx,n.y-wy);if(d<n.r*2.2+8/cam.z&&d<bd){bd=d;b=n}});return b}
-var dr=null,mv=0;c.onpointerdown=function(e){dr={x:e.clientX,y:e.clientY};mv=0};
+var dr=null,mv=0;c.style.touchAction="none";c.style.cursor="grab";c.onpointerdown=function(e){dr={x:e.clientX,y:e.clientY};mv=0;try{c.setPointerCapture(e.pointerId)}catch(_){}};
 c.onpointermove=function(e){if(dr){var dx=e.clientX-dr.x,dy=e.clientY-dr.y;mv+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy;dr={x:e.clientX,y:e.clientY}}};
-c.onpointerup=function(e){dr=null;var tp=document.getElementById("tip");if(mv<6){var n=pick(e.clientX,e.clientY);if(n){var g=n.g,h="<b>"+(g.title||"chat").replace(/</g,"&lt;")+"</b><br><small>"+g.n+" turns</small>";(g.snips||[]).slice(0,4).forEach(function(s){h+="<br>• <i>"+s.s+":</i> "+String(s.w).replace(/</g,"&lt;").slice(0,140)});tp.innerHTML=h;tp.style.display="block"}else tp.style.display="none"}};
+c.onpointercancel=function(){dr=null};c.onpointerup=function(e){dr=null;var tp=document.getElementById("tip");if(mv<6){var n=pick(e.clientX,e.clientY);if(n){var g=n.g,h="<b>"+(g.title||"chat").replace(/</g,"&lt;")+"</b><br><small>"+g.n+" turns</small>";(g.snips||[]).slice(0,4).forEach(function(s){h+="<br>• <i>"+s.s+":</i> "+String(s.w).replace(/</g,"&lt;").slice(0,140)});tp.innerHTML=h;tp.style.display="block"}else tp.style.display="none"}};
 c.onwheel=function(e){e.preventDefault();cam.z=Math.max(.25,Math.min(8,cam.z*(e.deltaY<0?1.1:.9)))};
 addEventListener("message",function(e){var d=e.data||{};if(d.gmBar==="bwave")T+=5;if(d.gmBar==="brew"){DAYS=DAYS===3?7:DAYS===7?30:DAYS===30?1:3;load()}});
 </script>
