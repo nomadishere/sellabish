@@ -114,7 +114,7 @@ body.in #bar{display:flex}
 #ppl .h{font:600 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#d9b95a;padding:10px 8px 4px;display:block}
 #ppl button{display:block;width:100%;text-align:left;background:none;border:0;font:14px system-ui;padding:8px;border-radius:8px;cursor:pointer}
 #ppl button:hover{background:rgba(64,224,208,.14)}
-</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
+.vrow{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px 10px}.vb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfe;border-radius:8px;padding:2px 8px;font:11px system-ui;cursor:pointer}.vb.sel,.vb:hover{border-color:#ffd27a;color:#ffd27a}</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -184,10 +184,10 @@ $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.tri
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
 $("out").onclick=function(){ls(SK,"");location.reload()};
 function ago(d){var s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+"m";if(s<86400)return Math.round(s/3600)+"h";return Math.round(s/86400)+"d"}
-function loadSide(){rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
+function loadSide(){loadVers();rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
 function drawSide(){
   var q=$("q").value.trim().toLowerCase(),h='<div class="h">Agents</div>';
-  AG.forEach(function(a){h+='<button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+a+'"><span>'+a+(a==="Waz"?" (CEO Waz)":"")+'</span></button>'});
+  AG.forEach(function(a){h+='<button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+a+'"><span>'+a+(a==="Waz"?" (CEO Waz)":"")+'</span></button>';var nm=ALIAS[a]||a,L=VERS.filter(function(v){return v.agent===nm});if(L.length){h+='<div class="vrow">';L.forEach(function(v){h+='<button class="vb'+(saved==="ver:"+v.id?' sel':'')+'" data-v="'+v.id+'" data-t="'+esc(a+' '+v.version)+'">'+esc(v.version)+'</button>'});h+='</div>'}});
   h+='<div class="h">Groups <button class="pill" id="ng" style="height:24px;padding:0 10px">+ New group</button></div>';
   convs.forEach(function(c){if(c.id===DEF)return;if(q&&(c.name||"").toLowerCase().indexOf(q)<0)return;h+='<button class="it'+(conv===c.id&&!saved?' sel':'')+'" data-c="'+c.id+'"><span>'+esc(c.name)+'</span><small>'+esc((c.members||[]).join(", "))+'</small></button>'});
   h+='<div class="h">Saved chats ('+chats.length+')</div>';
@@ -197,7 +197,7 @@ function drawSide(){
 $("q").oninput=drawSide;
 $("lists").onclick=function(e){
   if(e.target.id==="ng"){groupModal();return}
-  var b=e.target.closest("button.it");if(!b)return;$("side").classList.remove("open");
+  var vb=e.target.closest("button.vb");if(vb){$("side").classList.remove("open");openVer(vb.dataset.v,vb.dataset.t);return}var b=e.target.closest("button.it");if(!b)return;$("side").classList.remove("open");
   if(b.dataset.a)openConv(DEF,b.dataset.a);else if(b.dataset.c)openConv(b.dataset.c,"ALL");else if(b.dataset.r)openSaved(b.dataset.r,b.dataset.t)
 };
 $("xs").onclick=function(){$("side").classList.remove("open")};$("menu").onclick=function(){$("side").classList.add("open")};
@@ -208,16 +208,26 @@ function chips(){
   mem.forEach(function(a){h+='<button class="pill'+(target===a?' on':'')+'" data-t="'+a+'">'+a+'</button>'});$("tg").innerHTML=h
 }
 $("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;target=b.dataset.t;if(conv===DEF)$("title").textContent=target;ph();chips();drawSide()};
-function ph(){$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
+function ph(){if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
 function openConv(id,t){saved=null;conv=id;target=(id===DEF&&(t==="ALL"||!t))?"Tina":t;lastId=0;firstLoad=true;
   var c=convs.filter(function(x){return x.id===id})[0];$("title").textContent=id===DEF?target:(c?c.name:"Group");
   $("msgs").innerHTML="";$("ro").classList.add("hide");$("comp").classList.remove("hide");ph();chips();drawSide();poll(true);setTimeout(function(){$("tx").focus()},50)}
-function openSaved(ref,t){saved=ref;$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.add("hide");$("ro").classList.remove("hide");$("ro").textContent="Saved chat from the God mode database. Read only.";$("msgs").innerHTML='<div class="m"><div class="w">Loading…</div></div>';drawSide();
-  rpc("gm_web_turns",{p_ref:ref,p_limit:200}).then(function(a){if(saved!==ref)return;var h="";(Array.isArray(a)?a:[]).forEach(function(m){var mine=/^(woz|justin)$/i.test(m.speaker||"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.said_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});$("msgs").innerHTML=h||'<div class="m"><div class="w">No turns.</div></div>';$("msgs").scrollTop=$("msgs").scrollHeight})}
+var savedT="",SV="",HIST="",VERS=[],ctxLast=0,ctxT=null;
+var ALIAS={"Ryan":"Dream Developer","Michelle":"Dream Designer","Waz":"Woz-ADMIN","Tina":"Tina","Izzy":"Izzy","Ale":"Ale","Treasurer":"Treasurer","Taskmaster":"Taskmaster","Jayden":"Jayden","Mosaic":"Mosaic","Sophia":"Sophia","Professor Indra":"Professor Indra","Turn Analyzer":"Turn Analyzer"};
+function agentOf(t){t=t||"";var best="Tina";AG.concat(["Juicy"]).forEach(function(a){});for(var i=0;i<AG.length;i++){if(new RegExp("\\b"+AG[i]+"\\b","i").test(t))return AG[i]}if(/waz|woz-admin/i.test(t))return"Waz";if(/dream dev/i.test(t))return"Ryan";if(/dream design/i.test(t))return"Michelle";return best}
+function pickVer(t){if(!VERS.length)return"";var ag=agentOf(t),nm=ALIAS[ag]||ag,m=(t||"").match(/v(\d+(?:\.\d+)?)/i),L=VERS.filter(function(v){return v.agent===nm});if(!L.length)return"";if(m){var w=m[1].indexOf(".")<0?m[1]+".0":m[1],f=L.filter(function(v){return v.version==="v"+w});if(f.length)return f[f.length-1].id}return L[L.length-1].id}
+function loadVers(){rpc("gm_web_agent_versions").then(function(a){if(Array.isArray(a)){VERS=a;drawSide()}}).catch(function(){})}
+function ctxTimer(){ctxLast=0;if(ctxT)clearInterval(ctxT);ctxT=setInterval(function(){if(saved)pollCtx()},3000)}
+function pollCtx(force){if(!saved)return;var ref=saved.indexOf("ver:")===0?"-":saved,key=saved;rpc("gm_web_ctx_msgs",{p_ref:ref}).then(function(a){if(saved!==key||!Array.isArray(a))return;var tail=a.length?a[a.length-1].id:0;if(tail===ctxLast&&!force)return;var prev=ctxLast;ctxLast=tail;var h=HIST;
+ a.forEach(function(m){var mine=m.s===me,w=String(m.w).replace(/^\[\[ctx:[^\]]*\]\]\s*/,"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.s==="Waz"?"CEO Waz":m.s)+'</div><div class="w">'+esc(w)+'</div><div class="t">'+new Date(m.t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';if(prev&&m.id>prev&&!mine)speak(m.s,w,m.id)});
+ var box=$("msgs");box.innerHTML=h||'<div class="m"><div class="w">Say something.</div></div>';box.scrollTop=box.scrollHeight}).catch(function(){})}
+function openVer(id,t){saved="ver:"+id;savedT=t;SV=+id;HIST='<div class="m"><div class="w">Live with <b>'+esc(t)+'</b>, exact saved version from the God mode database. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
+function openSaved(ref,t){saved=ref;savedT=t;SV=pickVer(t);$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();ctxTimer();$("msgs").innerHTML='<div class="m"><div class="w">Loading…</div></div>';drawSide();
+  rpc("gm_web_turns",{p_ref:ref,p_limit:200}).then(function(a){if(saved!==ref)return;var h="";(Array.isArray(a)?a:[]).forEach(function(m){var mine=/^(woz|justin)$/i.test(m.speaker||"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.said_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});HIST=h;$("msgs").innerHTML=h||'<div class="m"><div class="w">No turns.</div></div>';$("msgs").scrollTop=$("msgs").scrollHeight;pollCtx(true)})}
 function poll(force){
   if(saved||!S||(document.hidden&&!force))return;var id=conv;
   api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit=80&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
-    if(id!==conv||!Array.isArray(a))return;a.reverse();var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
+    if(id!==conv||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
     var prev=lastId,fresh=a.filter(function(m){return m.id>prev&&m.speaker_name!==me});lastId=tail;
     var h="";a.forEach(function(m){var mine=m.speaker_name===me;h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});
     var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML=h||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';if(near||firstLoad)box.scrollTop=box.scrollHeight;
@@ -225,7 +235,8 @@ function poll(force){
   }).catch(function(){})
 }
 function send(text){
-  text=(text||$("tx").value).trim();if(!text||saved)return;
+  text=(text||$("tx").value).trim();if(!text)return;
+  if(saved){var ag=agentOf(savedT),tag="[[ctx:"+(saved.indexOf("ver:")===0?"-":saved)+"|a:"+ag+"|v:"+(SV||"")+"]] ";api("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({conversation_id:DEF,speaker_name:me,words:tag+text})}).then(function(r){if(!r.ok)throw new Error("not sent");$("tx").value="";pollCtx(true)}).catch(function(e){$("err2").textContent="Not sent: "+e.message});return}
   if(!/^\s*(tina|ryan|izzy|waz)\b/i.test(text)&&target!=="ALL")text=target+", "+text;
   api("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({conversation_id:conv,speaker_name:me,words:text})}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error(x)});$("tx").value="";$("err2").textContent="";firstLoad=false;poll(true)}).catch(function(e){$("err2").textContent="Not sent: "+e.message})
 }
