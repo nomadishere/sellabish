@@ -164,7 +164,11 @@ html[data-mode=day] #tina-cap-save{color:#087043}
 #bar-extra #tina-emergency-off{min-height:44px;background:#8b2029;color:white;border-color:#b9414c}
 #bar-extra #tina-cap-save{height:44px;min-width:44px;padding:0;color:#39d98a}
 html[data-mode=day] #bar-extra #tina-cap-save{color:#087043}
-#tina-shared-label{font-weight:600}
+#tina-shared-label{font-weight:600;border-top:1px solid var(--line);padding-top:6px}
+#ryan-cap-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+#ryan-cap-form label{display:grid;gap:3px;min-width:0}
+#ryan-cap-form input{width:100%;min-width:0;font-size:16px}
+#ryan-cap-note:empty{display:none}
 body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(#bar-more[open]) #lnk{visibility:hidden}
 @media(max-width:390px){#bar{gap:3px;padding:4px}#bar>button{padding:0 7px;font-size:11px}
 #bar-more summary{padding:0 7px}}
@@ -181,6 +185,11 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
           <progress id="ryan-budget-meter" aria-label="Ryan’s effective daily budget used" max="1" value="0" hidden></progress>
         </div>
       </div>
+      <form id="ryan-cap-form">
+        <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
+        <button type="submit" id="ryan-cap-approve" disabled>Set Ryan cap</button>
+      </form>
+      <span id="ryan-cap-note" role="status"></span>
       <div id="tina-shared-label">Shared Juicy caps</div>
       <form id="tina-control-form" aria-labelledby="tina-shared-label" hidden>
         <label>Free ($)<input id="tina-free" inputmode="decimal" autocomplete="off" required></label>
@@ -313,15 +322,38 @@ $("tina-control-form").onsubmit=function(event){
   sendTinaControl(false,caps)
 };
 $("tina-emergency-off").onclick=function(){sendTinaControl(true,null)};
+var ryanCapDirty=false,ryanCapSaving=false,ryanCapReady=false,ryanCapPending=null;
+$("ryan-cap-amount").oninput=function(){ryanCapDirty=true};
+$("ryan-cap-form").onsubmit=async function(event){
+  event.preventDefault();
+  if(!ryanCapReady||ryanCapSaving)return;
+  var amount=$("ryan-cap-amount"),raw=amount.value.trim(),note=$("ryan-cap-note");
+  if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)){note.textContent="Enter a dollar amount with up to two decimals.";return}
+  ryanCapSaving=true;$("ryan-cap-approve").disabled=true;amount.disabled=true;
+  try {
+    var response=await composerRequest("/rest/v1/rpc/gm_ryan_cap_approve",{
+      method:"POST",body:JSON.stringify({p_cap_usd:Number(raw)})
+    });
+    var result=await response.json();
+    if(!response.ok)throw new Error(result.message||"Ryan’s cap could not be set.");
+    ryanCapPending=Number(raw);ryanCapDirty=false;
+    note.textContent="Approved. Waiting for Ryan’s worker to apply it.";
+    refreshRyanBudget();
+  } catch(error){note.textContent=error.message||"Ryan’s cap could not be set."}
+  finally{ryanCapSaving=false;amount.disabled=false;$("ryan-cap-approve").disabled=!ryanCapReady}
+};
 function renderRyanBudget(data){
   var label=$("ryan-budget-label"),meter=$("ryan-budget-meter");
-  meter.hidden=true;
+  meter.hidden=true;ryanCapReady=false;$("ryan-cap-approve").disabled=true;
   if(!data||!Number.isFinite(Number(data.used_usd))||!Number.isFinite(Number(data.cap_usd))||
      Date.now()-Date.parse(data.observed_at)>90000||Date.now()>=Date.parse(data.resets_at)||
      !Number.isFinite(Date.parse(data.observed_at))||!Number.isFinite(Date.parse(data.resets_at))){
     label.textContent="Ryan’s effective daily cap unavailable or stale";return
   }
   var used=Number(data.used_usd),cap=Number(data.cap_usd);
+  ryanCapReady=true;$("ryan-cap-approve").disabled=ryanCapSaving;
+  if(ryanCapPending===cap){ryanCapPending=null;$("ryan-cap-note").textContent="Ryan is using this cap."}
+  if(!ryanCapDirty&&ryanCapPending===null)$("ryan-cap-amount").value=cap.toFixed(2);
   meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
   label.textContent="Ryan · $"+used.toFixed(4)+" used of $"+cap.toFixed(2)+" effective cap · resets "+new Date(data.resets_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})
 }
