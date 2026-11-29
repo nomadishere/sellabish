@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Indra's web (God mode database)</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,serif;color:#e8dcb8}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:12px;top:10px;font-size:11px;letter-spacing:.08em;color:#b9a56a;opacity:.85;pointer-events:none}
+#tip{position:fixed;max-width:320px;padding:7px 11px;border:1px solid rgba(217,180,90,.5);background:rgba(6,6,6,.86);border-radius:10px;font-size:12px;line-height:1.35;pointer-events:none;display:none;z-index:5}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;color:#b9a56a;letter-spacing:.1em}
+</style></head><body>
+<canvas id="c"></canvas><div id="hud"></div><div id="tip"></div><div id="msg">loading the last 3 days…</div>
+<script>
+(function(){
+var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",CK="gm_web4_cache_v1";
+var c=document.getElementById("c"),g=c.getContext("2d"),W,H,dpr=Math.min(1.5,devicePixelRatio||1);
+function rs(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener("resize",rs);
+var N=[],E=[],byKey={},yaw=0.3,pitch=-0.25,zoom=1,auto=true,pulse=0;
+var COL={g:[255,200,60],a:[60,214,196],c:[90,160,255],W:[255,120,190],T:[255,150,90],R:[150,255,150],I:[190,150,255],O:[210,214,236]};
+function sprite(rgb,size){var s=document.createElement("canvas");s.width=s.height=size;var x=s.getContext("2d"),r=size/2,gr=x.createRadialGradient(r,r,0,r,r,r);
+ gr.addColorStop(0,"rgba("+rgb+",1)");gr.addColorStop(.18,"rgba("+rgb+",.85)");gr.addColorStop(.5,"rgba("+rgb+",.16)");gr.addColorStop(1,"rgba("+rgb+",0)");x.fillStyle=gr;x.fillRect(0,0,size,size);return s}
+var SP={};Object.keys(COL).forEach(function(k){SP[k]=sprite(COL[k].join(","),64)});
+function rnd(seed){var x=Math.sin(seed*12.9898)*43758.5453;return x-Math.floor(x)}
+function build(P){
+ N=[];E=[];byKey={};
+ var G=P.gest||[],A=P.al||[],C=P.chats||[],T=P.turns||[];
+ G.forEach(function(r,i){var n=G.length,y=1-(i+.5)/n*2,rad=Math.sqrt(1-y*y),th=i*2.399963;
+  N.push({k:"g"+i,t:"g",x:Math.cos(th)*rad*430,y:y*430,z:Math.sin(th)*rad*430,s:15,txt:r[1],lab:(r[1]||"").split(/[.:;,]/)[0].slice(0,34),w:1});byKey["g"+i]=N.length-1});
+ A.forEach(function(r,i){var gi=r[1]==null?-1:byKey["g"+r[1]],b=gi>=0?N[gi]:{x:0,y:0,z:0},u=rnd(i+1)*6.283,v=rnd(i+77)*2-1,rr=Math.sqrt(1-v*v),d=70+rnd(i+9)*80;
+  N.push({k:"a"+i,t:"a",x:b.x+Math.cos(u)*rr*d,y:b.y+v*d,z:b.z+Math.sin(u)*rr*d,s:5+Math.min(7,Math.log(1+r[2])*1.6),txt:r[0]+"  ("+r[2]+" moments)",lab:r[0],w:r[2]});byKey["a"+i]=N.length-1;
+  if(gi>=0)E.push([N.length-1,gi])});
+ var cs={};
+ T.forEach(function(r){var ci=r[1];(cs[ci]=cs[ci]||[]).push(r)});
+ C.forEach(function(r,i){var sx=0,sy=0,sz=0,k=0;(cs[r[0]]||[]).forEach(function(t){(t[6]||[]).forEach(function(ai){var a=N[byKey["a"+ai]];if(a){sx+=a.x;sy+=a.y;sz+=a.z;k++}})});
+  var j=rnd(i+300);if(!k){var u=rnd(i+5)*6.283,v=rnd(i+6)*2-1,rr=Math.sqrt(1-v*v);sx=Math.cos(u)*rr*260;sy=v*260;sz=Math.sin(u)*rr*260;k=1}
+  N.push({k:"c"+r[0],t:"c",x:sx/k+(j-.5)*40,y:sy/k+(rnd(i+2)-.5)*40,z:sz/k+(rnd(i+3)-.5)*40,s:9,txt:(r[1]||"chat")+"  ("+r[2]+" turns)",lab:(r[1]||"").slice(0,26),w:r[2]});byKey["c"+r[0]]=N.length-1});
+ T.forEach(function(r,i){var ch=N[byKey["c"+r[1]]];if(!ch)return;var sx=0,sy=0,sz=0,k=0,al=r[6]||[];
+  al.forEach(function(ai){var a=N[byKey["a"+ai]];if(a){sx+=a.x;sy+=a.y;sz+=a.z;k++}});
+  var b=k?{x:sx/k,y:sy/k,z:sz/k}:ch,sp=k?36:52,u=rnd(r[0])*6.283,v=rnd(r[0]+5)*2-1,rr=Math.sqrt(1-v*v);
+  var who=r[3]=="W"?"W":(r[3]=="T"?"T":(r[3]=="R"?"R":(r[3]=="I"?"I":"O")));
+  N.push({k:"t"+r[0],t:who,x:b.x+Math.cos(u)*rr*sp,y:b.y+v*sp,z:b.z+Math.sin(u)*rr*sp,s:2.2+Math.min(3,r[5]/300),txt:(r[3]||"")+": "+r[4]+(r[5]>90?"…":""),lab:"",w:1,ts:r[2]});
+  var ti=N.length-1;E.push([ti,byKey["c"+r[1]]]);al.forEach(function(ai){var q=byKey["a"+ai];if(q!=null)E.push([ti,q])})});
+ document.getElementById("msg").style.display="none";
+ document.getElementById("hud").textContent="INDRA'S WEB · LAST 3 DAYS · "+N.length+" POINTS · "+E.length+" LINES · swept "+(P.built||"").slice(0,16).replace("T"," ");
+}
+var PX,PY,PS,PZ;
+function frame(){
+ requestAnimationFrame(frame);if(!N.length)return;
+ if(auto)yaw+=0.0009;if(pulse>0)pulse-=0.02;
+ var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),F=900,L=N.length;
+ if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L);PZ=new Float32Array(L)}
+ for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+620/zoom);PX[i]=W/2+x*d*zoom;PY[i]=H/2+y*d*zoom;PS[i]=d;PZ[i]=z}
+ g.globalCompositeOperation="source-over";g.fillStyle="#000";g.fillRect(0,0,W,H);
+ g.globalCompositeOperation="lighter";g.lineWidth=.7;
+ g.strokeStyle="rgba(130,170,255,"+(.07+.1*Math.min(1,pulse))+")";g.beginPath();
+ for(var e=0;e<E.length;e++){var a=E[e][0],b=E[e][1];if(PS[a]<.4&&PS[b]<.4)continue;g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
+ for(var i=0;i<L;i++){var n=N[i],d=PS[i],r=n.s*d*zoom*(n.t=="g"?1:1)*1.6*(1+(pulse>0&&n.t=="g"?pulse:0));if(r<.6)r=.6;var al=Math.max(.25,Math.min(1,d*1.2));g.globalAlpha=al;g.drawImage(SP[n.t]||SP.O,PX[i]-r*2,PY[i]-r*2,r*4,r*4)}
+ g.globalAlpha=1;g.globalCompositeOperation="source-over";g.font="11px Georgia";g.fillStyle="rgba(245,230,180,.92)";g.textAlign="center";
+ for(var i=0;i<L;i++){var n=N[i];if(!n.lab)continue;if(n.t=="a"&&(zoom<1.7||n.w<6))continue;if(n.t=="c"&&zoom<1.25)continue;g.fillText(n.lab,PX[i],PY[i]-n.s*PS[i]*zoom*1.6-4)}
+}
+var down=false,lx=0,ly=0,moved=0,pts={},pd=0;
+c.addEventListener("pointerdown",function(e){c.setPointerCapture(e.pointerId);pts[e.pointerId]=[e.clientX,e.clientY];down=true;lx=e.clientX;ly=e.clientY;moved=0;auto=false;var k=Object.keys(pts);if(k.length==2){var a=pts[k[0]],b=pts[k[1]];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+c.addEventListener("pointermove",function(e){if(!pts[e.pointerId]){hover(e.clientX,e.clientY);return}pts[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(pts);
+ if(k.length==2){var a=pts[k[0]],b=pts[k[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=Math.max(.35,Math.min(8,zoom*d/pd));pd=d;return}
+ var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);yaw+=dx*.006;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.006))});
+function up(e){delete pts[e.pointerId];pd=0;if(!Object.keys(pts).length){down=false;if(moved<5)hover(e.clientX,e.clientY,true)}}
+c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+c.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.max(.35,Math.min(8,zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+var tip=document.getElementById("tip");
+function hover(mx,my,sticky){var best=-1,bd=18*18;for(var i=0;i<N.length;i++){var dx=PX[i]-mx,dy=PY[i]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}
+ if(best<0){tip.style.display="none";return}var n=N[best];tip.textContent=n.txt+(n.ts?"  ·  "+new Date(n.ts*1000).toLocaleString():"");tip.style.display="block";tip.style.left=Math.min(W-330,mx+14)+"px";tip.style.top=Math.max(8,my+14)+"px"}
+addEventListener("message",function(e){var d=e.data||{};if(d.gmBar==="bwave"){pulse=1.2}else if(d.gmBar==="brew"){load(true)}});
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
+function fetchP(){var s=sess();if(!s||!s.a)return Promise.reject("nosession");
+ return fetch(SB+"/rest/v1/rpc/gm_web_payload",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.a,"Content-Type":"application/json"},body:JSON.stringify({p_days:3})}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function load(force){
+ var cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||"null")}catch(e){}
+ if(cached&&!force)build(cached);
+ fetchP().then(function(P){if(!P||!P.turns)throw "empty";build(P);try{localStorage.setItem(CK,JSON.stringify(P))}catch(e){}}).catch(function(err){if(!N.length){document.getElementById("msg").textContent="sign in on the God mode page, then reload ("+err+")"}})}
+load();frame();
+})();
+</script></body></html>
