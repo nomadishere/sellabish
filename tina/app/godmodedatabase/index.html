@@ -167,7 +167,7 @@ function take(j){S={access_token:j.access_token,refresh_token:j.refresh_token,ex
 function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"sign-in failed");return j})})}
 function refresh(){var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}if(!s||!s.r)return Promise.reject(new Error("none"));return auth({refresh_token:s.r},"refresh_token").then(take)}
 function api(path,opt){opt=opt||{};var h0=opt.headers;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh().then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
-function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);toast("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
+window.tst=function(m){try{var e=document.getElementById("toast");if(e){e.textContent=m;e.style.opacity=1;setTimeout(function(){e.style.opacity=0},3000)}}catch(x){}}; function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);tst("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
 function enter(){
   var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}
   if(s&&!S)S={access_token:s.a,refresh_token:s.r,expires_at:s.e};
@@ -305,7 +305,7 @@ function on(){B.classList.add("in")}
 function off(){B.classList.remove("in");$("web").removeAttribute("src")}
 new MutationObserver(function(){$("app").classList.contains("hide")?off():on()}).observe($("app"),{attributes:true,attributeFilter:["class"]});
 if(!$("app").classList.contains("hide"))on();
-$("bweb").onclick=function(){var f=$("web");if(f.getAttribute("src")){f.removeAttribute("src");toast("Web off")}else{f.setAttribute("src","/indra/web4/?v=2");toast("Web on (heavy)")}}; function ppl(v){$("ppl").classList.toggle("show",v);$("bppl").classList.toggle("on",v)}
+$("bweb").onclick=function(){var f=$("web");if(f.getAttribute("src")){f.removeAttribute("src");tst("Web off")}else{f.setAttribute("src","/indra/web4/?v=2");tst("Web on (heavy)")}}; function ppl(v){$("ppl").classList.toggle("show",v);$("bppl").classList.toggle("on",v)}
 function fillPpl(){var h='<span class="h">Agents</span>';["Tina","Ryan","Izzy","Waz"].forEach(function(a){h+='<button data-a="'+a+'">'+a+'</button>'});$("ppl").innerHTML=h}
 fillPpl();
 $("ppl").onclick=function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-a");if(!a)return;ppl(false);B.classList.remove("nochat");var it=[].slice.call(document.querySelectorAll("#side .it")).filter(function(x){return x.textContent.trim().indexOf(a)===0})[0];if(it)it.click()};
