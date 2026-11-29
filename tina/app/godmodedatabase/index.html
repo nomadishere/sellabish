@@ -114,7 +114,10 @@ body.in #bar{display:flex}
 #ppl .h{font:600 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#d9b95a;padding:10px 8px 4px;display:block}
 #ppl button{display:block;width:100%;text-align:left;background:none;border:0;font:14px system-ui;padding:8px;border-radius:8px;cursor:pointer}
 #ppl button:hover{background:rgba(64,224,208,.14)}
-.vrow{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px 10px}.vb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfe;border-radius:8px;padding:2px 8px;font:11px system-ui;cursor:pointer}.vb.sel,.vb:hover{border-color:#ffd27a;color:#ffd27a}.sh{display:block;width:100%;text-align:left;background:none;border:0;color:#ffd27a;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;padding:10px 12px 4px;cursor:pointer}.sh small{opacity:.55;font-weight:400}html[data-mode=day] body{background:linear-gradient(180deg,#fbfdff 0%,#eef5ff 55%,#fff3e8 100%)!important}html[data-mode=day] #web{filter:invert(1) hue-rotate(180deg) brightness(1.04) saturate(.85);background:#fff}html[data-mode=day]{--bg:#f8fbff;--ink:#1d2a3a;--mut:#6b7b90;--gold:#5b86b8;--gold2:#3f6aa0;--turq:#2b8fb5;--card:rgba(255,255,255,.78);--line:rgba(91,134,184,.25);--line2:rgba(91,134,184,.5);--side:rgba(255,255,255,.9);--me:rgba(91,134,184,.1);--in:#fff}html[data-mode=day] #bar button{color:#1d2a3a}</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bweb" type="button">Web</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
+.vrow{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px 10px}.vb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfe;border-radius:8px;padding:2px 8px;font:11px system-ui;cursor:pointer}.vb.sel,.vb:hover{border-color:#ffd27a;color:#ffd27a}.sh{display:block;width:100%;text-align:left;background:none;border:0;color:#ffd27a;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;padding:10px 12px 4px;cursor:pointer}.sh small{opacity:.55;font-weight:400}html[data-mode=day] body{background:linear-gradient(180deg,#fbfdff 0%,#eef5ff 55%,#fff3e8 100%)!important}html[data-mode=day] #web{filter:invert(1) hue-rotate(180deg) brightness(1.04) saturate(.85);background:#fff}html[data-mode=day]{--bg:#f8fbff;--ink:#1d2a3a;--mut:#6b7b90;--gold:#5b86b8;--gold2:#3f6aa0;--turq:#2b8fb5;--card:rgba(255,255,255,.78);--line:rgba(91,134,184,.25);--line2:rgba(91,134,184,.5);--side:rgba(255,255,255,.9);--me:rgba(91,134,184,.1);--in:#fff}html[data-mode=day] #bar button{color:#1d2a3a}#ryan-budget{display:flex;flex-direction:column;gap:4px;width:min(15rem,100%);margin:4px 14px 4px auto;padding:0;color:var(--ink);font:12px system-ui}
+#ryan-budget[hidden]{display:none}
+#ryan-budget progress{width:100%;height:8px;accent-color:#d9b95a}
+</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bweb" type="button">Web</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -136,6 +139,10 @@ body.in #bar{display:flex}
       <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
       <button class="pill" id="day">Day</button>
       <button class="pill" id="out">Sign out</button>
+    </div>
+    <div id="ryan-budget" hidden>
+      <span id="ryan-budget-label">Juicy daily usage unavailable</span>
+      <progress id="ryan-budget-meter" aria-label="Juicy daily budget used" max="1" value="0" hidden></progress>
     </div>
     <div id="tg"></div>
     <div id="msgs"></div>
@@ -168,6 +175,24 @@ function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",
 function refresh(){var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}if(!s||!s.r)return Promise.reject(new Error("none"));return auth({refresh_token:s.r},"refresh_token").then(take)}
 function api(path,opt){opt=opt||{};var h0=opt.headers;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh().then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
 window.tst=function(m){try{var e=document.getElementById("toast");if(e){e.textContent=m;e.style.opacity=1;setTimeout(function(){e.style.opacity=0},3000)}}catch(x){}}; function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);tst("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
+function renderRyanBudget(data){
+  var label=$("ryan-budget-label"),meter=$("ryan-budget-meter");
+  meter.hidden=true;
+  if(!data||!Number.isFinite(Number(data.used_usd))||!Number.isFinite(Number(data.cap_usd))||
+     Date.now()-Date.parse(data.observed_at)>90000||Date.now()>=Date.parse(data.resets_at)||
+     !Number.isFinite(Date.parse(data.observed_at))||!Number.isFinite(Date.parse(data.resets_at))){
+    label.textContent="Juicy daily usage unavailable or stale";return
+  }
+  var used=Number(data.used_usd),cap=Number(data.cap_usd);
+  meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
+  label.textContent="Juicy daily usage · $"+used.toFixed(4)+" / $"+cap.toFixed(2)+
+    " · resets "+new Date(data.resets_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})
+}
+function refreshRyanBudget(){
+  if(!S||me!=="Woz")return;
+  $("ryan-budget").hidden=false;
+  rpc("gm_ryan_budget_read").then(renderRyanBudget).catch(function(){renderRyanBudget(null)})
+}
 function enter(){
   var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}
   if(s&&!S)S={access_token:s.a,refresh_token:s.r,expires_at:s.e};
@@ -177,7 +202,7 @@ function enter(){
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;$("login").classList.add("hide");$("app").classList.remove("hide");
-    openConv(DEF,"Tina");loadSide();setInterval(function(){poll()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
+    openConv(DEF,"Tina");loadSide();refreshRyanBudget();setInterval(refreshRyanBudget,30000);setInterval(function(){poll()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
