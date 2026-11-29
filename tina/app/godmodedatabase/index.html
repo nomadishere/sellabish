@@ -63,15 +63,18 @@ button{font:500 13px system-ui,-apple-system,sans-serif;color:var(--ink);cursor:
 
 #web{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:0;background:#000;display:none}
 body.in #web{display:block}
-body:before{display:none}
+body:before{display:none!important}
 body.in #app{pointer-events:none}
-body.in #side,body.in #main,body.in body.in #side{background:rgba(6,7,10,.62);margin:10px 0 10px 10px;border:.5px solid var(--line);border-radius:18px;height:calc(100% - 20px)}
-html[data-mode=day] body.in #side{background:rgba(255,252,244,.74)}
-body.in #main{flex:none;width:min(480px,calc(100vw - 340px));margin:10px 10px 10px auto;height:calc(100% - 20px);background:rgba(6,7,10,.5);border:.5px solid var(--line);border-radius:18px;overflow:hidden}
-html[data-mode=day] body.in #main{background:rgba(255,252,244,.7)}
+body.in #side,body.in #main{pointer-events:auto}
+body.in #bar,body.in #ppl,body.in #lnk{pointer-events:auto}
+body.in #side{width:270px;background:rgba(5,6,9,.72);margin:64px 0 12px 12px;border:.5px solid var(--line);border-radius:18px;height:calc(100% - 76px)}
+html[data-mode=day] body.in #side{background:rgba(255,252,244,.8)}
+body.in #main{flex:none;width:min(440px,calc(100vw - 310px));margin:64px 12px 12px auto;height:calc(100% - 76px);background:rgba(5,6,9,.72);border:.5px solid var(--line);border-radius:18px;overflow:hidden}
+html[data-mode=day] body.in #main{background:rgba(255,252,244,.82)}
 body.in.nochat #main{display:none}
 body.in #mbar,body.in #comp,body.in .ro{background:transparent}
-body.in html[data-mode=day] @media(max-width:800px){body.in #side{position:fixed;z-index:6;width:280px;left:0;top:0;transform:translateX(-110%);transition:transform .2s;margin:0;height:100%;border-radius:0 18px 18px 0}body.in #side.open{transform:none}body.in #main{width:calc(100vw - 20px)}#bar{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:7;gap:2px;padding:4px;border-radius:14px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1)}
+#mini{display:inline-block}
+@media(max-width:800px){body.in #side{position:fixed;z-index:6;width:270px;left:0;top:0;transform:translateX(-110%);transition:transform .2s;margin:0;height:100%;border-radius:0 18px 18px 0}body.in #side.open{transform:none}body.in #main{width:calc(100vw - 24px)}}
 #bar button{background:none;border:0;color:#cfeee9;font:500 13px system-ui,sans-serif;letter-spacing:.04em;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
 #bar button:hover,#bar button.on{background:rgba(64,224,208,.16);color:#40E0D0}
 #bar button span{font-size:10px;opacity:.7}
@@ -111,7 +114,7 @@ body.in #bar{display:flex}
 #ppl .h{font:600 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#d9b95a;padding:10px 8px 4px;display:block}
 #ppl button{display:block;width:100%;text-align:left;background:none;border:0;font:14px system-ui;padding:8px;border-radius:8px;cursor:pointer}
 #ppl button:hover{background:rgba(64,224,208,.14)}
-</style></head><body><div id="ppl"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
+</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -128,7 +131,7 @@ body.in #bar{display:flex}
   </aside>
   <section id="main">
     <div id="mbar">
-      <button class="pill" id="menu">☰</button>
+      <button class="pill" id="menu">☰</button><button class="pill" id="mini" title="Minimize chat">–</button>
       <h2 id="title">Tina</h2>
       <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
       <button class="pill" id="day">Day</button>
@@ -300,4 +303,13 @@ $("bsend").onclick=function(){B.classList.remove("nochat");$("tx").focus()};
 $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: ";$("tx").focus()};
 ["bgame","bmir","bwave","brew","bwh","blib"].forEach(function(i){$(i).onclick=function(){var w=$("web").contentWindow;try{w.postMessage({gmBar:i},"*")}catch(e){}}});
 $("bchat").classList.add("on");
+})();
+(function(){var B=document.body,$=function(i){return document.getElementById(i)};
+var L=[["Kira game world (needs Tailscale)","http://100.90.60.123:8000/kira"],["Indra\u2019s roots web (full screen)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:8000/app"]];
+var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
+$("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").style.display=s?"block":"none";$("blnk").classList.toggle("on",s)};
+document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});
+$("mini").onclick=function(){B.classList.add("nochat");$("bchat").classList.remove("on")};
+$("side").addEventListener("click",function(e){if(e.target.closest(".it")){B.classList.remove("nochat");$("bchat").classList.add("on")}});
+$("bgame").onclick=function(){window.open("http://100.90.60.123:8000/kira","_blank","noopener")};
 })();</script></body></html>
