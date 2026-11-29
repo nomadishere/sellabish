@@ -117,6 +117,8 @@ body.in #bar{display:flex}
 .vrow{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px 10px}.vb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#cfe;border-radius:8px;padding:2px 8px;font:11px system-ui;cursor:pointer}.vb.sel,.vb:hover{border-color:#ffd27a;color:#ffd27a}.sh{display:block;width:100%;text-align:left;background:none;border:0;color:#ffd27a;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;padding:10px 12px 4px;cursor:pointer}.sh small{opacity:.55;font-weight:400}html[data-mode=day] body{background:linear-gradient(180deg,#fbfdff 0%,#eef5ff 55%,#fff3e8 100%)!important}html[data-mode=day] #web{filter:invert(1) hue-rotate(180deg) brightness(1.04) saturate(.85);background:#fff}html[data-mode=day]{--bg:#f8fbff;--ink:#1d2a3a;--mut:#6b7b90;--gold:#5b86b8;--gold2:#3f6aa0;--turq:#2b8fb5;--card:rgba(255,255,255,.78);--line:rgba(91,134,184,.25);--line2:rgba(91,134,184,.5);--side:rgba(255,255,255,.9);--me:rgba(91,134,184,.1);--in:#fff}html[data-mode=day] #bar button{color:#1d2a3a}#ryan-budget{display:flex;flex-direction:column;gap:4px;width:min(15rem,100%);margin:4px 14px 4px auto;padding:0;color:var(--ink);font:12px system-ui}
 #ryan-budget[hidden]{display:none}
 #ryan-budget progress{width:100%;height:8px;accent-color:#d9b95a}
+#ryan-files{margin:4px 14px;color:var(--ink);font:13px system-ui}
+#attach[hidden],#ryan-files[hidden]{display:none}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bweb" type="button">Web</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
@@ -147,7 +149,10 @@ body.in #bar{display:flex}
     <div id="tg"></div>
     <div id="msgs"></div>
     <div class="ro hide" id="ro"></div>
+    <div id="ryan-files" hidden></div>
     <div id="comp">
+      <input type="file" id="ryan-file-picker" accept=".jpg,.jpeg,.png,.webp,.txt,.csv,.md,.json" hidden>
+      <button type="button" class="pill" id="attach" hidden>Attach</button>
       <input id="tx" placeholder="Talk to Tina" autocomplete="off">
       <button class="pill" id="dict" title="Dictate into the box">Dictate</button>
       <button class="pill" id="talk" title="Hands-free: you speak, they answer out loud">Talk</button>
@@ -198,6 +203,7 @@ function enter(){
   if(s&&!S)S={access_token:s.a,refresh_token:s.r,expires_at:s.e};
   api("/auth/v1/user").then(function(r){return r.json()}).then(function(u){
     if(!u||!u.id)throw new Error("Session ended. Sign in again.");
+    ryanAuthUser=u.id;
     return api("/rest/v1/members?user_id=eq."+u.id+"&select=member&limit=1").then(function(r){return r.json()})
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
@@ -237,7 +243,7 @@ function chips(){
   mem.forEach(function(a){h+='<button class="pill'+(target===a?' on':'')+'" data-t="'+a+'">'+a+'</button>'});$("tg").innerHTML=h
 }
 $("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;target=b.dataset.t;if(conv===DEF)$("title").textContent=target;ph();chips();drawSide()};
-function ph(){if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
+function ph(){updateRyanAttachment();if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
 function openConv(id,t){saved=null;conv=id;target=(id===DEF&&(t==="ALL"||!t))?"Tina":t;lastId=0;firstLoad=true;
   var c=convs.filter(function(x){return x.id===id})[0];$("title").textContent=id===DEF?target:(c?c.name:"Group");
   $("msgs").innerHTML="";$("ro").classList.add("hide");$("comp").classList.remove("hide");ph();chips();drawSide();poll(true);setTimeout(function(){$("tx").focus()},50)}
@@ -248,7 +254,7 @@ function pickVer(t){if(!VERS.length)return"";var ag=agentOf(t),nm=ALIAS[ag]||ag,
 function loadVers(){rpc("gm_web_agent_versions").then(function(a){if(Array.isArray(a)){VERS=a;drawSide()}}).catch(function(){})}
 function ctxTimer(){ctxLast=0;if(ctxT)clearInterval(ctxT);ctxT=setInterval(function(){if(saved)pollCtx()},1500)}
 function pollCtx(force){if(!saved)return;var ref=saved.indexOf("ver:")===0?"-":saved,key=saved;rpc("gm_web_ctx_msgs",{p_ref:ref}).then(function(a){if(saved!==key||!Array.isArray(a))return;var tail=a.length?a[a.length-1].id:0;if(tail===ctxLast&&!force)return;var prev=ctxLast;ctxLast=tail;var h=HIST;
- a.forEach(function(m){var mine=m.s===me,w=String(m.w).replace(/^\[\[ctx:[^\]]*\]\]\s*/,"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.s==="Waz"?"CEO Waz":m.s)+'</div><div class="w">'+esc(w)+'</div><div class="t">'+new Date(m.t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';if(prev&&m.id>prev&&!mine)speak(m.s,w,m.id)});
+ a.forEach(function(m){var mine=m.s===me,w=String(m.w).replace(/^\[\[ctx:[^\]]*\]\]\s*/,"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.s==="Waz"?"CEO Waz":m.s)+'</div><div class="w">'+esc(ryanAttachmentDisplay(w))+'</div><div class="t">'+new Date(m.t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';if(prev&&m.id>prev&&!mine)speak(m.s,w,m.id)});
  var box=$("msgs");box.innerHTML=h||'<div class="m"><div class="w">Say something.</div></div>';box.scrollTop=box.scrollHeight}).catch(function(){})}
 function openVer(id,t){saved="ver:"+id;savedT=t;SV=+id;HIST='<div class="m"><div class="w">Live with <b>'+esc(t)+'</b>, exact saved version from the God mode database. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
 function openSaved(ref,t){saved=ref;savedT=t;SV=pickVer(t);$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();ctxTimer();$("msgs").innerHTML='<div class="m"><div class="w">Loading…</div></div>';drawSide();
@@ -263,8 +269,70 @@ function poll(force){
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
 }
+var ryanAuthUser="",ryanQueuedFile=null,ryanUploading=false;
+var ryanAttachmentMarker="\n[[ryan-attachments:";
+var ryanBucket="tina-ryan-attachments";
+var ryanMimeByExtension={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
+  txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json"};
+function ryanAttachmentActive(){
+  return me==="Woz"&&saved&&saved.indexOf("ver:")===0&&String(SV)==="51"&&agentOf(savedT)==="Ryan";
+}
+function updateRyanAttachment(){
+  var active=ryanAttachmentActive();
+  $("attach").hidden=!active;
+  if(!active)ryanQueuedFile=null;
+  $("ryan-files").hidden=!ryanQueuedFile;
+  $("ryan-files").textContent=ryanQueuedFile?"Attached: "+ryanQueuedFile.name:"";
+  $("attach").textContent=ryanQueuedFile?"Remove file":"Attach"
+}
+$("attach").onclick=function(){
+  if(ryanUploading)return;
+  if(ryanQueuedFile){ryanQueuedFile=null;updateRyanAttachment()}
+  else if(ryanAttachmentActive())$("ryan-file-picker").click()
+};
+$("ryan-file-picker").onchange=function(){
+  var file=this.files[0];this.value="";
+  if(!file||!ryanAttachmentActive())return;
+  var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
+  if(!mime||!file.size||file.size>5*1024*1024){toast("Use an image or text file up to 5 MB.");return}
+  ryanQueuedFile=file;updateRyanAttachment()
+};
+function ryanAttachmentDisplay(words){
+  var at=words.lastIndexOf(ryanAttachmentMarker);
+  if(at<0||!words.endsWith("]]"))return words;
+  try{
+    var files=JSON.parse(words.slice(at+ryanAttachmentMarker.length,-2));
+    if(!Array.isArray(files))return words;
+    return words.slice(0,at)+"\nAttached: "+files.map(function(f){return f.name}).join(", ")
+  }catch(e){return words}
+}
+async function sendRyanAttachment(text){
+  var file=ryanQueuedFile,key=saved;
+  var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
+  var path=ryanBucket+"/"+ryanAuthUser+"/"+crypto.randomUUID();
+  ryanUploading=true;$("send").disabled=true;
+  try{
+    var upload=await api("/storage/v1/object/"+path,{method:"POST",headers:{"Content-Type":mime},body:file});
+    if(!upload.ok)throw new Error("Could not upload the file.");
+    var signing=await api("/storage/v1/object/sign/"+path,{method:"POST",body:JSON.stringify({expiresIn:3600})});
+    if(!signing.ok)throw new Error("Could not grant Ryan access to the file.");
+    var signed=(await signing.json()).signedURL;
+    if(typeof signed!=="string"||!signed.startsWith("/object/sign/"+path+"?"))throw new Error("Unexpected file link.");
+    if(saved!==key)throw new Error("Chat changed. Select the file again in Ryan’s chat.");
+    var metadata=JSON.stringify([{name:file.name.slice(0,120),mime:mime,url:U+"/storage/v1"+signed}]);
+    var sent=await api("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},
+      body:JSON.stringify({conversation_id:DEF,speaker_name:me,words:"[[ctx:-|a:Ryan|v:51]] "+
+        (text||"Analyze this attachment.")+ryanAttachmentMarker+metadata+"]]"})});
+    if(!sent.ok)throw new Error("Could not send the attachment to Ryan.");
+    ryanQueuedFile=null;$("tx").value="";$("err2").textContent="";pollCtx(true)
+  }catch(e){$("err2").textContent=e.message||"Could not send the attachment."}
+  finally{ryanUploading=false;$("send").disabled=false;updateRyanAttachment()}
+}
 function send(text){
-  text=(text||$("tx").value).trim();if(!text)return;
+  if(ryanUploading)return;
+  text=(text||$("tx").value).trim();
+  if(ryanQueuedFile&&ryanAttachmentActive()){sendRyanAttachment(text);return}
+  if(!text)return;
   if(saved){var ag=agentOf(savedT),tag="[[ctx:"+(saved.indexOf("ver:")===0?"-":saved)+"|a:"+ag+"|v:"+(SV||"")+"]] ";api("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({conversation_id:DEF,speaker_name:me,words:tag+text})}).then(function(r){if(!r.ok)throw new Error("not sent");$("tx").value="";pollCtx(true)}).catch(function(e){$("err2").textContent="Not sent: "+e.message});return}
   if(!/^\s*(tina|ryan|izzy|waz)\b/i.test(text)&&target!=="ALL")text=target+", "+text;
   api("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({conversation_id:conv,speaker_name:me,words:text})}).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error(x)});$("tx").value="";$("err2").textContent="";firstLoad=false;poll(true)}).catch(function(e){$("err2").textContent="Not sent: "+e.message})
