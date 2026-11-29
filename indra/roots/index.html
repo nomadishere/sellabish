@@ -181,7 +181,7 @@ function loadChunk(c){if(c!==chLoaded||c>=CH.length)return;var rows=JSON.parse(d
 function loadUpTo(i){while(i>=loaded&&chLoaded<CH.length)loadChunk(chLoaded)}
 function loadAll(){loadUpTo(TOTAL-1)}
 loadChunk(0);
-var cv=document.getElementById('c'),g=cv.getContext('2d'),W,H,dpr=Math.min(2,devicePixelRatio||1);
+var cv=document.getElementById('c'),g=cv.getContext('2d'),W,H,dpr=Math.min(1.25,devicePixelRatio||1);
 function rs(){W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener('resize',rs);
 var ids=function(x){return document.getElementById(x)};
 /* per-frame projection buffers */

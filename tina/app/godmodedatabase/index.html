@@ -124,7 +124,7 @@ html[data-mode=day] #bar button:not(#bsend){background:linear-gradient(180deg,rg
 #bar button span{font-size:10px;opacity:.9;background:var(--grad);color:var(--medalink);border-radius:999px;padding:1px 6px;margin-left:4px;font-weight:600}
 #bvibe{display:none}html[data-mode=day] #bvibe{display:inline-block}
 #ppl,#ov{background:var(--card);border:.5px solid var(--line2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 -14px 36px -22px var(--shadow);color:var(--ink)}
-#ov{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#ov{backdrop-filter:none;-webkit-backdrop-filter:none}
 #ov button#ovx{width:38px;height:38px;padding:0;border-radius:50%;border:.5px solid var(--line2);color:var(--ink);background:var(--glassfill);font-size:15px}
 #ov button#ovx{font-size:0;display:inline-flex;align-items:center;justify-content:center}#ov button#ovx:before{content:"\2715";font-size:14px;line-height:1}
 #ppl button,#ppl .h{color:var(--ink)}
@@ -194,7 +194,7 @@ function enter(){
     return fetch(U+"/rest/v1/members?user_id=eq."+u.id+"&select=member&limit=1",{headers:hdr()})
   }).then(function(r){return r.json()}).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
-    me=a[0].member;document.body.classList.add("in");if(!/[?&]web=0/.test(location.search)){if(!$("web").getAttribute("src"))$("web").setAttribute("src","/indra/roots/?v=20")}else document.body.classList.add("chat");$("login").classList.add("hide");$("chat").classList.remove("hide");poll();timer=setInterval(function(){if(!document.hidden)poll()},4000)
+    me=a[0].member;document.body.classList.add("in");if(!/[?&]web=0/.test(location.search)){if(!$("web").getAttribute("src"))$("web").setAttribute("src","/indra/roots/?v=21")}else document.body.classList.add("chat");$("login").classList.add("hide");$("chat").classList.remove("hide");poll();timer=setInterval(function(){if(!document.hidden)poll()},4000)
   }).catch(function(e){clear();S=null;document.body.classList.remove("in","web");$("web").removeAttribute("src");$("login").classList.remove("hide");$("chat").classList.add("hide");$("err").textContent=e.message})
 }
 function poll(){
