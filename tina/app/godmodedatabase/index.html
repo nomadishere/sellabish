@@ -184,7 +184,7 @@ $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.tri
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
 $("out").onclick=function(){ls(SK,"");location.reload()};
 function ago(d){var s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+"m";if(s<86400)return Math.round(s/3600)+"h";return Math.round(s/86400)+"d"}
-function loadSide(){Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")]).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
+function loadSide(){rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
 function drawSide(){
   var q=$("q").value.trim().toLowerCase(),h='<div class="h">Agents</div>';
   AG.forEach(function(a){h+='<button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+a+'"><span>'+a+(a==="Waz"?" (CEO Waz)":"")+'</span></button>'});
