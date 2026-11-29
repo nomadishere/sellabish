@@ -260,16 +260,37 @@ function get(it){if(!sound){aq.length=0;aplay=false;return}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function stopRec(){try{recog&&recog.stop()}catch(e){}}
 function listen(){
-  if(!SR){toast("This browser has no speech input. Use Chrome.");return}
-  if(recog){try{recog.abort()}catch(e){}}
-  recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.continuous=dictating&&!talking;
-  recog.onresult=function(e){var s="";for(var i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;$("tx").value=s};
-  recog.onend=function(){
-    if(talking){var t=$("tx").value.trim();if(t)send(t);else setTimeout(function(){if(talking)listen()},300)}
-    else if(dictating){setTimeout(function(){if(dictating)listen()},250)}
-  };
-  recog.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"){toast("Allow the microphone for this site (lock icon in the address bar).");dictating=false;talking=false;ui()}};
-  try{recog.start()}catch(e){}
+  function fail(message){
+    talking=false;dictating=false;ui();toast(message)
+  }
+  if(!SR){fail("Speech recognition is unavailable in this browser.");return}
+  var previous=recog,current;
+  recog=null;
+  if(previous){try{previous.abort()}catch(e){}}
+  try{
+    current=recog=new SR();
+    current.lang="en-US";current.interimResults=true;current.continuous=dictating&&!talking;
+    current.onresult=function(e){
+      if(recog!==current)return;
+      var text="";for(var i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;
+      $("tx").value=text
+    };
+    current.onend=function(){
+      if(recog!==current)return;
+      recog=null;
+      if(talking){var text=$("tx").value.trim();if(text)send(text);else setTimeout(function(){if(talking&&!recog)listen()},300)}
+      else if(dictating){setTimeout(function(){if(dictating&&!recog)listen()},250)}
+    };
+    current.onerror=function(e){
+      if(recog!==current||e.error==="no-speech"||e.error==="aborted")return;
+      recog=null;
+      var message=e.error==="not-allowed"||e.error==="service-not-allowed"
+        ?"Allow microphone access for this site and try again."
+        :"Dictation stopped ("+(e.error||"microphone error")+"). Try again.";
+      fail(message)
+    };
+    current.start()
+  }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
 function ui(){$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
 $("dict").onclick=function(){if(dictating){dictating=false;stopRec()}else{talking=false;dictating=true;listen()}ui()};
