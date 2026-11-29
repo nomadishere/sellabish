@@ -37,8 +37,8 @@ button{font:500 13px system-ui,-apple-system,sans-serif;color:var(--ink);cursor:
 .it small{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:.5px solid var(--line);background:var(--side);flex-wrap:wrap}
-#bar h2{margin:0;font:600 17px Georgia,serif;color:var(--gold);flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mbar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:.5px solid var(--line);background:var(--side);flex-wrap:wrap}
+#mbar h2{margin:0;font:600 17px Georgia,serif;color:var(--gold);flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #menu{display:none}
 #tg{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:.5px solid var(--line)}
 #tg:empty{display:none}
@@ -60,7 +60,59 @@ button{font:500 13px system-ui,-apple-system,sans-serif;color:var(--ink);cursor:
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10;background:var(--side);border:.5px solid var(--line2);border-radius:999px;padding:8px 16px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 @media(max-width:760px){#side{position:fixed;left:0;top:0;bottom:0;z-index:7;transform:translateX(-102%);transition:transform .2s;width:min(320px,88vw)}#side.open{transform:none}#menu,#xs{display:inline-block}}
-</style></head><body>
+
+#web{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:0;background:#000;display:none}
+body.in #web{display:block}
+body:before{display:none}
+body.in #app{pointer-events:none}
+body.in #side,body.in #main,body.in body.in #side{background:rgba(6,7,10,.62);margin:10px 0 10px 10px;border:.5px solid var(--line);border-radius:18px;height:calc(100% - 20px)}
+html[data-mode=day] body.in #side{background:rgba(255,252,244,.74)}
+body.in #main{flex:none;width:min(480px,calc(100vw - 340px));margin:10px 10px 10px auto;height:calc(100% - 20px);background:rgba(6,7,10,.5);border:.5px solid var(--line);border-radius:18px;overflow:hidden}
+html[data-mode=day] body.in #main{background:rgba(255,252,244,.7)}
+body.in.nochat #main{display:none}
+body.in #mbar,body.in #comp,body.in .ro{background:transparent}
+body.in html[data-mode=day] @media(max-width:800px){body.in #side{position:fixed;z-index:6;width:280px;left:0;top:0;transform:translateX(-110%);transition:transform .2s;margin:0;height:100%;border-radius:0 18px 18px 0}body.in #side.open{transform:none}body.in #main{width:calc(100vw - 20px)}#bar{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:7;gap:2px;padding:4px;border-radius:14px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1)}
+#bar button{background:none;border:0;color:#cfeee9;font:500 13px system-ui,sans-serif;letter-spacing:.04em;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+#bar button:hover,#bar button.on{background:rgba(64,224,208,.16);color:#40E0D0}
+#bar button span{font-size:10px;opacity:.7}
+#ppl{display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(300px,calc(100vw - 24px));max-height:70vh;overflow:auto;padding:8px;border-radius:16px;background:rgba(6,6,8,.88);border:1px solid rgba(255,255,255,.12)}
+#ppl.show{display:block}
+#ppl .h{font:600 10px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d9b95a;padding:10px 8px 4px}
+#ppl button{display:block;width:100%;text-align:left;background:none;border:0;color:#eaf7f5;font:14px system-ui,sans-serif;padding:8px;border-radius:8px;cursor:pointer}
+#ppl button:hover{background:rgba(64,224,208,.14)}
+#ppl small{opacity:.55;margin-left:6px}
+#bar{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+#ppl button.glow::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:8px;background:#40E0D0;box-shadow:0 0 10px 3px rgba(64,224,208,.8)}
+#ppl button.dim{opacity:.45}
+#bar button.on{background:rgba(64,224,208,.16);color:#40E0D0}
+html[data-mode=night]{--ink:#EDE6D6;--muted:#8A8780;--accent:#D9B45A;--hi:#F0D890;--grad:linear-gradient(120deg,#B98A2E,#F0D890 48%,#C9962F);--line:rgba(201,150,47,.3);--line2:rgba(201,150,47,.55);--card:rgba(14,14,14,.82);--shadow:rgba(0,0,0,.7);--spec:rgba(255,255,255,.34);--medalink:#0A0804;--glassfill:rgba(16,16,16,.78);--rim:rgba(217,180,90,.22);--gl:217,180,90}
+html[data-mode=day]{--ink:#2A2418;--muted:#8a8272;--card:rgba(255,255,255,.86);--shadow:rgba(60,40,10,.22);--medalink:#fff;--glassfill:rgba(255,255,255,.72)}
+html[data-mode=day][data-vibe=pearl]{--accent:#B8862B;--hi:#8a6215;--grad:linear-gradient(120deg,#A9781F,#E8C46A 48%,#B8862B);--line:rgba(184,134,43,.35);--line2:rgba(184,134,43,.7);--rim:rgba(184,134,43,.28);--gl:184,134,43}
+html[data-mode=day][data-vibe=sky]{--ink:#12303A;--accent:#12A596;--hi:#0b7a6f;--grad:linear-gradient(120deg,#0d9a8c,#7fe3d6 48%,#12A596);--line:rgba(18,165,150,.35);--line2:rgba(18,165,150,.7);--rim:rgba(18,165,150,.28);--gl:18,165,150}
+html[data-mode=day][data-vibe=rose]{--ink:#3A2024;--accent:#C9806A;--hi:#9b4e3b;--grad:linear-gradient(120deg,#b86f5a,#f1c3b0 48%,#C9806A);--line:rgba(201,128,106,.38);--line2:rgba(201,128,106,.75);--rim:rgba(201,128,106,.3);--gl:201,128,106}
+#bar{background:var(--glassfill);border:.5px solid var(--line);border-radius:999px;box-shadow:0 1px 2px var(--shadow),0 10px 30px -14px var(--shadow);gap:5px;padding:5px 7px;font-family:system-ui,-apple-system,sans-serif}
+#bar button{position:relative;height:36px;padding:0 13px;border-radius:999px;font:500 12.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.01em;text-transform:none;color:var(--ink);text-shadow:none;border:.5px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%,rgba(255,255,255,.05)),var(--glassfill);box-shadow:inset 0 .5px 0 rgba(255,255,255,.45),inset 0 -.5px 0 rgba(0,0,0,.18),0 1px 2px var(--shadow);transition:transform .14s ease,box-shadow .5s ease,filter .4s}
+html[data-mode=day] #bar button:not(#bsend){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,243,238,.8)),var(--glassfill);box-shadow:inset 0 .5px 0 #fff,inset 0 -.5px 0 rgba(60,40,10,.12),0 1px 2px rgba(60,40,10,.14)}
+#bar button:hover{filter:brightness(1.08)}
+#bar button:active{transform:scale(.97);box-shadow:inset 0 1px 3px rgba(0,0,0,.25);filter:brightness(.94)}
+#bar button.on{color:var(--hi);border-color:var(--line2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--line2),0 1px 2px var(--shadow);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(var(--gl),.12)),var(--glassfill)}
+#bar button.on:before{content:"";position:absolute;bottom:-5px;left:50%;width:4px;height:4px;margin-left:-2px;background:var(--crystal);transform:rotate(45deg);opacity:.85}
+#bar button#bsend,#bar button#bsend:hover{height:38px;border:0;color:var(--medalink);font-family:var(--serif);font-weight:600;letter-spacing:.03em;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%,rgba(0,0,0,.10)),linear-gradient(180deg,#F0D890,#C9962F);box-shadow:inset 0 .5px 0 rgba(255,255,255,.8),inset 0 -.5px 0 rgba(90,55,5,.35),0 1px 3px rgba(var(--gl),.35)}
+#bar button span{font-size:10px;opacity:.9;background:var(--grad);color:var(--medalink);border-radius:999px;padding:1px 6px;margin-left:4px;font-weight:600}
+#bvibe{display:none}html[data-mode=day] #bvibe{display:inline-block}
+#ppl,#ov{background:var(--card);border:.5px solid var(--line2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 -14px 36px -22px var(--shadow);color:var(--ink)}
+#ppl button,#ppl .h{color:var(--ink)}
+html[data-mode=day] .m{background:var(--card);color:var(--ink)}
+#bar{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:7;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+body.in #bar{display:flex}
+#ppl{display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(300px,calc(100vw - 24px));max-height:70vh;overflow:auto;padding:8px;border-radius:16px}
+#ppl.show{display:block}
+#ppl .h{font:600 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#d9b95a;padding:10px 8px 4px;display:block}
+#ppl button{display:block;width:100%;text-align:left;background:none;border:0;font:14px system-ui;padding:8px;border-radius:8px;cursor:pointer}
+#ppl button:hover{background:rgba(64,224,208,.14)}
+</style></head><body><div id="ppl"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
+<iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
   <input id="em" type="email" placeholder="Email" autocomplete="username">
@@ -75,7 +127,7 @@ button{font:500 13px system-ui,-apple-system,sans-serif;color:var(--ink);cursor:
     <div id="lists"></div>
   </aside>
   <section id="main">
-    <div id="bar">
+    <div id="mbar">
       <button class="pill" id="menu">☰</button>
       <h2 id="title">Tina</h2>
       <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
@@ -220,4 +272,24 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)poll
 var s0;try{s0=JSON.parse(ls(SK)||"null")}catch(e){}
 if(s0&&s0.r)enter();
 })();
-</script></body></html>
+</script>
+<script>(function(){
+var B=document.body,$=function(i){return document.getElementById(i)};
+function on(){B.classList.add("in");var f=$("web");if(f&&!f.getAttribute("src"))f.setAttribute("src","/indra/roots/?v=20")}
+function off(){B.classList.remove("in");$("web").removeAttribute("src")}
+new MutationObserver(function(){$("app").classList.contains("hide")?off():on()}).observe($("app"),{attributes:true,attributeFilter:["class"]});
+if(!$("app").classList.contains("hide"))on();
+function ppl(v){$("ppl").classList.toggle("show",v);$("bppl").classList.toggle("on",v)}
+function fillPpl(){var h='<span class="h">Agents</span>';["Tina","Ryan","Izzy","Waz"].forEach(function(a){h+='<button data-a="'+a+'">'+a+'</button>'});$("ppl").innerHTML=h}
+fillPpl();
+$("ppl").onclick=function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-a");if(!a)return;ppl(false);B.classList.remove("nochat");var it=[].slice.call(document.querySelectorAll("#side .it")).filter(function(x){return x.textContent.trim().indexOf(a)===0})[0];if(it)it.click()};
+$("bchat").onclick=function(){ppl(false);B.classList.toggle("nochat");$("bchat").classList.toggle("on",!B.classList.contains("nochat"))};
+$("bppl").onclick=function(){ppl(!$("ppl").classList.contains("show"))};
+$("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").textContent;$("bmute").classList.toggle("on",$("snd").classList.contains("on"))};
+$("bmute").textContent=$("snd").textContent;
+$("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
+$("bsend").onclick=function(){B.classList.remove("nochat");$("tx").focus()};
+$("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: ";$("tx").focus()};
+["bgame","bmir","bwave","brew","bwh","blib"].forEach(function(i){$(i).onclick=function(){var w=$("web").contentWindow;try{w.postMessage({gmBar:i},"*")}catch(e){}}});
+$("bchat").classList.add("on");
+})();</script></body></html>
