@@ -126,7 +126,17 @@ body.in #bar{display:flex}
 #tina-control-form input{width:5.4rem;max-width:100%}
 #tina-emergency-off{background:#8b2029;color:white;font-weight:800;min-height:42px}
 #tina-control-note{overflow-wrap:anywhere}
-</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar"><span id="gmdb" style="font:600 12px -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3FD6C4;padding:0 10px;align-self:center;white-space:nowrap">God mode database</span><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bchat" type="button">Chat</button><button id="bweb" type="button">Web</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button><button id="bsend" type="button">Send to chat</button></div>
+#bar{overflow:visible;align-items:center;max-width:calc(100vw - 12px)}
+#bar-more{flex:none}
+#bar-more summary{cursor:pointer;list-style:none;border:.5px solid var(--line);border-radius:999px;
+  height:36px;display:grid;place-items:center;padding:0 11px;color:var(--ink);font:500 12px system-ui}
+#bar-more summary::-webkit-details-marker{display:none}
+#bar-extra{position:absolute;right:0;top:calc(100% + 7px);width:min(20rem,calc(100vw - 24px));
+  padding:8px;background:var(--card);border:1px solid var(--line2);border-radius:14px;
+  display:flex;flex-wrap:wrap;gap:6px;box-shadow:0 12px 26px var(--shadow)}
+@media(max-width:390px){#bar{gap:3px;padding:4px}#bar>button{padding:0 7px;font-size:11px}
+#bar-more summary{padding:0 7px}}
+</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><button id="bsend" type="button">Send to chat</button><details id="bar-more"><summary>More</summary><div id="bar-extra"><button id="bweb" type="button">Web</button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></details></div>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -502,6 +512,10 @@ $("bppl").onclick=function(){ppl(!$("ppl").classList.contains("show"))};
 $("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").textContent;$("bmute").classList.toggle("on",$("snd").classList.contains("on"))};
 $("bmute").textContent=$("snd").textContent;
 $("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
+var barMore=$("bar-more");
+$("bar-extra").addEventListener("click",function(event){if(event.target.closest("button"))barMore.open=false});
+document.addEventListener("click",function(event){if(barMore.open&&!barMore.contains(event.target))barMore.open=false});
+document.addEventListener("keydown",function(event){if(event.key==="Escape"&&barMore.open){barMore.open=false;barMore.querySelector("summary").focus()}});
 $("bsend").onclick=function(){B.classList.remove("nochat");$("tx").focus()};
 $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: ";$("tx").focus()};
 ["bwave","brew"].forEach(function(i){$(i).onclick=function(){var w=$("web").contentWindow;try{w.postMessage({gmBar:i},"*")}catch(e){}}});
