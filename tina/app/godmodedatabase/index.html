@@ -218,6 +218,9 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library textarea{display:block;width:100%;min-height:76px;margin:10px 0;background:#0b0a08;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
 #live-library .library-topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #live-library .library-references{display:grid;gap:8px;margin-bottom:14px}
+.bucket-feedback{display:grid;gap:8px;margin-top:12px;white-space:normal}
+.bucket-feedback textarea{margin:0}
+.bucket-feedback-actions{display:flex;flex-wrap:wrap;gap:8px}
 #library-update{border-left:2px solid var(--gold);padding-left:12px;color:var(--gold)}
 #live-library-link{align-self:flex-start;margin:0 12px 8px}
 @media(max-width:1080px){#live-library .library-layout{grid-template-columns:1fr}#live-library .library-layout aside{position:static;order:-1}}
@@ -692,6 +695,51 @@ function decisionCard(item){
 }
 var bucketView=false,bucketItems=[];
 function isProjectBucket(item){return typeof item.key==="string"&&item.key.startsWith("bucket-")}
+function buildBucketFeedback(item){
+  var form=document.createElement("form"),label=document.createElement("label"),
+    question=document.createElement("textarea"),actions=document.createElement("div"),
+    submit=document.createElement("button"),status=document.createElement("div"),pending=null;
+  var thumb=libraryButton("👍 Thumbs up",function(){save("thumbs_up",null)});
+  thumb.setAttribute("aria-label","Thumbs up for "+item.title);
+  form.className="bucket-feedback";
+  actions.className="bucket-feedback-actions";
+  question.id=item.key+"-question";
+  question.maxLength=1000;
+  label.htmlFor=question.id;
+  label.textContent="Question about this bucket";
+  submit.type="submit";
+  submit.className="pill";
+  submit.textContent="Submit question";
+  status.setAttribute("role","status");
+  actions.append(submit,thumb);
+  form.append(label,question,actions,status);
+  form.onsubmit=function(event){
+    event.preventDefault();
+    var value=question.value.trim();
+    if(value)save("question",value);
+    else{status.textContent="Enter a question first.";question.focus()}
+  };
+  async function save(kind,value){
+    if(submit.disabled)return;
+    if(!pending||pending.p_kind!==kind||pending.p_question!==value){
+      pending={p_bucket:item.key,p_kind:kind,p_question:value,p_submission:crypto.randomUUID()};
+    }
+    submit.disabled=thumb.disabled=question.readOnly=true;
+    status.textContent="Saving…";
+    try{
+      var response=await api("/rest/v1/rpc/gm_web_save_bucket_feedback",{method:"POST",body:JSON.stringify(pending)});
+      if(!response.ok||await response.json()!==true)throw new Error("Feedback not confirmed");
+      pending=null;
+      if(kind==="question")question.value="";
+      status.textContent=kind==="question"?"Question saved.":"Thumbs up saved.";
+    }catch(error){
+      status.textContent="Could not confirm the save. Try again.";
+    }finally{
+      submit.disabled=thumb.disabled=question.readOnly=false;
+    }
+  }
+  return form;
+}
 function showBucketList(){
   bucketView=true;
   librarySelected=null;
@@ -699,19 +747,38 @@ function showBucketList(){
   $("library-levels").replaceChildren();
   var panel=$("library-content"), signature=JSON.stringify(bucketItems);
   if(panel.dataset.bucketSignature===signature)return;
-  var opened=new Set(Array.from(panel.querySelectorAll("details[data-bucket][open]")).map(function(node){return node.dataset.bucket}));
+  var previous=new Map(Array.from(panel.querySelectorAll("details[data-bucket]")).map(function(node){return [node.dataset.bucket,node]}));
   panel.replaceChildren();
   panel.dataset.bucketSignature=signature;
   bucketItems.filter(isProjectBucket).sort(function(a,b){return a.number-b.number}).forEach(function(item){
     var branch=document.createElement("details"),name=document.createElement("summary"),description=document.createElement("p"),tasks=document.createElement("ul");
     branch.dataset.bucket=item.key;
-    branch.open=opened.has(item.key);
+    var prior=previous.get(item.key);
+    branch.open=Boolean(prior&&prior.open);
     name.textContent=item.title+" · "+item.owner;
     description.textContent=item.text;
     if(item.plan_status==="approved")description.textContent+=" Overall plan approved.";
     item.tasks.forEach(function(task){var entry=document.createElement("li");entry.textContent=task;tasks.append(entry)});
     branch.append(name,description,tasks);
-    bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)}).forEach(function(task){
+    var linked=bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)});
+    var more=document.createElement("details"),moreLabel=document.createElement("summary"),
+      state=document.createElement("p"),decisionState=document.createElement("ul");
+    more.className="bucket-state";
+    more.open=Boolean(prior&&prior.querySelector(".bucket-state[open]"));
+    moreLabel.textContent="Learn more";
+    var openCount=linked.filter(function(task){return task.status==="open"}).length;
+    state.textContent=(item.plan_status==="approved"?"The overall plan is approved. ":"")
+      +(openCount?openCount+(openCount===1?" linked decision is open.":" linked decisions are open."):"No linked decisions are open.");
+    if(item.explanation)state.textContent+=" "+item.explanation;
+    linked.forEach(function(task){
+      var entry=document.createElement("li");
+      entry.textContent="Decision "+task.number+" ("+task.status+"). "+(task.disposition||task.text);
+      decisionState.append(entry);
+    });
+    more.append(moreLabel,state);
+    if(linked.length)more.append(decisionState);
+    branch.append(more);
+    linked.forEach(function(task){
       if(task.status!=="open")return;
       branch.append(libraryButton("Decision "+task.number+" in Justin, this is for you",function(){
         var card=$("library-decision-"+task.number);
@@ -721,6 +788,7 @@ function showBucketList(){
         card.scrollIntoView({block:"nearest"});
       }));
     });
+    branch.append(prior?prior.querySelector(".bucket-feedback"):buildBucketFeedback(item));
     panel.append(branch);
   });
 }
