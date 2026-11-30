@@ -215,6 +215,7 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library textarea{display:block;width:100%;min-height:76px;margin:10px 0;background:#0b0a08;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
 #live-library .library-topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #live-library .library-references{display:grid;gap:8px;margin-bottom:14px}
+#library-update{border-left:2px solid var(--gold);padding-left:12px;color:var(--gold)}
 #live-library-link{align-self:flex-start;margin:0 12px 8px}
 @media(max-width:1080px){#live-library .library-layout{grid-template-columns:1fr}#live-library .library-layout aside{position:static;order:-1}}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Tina menu and spend controls" title="Tina menu and spend controls">☰</summary><div id="bar-extra"><div id="ryan-budget" hidden>
@@ -269,6 +270,7 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
     <button class="pill" id="live-library-back" type="button">Back to chat</button>
     <h2 id="live-library-heading">Ryan Awakens Library</h2>
     <p id="library-status" role="status"></p>
+    <p id="library-update" role="status" hidden></p>
     <div class="library-layout">
       <article><details class="library-navigation"><summary>Library tree</summary><div id="library-books"></div><div class="library-topics" id="library-levels"></div></details><h3 id="library-title"></h3><div id="library-content"></div></article>
       <aside><nav class="library-references" id="library-references" aria-label="Reference documents"></nav><h3>Justin, this is for you</h3><div id="library-decisions"></div><p id="library-empty" hidden>No unanswered requests.</p><h3>Topics</h3><nav class="library-topics" id="library-topics" aria-label="Library topics"></nav></aside>
@@ -475,7 +477,7 @@ async function checkAgentChatsAccess(){
     e.preventDefault();resize(width+(e.key==="ArrowRight"?16:-16),true);
   });
 })();
-var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[],libraryLevel="";
+var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[],libraryLevel="",librarySeen=new Map();
 function closeLibrary(){
   libraryRequest++;
   clearInterval(libraryTimer);
@@ -483,6 +485,9 @@ function closeLibrary(){
   $("live-library").hidden=true;
   $("main").hidden=false;
   librarySnapshot=null;
+  librarySeen.clear();
+  $("library-update").hidden=true;
+  $("library-update").textContent="";
   $("library-books").replaceChildren();
   $("library-decisions").replaceChildren();
   $("library-content").textContent="";
@@ -583,12 +588,29 @@ async function refreshLibrary(){
     if(request!==libraryRequest)return;
     if(!Array.isArray(rows)){closeLibrary();return}
     var snapshot=JSON.stringify(rows);
-    if(snapshot!==librarySnapshot){drawLibrary(rows);librarySnapshot=snapshot}
+    if(snapshot!==librarySnapshot){
+      var changed=rows.filter(function(row){return librarySeen.get(row.id)!==JSON.stringify(row)});
+      drawLibrary(rows);
+      if(librarySnapshot!==null&&changed.length){
+        $("library-update").textContent="Updated just now · "+changed.map(function(row){
+          return row.title==="Ryan Awakens Decision Log"?"Justin, this is for you":row.title;
+        }).join(", ");
+        $("library-update").hidden=false;
+      }
+      librarySeen=new Map(rows.map(function(row){return [row.id,JSON.stringify(row)]}));
+      librarySnapshot=snapshot;
+    }
     $("library-status").textContent="Live updates on";
   }catch(error){
     if(request===libraryRequest)$("library-status").textContent="Update unavailable. Retrying automatically.";
   }
 }
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden&&!$("live-library").hidden)refreshLibrary();
+});
+window.addEventListener("focus",function(){
+  if(!$("live-library").hidden)refreshLibrary();
+});
 function openLibrary(){
   stopTalk();
   closeAgentChats();
@@ -599,7 +621,7 @@ function openLibrary(){
   $("live-library-back").focus();
   clearInterval(libraryTimer);
   refreshLibrary();
-  libraryTimer=setInterval(refreshLibrary,5000);
+  libraryTimer=setInterval(refreshLibrary,2200);
 }
 $("live-library-link").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("live-library-link").focus()};
