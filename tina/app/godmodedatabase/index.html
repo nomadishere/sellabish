@@ -606,30 +606,44 @@ function decisionCard(item){
   var submit=document.createElement("button");
   submit.className="pill";submit.textContent="Send reply";
   var status=document.createElement("p");status.setAttribute("role","status");
-  form.append(reply,submit,status);
-  form.onsubmit=async function(event){
-    event.preventDefault();
-    if(!reply.value.trim()||submit.disabled)return;
-    submit.disabled=true;status.textContent="Saving reply…";
+  var approve=document.createElement("button");
+  approve.type="button";approve.className="pill";approve.textContent="👍";
+  approve.setAttribute("aria-label","Approve request "+item.number);
+  var explanation=document.createElement("details"),explanationLabel=document.createElement("summary"),explanationText=document.createElement("p");
+  explanation.dataset.explanation="true";
+  explanationLabel.textContent="Learn more";
+  explanation.append(explanationLabel,explanationText);
+  form.append(reply,submit,approve,status);
+  form.onsubmit=function(event){event.preventDefault();saveReply(reply.value)};
+  approve.onclick=function(){saveReply("Approved")};
+  async function saveReply(value){
+    if(!value.trim()||submit.disabled)return;
+    submit.disabled=approve.disabled=true;status.textContent="Saving reply…";
     try{
-      var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:reply.value})});
+      var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:value})});
       if(!response.ok||await response.json()!==true)throw new Error("Reply not saved");
       card.remove();
       $("library-empty").hidden=Boolean($("library-decisions").childElementCount);
       await refreshLibrary();
-    }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=false}
+    }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=approve.disabled=false}
   };
-  card.append(summary,question,form);
+  card.append(summary,question,explanation,form);
   return card;
 }
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
   var decisions=(log?JSON.parse(log.body):[]).filter(function(item){return item.status==="open"});
-  libraryBooks=rows.filter(function(b){return b!==log});
+  libraryBooks=rows.filter(function(b){return b!==log}).map(function(b){
+    if(b.title!=="Codex Day Book · November 29")return b;
+    return Object.assign({},b,{title:b.id===91?b.title+" · God Mode snapshot":b.title+" · V9 expanded"});
+  });
   var board=$("library-decisions"),existing=new Map(Array.from(board.children).map(function(d){return [d.id,d]}));
   decisions.forEach(function(item,index){
     var id="library-decision-"+item.number,card=existing.get(id)||decisionCard(item);
     card.querySelector("[data-question]").textContent=item.text;
+    var explanation=card.querySelector("[data-explanation]");
+    explanation.hidden=!item.explanation;
+    explanation.querySelector("p").textContent=item.explanation||"";
     if(board.children[index]!==card)board.insertBefore(card,board.children[index]||null);
     existing.delete(id);
   });
@@ -647,7 +661,7 @@ function drawLibrary(rows){
       var button=libraryButton(book.title,function(){showLibraryBook(book.id)});
       button.dataset.id=book.id;tree.append(button);
     });
-    var day=libraryBooks.find(function(b){return b.title.startsWith("Codex Day Book")});
+    var day=libraryBooks.filter(function(b){return b.title.startsWith("Codex Day Book")}).sort(function(a,b){return b.id-a.id})[0];
     var awakening=libraryBooks.find(function(b){return b.title==="Awakening Ryan"});
     if(day)$("library-topics").append(libraryButton("Day book",function(){showLibraryBook(day.id,"Full book")}),libraryButton("Halved editions",function(){showLibraryBook(day.id,"Half");$("library-books").closest("details").open=true}));
     if(awakening)$("library-topics").append(libraryButton("Awakening Ryan",function(){showLibraryBook(awakening.id)}));
