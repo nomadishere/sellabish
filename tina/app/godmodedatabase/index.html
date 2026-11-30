@@ -236,7 +236,7 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #budget-editor{position:relative}
 #bar #budget-toggle{height:auto;min-height:36px;max-width:100%;white-space:normal;text-align:left}
 #bar #budget-toggle span{display:inline-block;color:var(--ink);background:none;padding:2px 0;margin-right:5px}
-#bar #budget-panel{position:fixed;right:12px;top:calc(var(--tina-header-bottom) - 8px);width:min(29rem,calc(100vw - 24px));padding:12px;background:var(--card);border:1px solid var(--line2);border-radius:14px;color:var(--ink);box-shadow:0 12px 26px var(--shadow);max-height:calc(100dvh - var(--tina-header-bottom) - 16px);overflow:auto}
+#bar #budget-panel{position:fixed;right:12px;top:var(--tina-header-bottom);width:min(29rem,calc(100vw - 24px));padding:12px;background:var(--card);border:1px solid var(--line2);border-radius:14px;color:var(--ink);box-shadow:0 12px 26px var(--shadow);max-height:calc(100dvh - var(--tina-header-bottom) - 16px);overflow:auto}
 #tina-control-form:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px}
 #tina-control-form input{width:100%;min-width:0;font-size:16px}
 body.in:has(#bar-more[open]) #app{visibility:visible}
@@ -280,7 +280,7 @@ body.in #side,body.in #main,body.in #agent-chats{margin-top:var(--tina-header-bo
         </div>
       </div>
     <div id="budget-editor">
-      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="worker-readout">Workers —</span></button>
+      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="worker-readout">Local workers unavailable</span></button>
       <div id="budget-panel" hidden>
       <form id="ryan-cap-form">
         <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
@@ -381,13 +381,13 @@ function renderTinaControls(data){
   form.hidden=false;$("tina-emergency-off").hidden=false;
   if(!data||!data.snapshot||!data.snapshot.caps||
      !Number.isFinite(Date.parse(data.observed_at))||Date.now()-Date.parse(data.observed_at)>45000){
-    tinaCaps=null;$("shared-cap-readout").textContent="Caps —";$("worker-readout").textContent="Workers —";$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
+    tinaCaps=null;$("shared-cap-readout").textContent="Caps —";$("worker-readout").textContent="Local workers unavailable";$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
     note.textContent="Caps are unavailable or stale. OFF can still be queued.";return
   }
   tinaCaps=data.snapshot.caps;
   $("shared-cap-readout").textContent="Free $"+Number(tinaCaps.SPEND_FREE).toFixed(2)+" · Treasurer $"+Number(tinaCaps.SPEND_TREASURER).toFixed(2)+" · Daily $"+Number(tinaCaps.DAILY_CAP).toFixed(2);
   var workers=data.snapshot.workers;
-  $("worker-readout").textContent=workers&&Number.isFinite(workers.active)&&Number.isFinite(workers.total)?"Workers "+workers.active+"/"+workers.total:"Workers —";
+  $("worker-readout").textContent=workers&&Number.isFinite(workers.active)&&Number.isFinite(workers.total)?"Local workers "+workers.active+"/"+workers.total+" running":"Local workers unavailable";
   if(!tinaDirty){
     Object.keys(tinaFields).forEach(function(key){$(tinaFields[key]).value=Number(tinaCaps[key]).toFixed(2)})
   }
@@ -1059,17 +1059,21 @@ $("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").t
 $("bmute").textContent=$("snd").textContent;
 $("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
 var barMore=$("bar-more");
-var budgetEditor=$("budget-editor"),budgetPanel=$("budget-panel"),budgetToggle=$("budget-toggle"),budgetPinned=false,budgetHideTimer=null;
+var budgetArea=$("ryan-budget"),budgetPanel=$("budget-panel"),budgetToggle=$("budget-toggle"),budgetPinned=false,budgetDismissed=false,budgetHideTimer=null;
 function showBudgetEditor(open){
   budgetPanel.hidden=!open;
   budgetToggle.setAttribute("aria-expanded",String(open));
   if(open)barMore.open=false;
 }
-budgetEditor.addEventListener("pointerenter",function(e){clearTimeout(budgetHideTimer);if(e.pointerType==="mouse")showBudgetEditor(true)});
-budgetEditor.addEventListener("pointerleave",function(){budgetHideTimer=setTimeout(function(){if(!budgetPinned&&!budgetPanel.contains(document.activeElement))showBudgetEditor(false)},220)});
-budgetToggle.onclick=function(){budgetPinned=!budgetPinned;showBudgetEditor(budgetPinned)};
-document.addEventListener("click",function(event){if(!budgetEditor.contains(event.target)){budgetPinned=false;showBudgetEditor(false)}});
-document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!budgetPanel.hidden){budgetPinned=false;showBudgetEditor(false);budgetToggle.focus()}});
+budgetArea.addEventListener("pointerover",function(e){
+  if(e.pointerType!=="mouse"||e.target.closest("#tina-emergency-off"))return;
+  clearTimeout(budgetHideTimer);
+  if(!budgetDismissed)showBudgetEditor(true)
+});
+budgetArea.addEventListener("pointerleave",function(){budgetDismissed=false;budgetHideTimer=setTimeout(function(){if(!budgetPinned&&!budgetPanel.contains(document.activeElement))showBudgetEditor(false)},220)});
+budgetToggle.onclick=function(){budgetPinned=!budgetPinned;budgetDismissed=!budgetPinned;showBudgetEditor(budgetPinned)};
+document.addEventListener("click",function(event){if(!budgetArea.contains(event.target)){budgetPinned=false;showBudgetEditor(false)}});
+document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!budgetPanel.hidden){budgetPinned=false;budgetDismissed=true;showBudgetEditor(false);budgetToggle.focus()}});
 if(window.ResizeObserver)new ResizeObserver(function(){
   document.documentElement.style.setProperty("--tina-header-bottom",Math.ceil($("bar").getBoundingClientRect().bottom+8)+"px")
 }).observe($("bar"));
