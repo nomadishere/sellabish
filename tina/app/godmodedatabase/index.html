@@ -622,6 +622,8 @@ function closeLibrary(){
   $("library-update").textContent="";
   $("library-books").replaceChildren();
   $("library-decisions").replaceChildren();
+  bucketView=false;
+  delete $("library-content").dataset.bucketSignature;
   $("library-content").textContent="";
 }
 function libraryButton(label,action){
@@ -632,6 +634,8 @@ function libraryButton(label,action){
 function showLibraryBook(id,level){
   var book=libraryBooks.find(function(item){return item.id===id});
   if(!book)return;
+  bucketView=false;
+  delete $("library-content").dataset.bucketSignature;
   librarySelected=id;
   libraryLevel=level||"";
   var sections=book.body.split(/\n(?=## )/);
@@ -648,7 +652,7 @@ function showLibraryBook(id,level){
   }
   $("library-books").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-current",String(b.dataset.id===String(id)))});
 }
-function decisionCard(item){
+function decisionCard(item, onSaved){
   var card=document.createElement("details");
   card.id="library-decision-"+item.number;
   var summary=document.createElement("summary"),question=document.createElement("p"),form=document.createElement("form");
@@ -666,6 +670,7 @@ function decisionCard(item){
   explanation.dataset.explanation="true";
   explanationLabel.textContent="Learn more";
   explanation.append(explanationLabel,explanationText);
+  if(onSaved){reply.placeholder="Suggest edits or write a reply";approve.title="Approve this bucket or task as described";}
   form.append(reply,submit,approve,status);
   form.onsubmit=function(event){event.preventDefault();saveReply(reply.value)};
   approve.onclick=function(){saveReply("Approved")};
@@ -675,7 +680,7 @@ function decisionCard(item){
     try{
       var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:value})});
       if(!response.ok||await response.json()!==true)throw new Error("Reply not saved");
-      card.remove();
+      if(onSaved)onSaved(value);else card.remove();
       $("library-empty").hidden=Boolean($("library-decisions").childElementCount);
       await refreshLibrary();
     }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=approve.disabled=false}
@@ -683,9 +688,49 @@ function decisionCard(item){
   card.append(summary,question,explanation,form);
   return card;
 }
+var bucketView=false,bucketItems=[];
+function isProjectBucket(item){return typeof item.key==="string"&&item.key.startsWith("bucket-")}
+function showBucketList(){
+  bucketView=true;
+  librarySelected=null;
+  $("library-title").textContent="Current Bucket List";
+  $("library-levels").replaceChildren();
+  var panel=$("library-content"), signature=JSON.stringify(bucketItems);
+  if(panel.dataset.bucketSignature===signature)return;
+  var opened=new Set(Array.from(panel.querySelectorAll("details[data-bucket][open]")).map(function(node){return node.dataset.bucket}));
+  panel.replaceChildren();
+  panel.dataset.bucketSignature=signature;
+  bucketItems.filter(isProjectBucket).sort(function(a,b){return a.number-b.number}).forEach(function(item){
+    var branch=document.createElement("details"),name=document.createElement("summary"),description=document.createElement("p"),tasks=document.createElement("ul");
+    branch.dataset.bucket=item.key;
+    branch.open=opened.has(item.key);
+    name.textContent=item.title+" · "+item.owner;
+    description.textContent=item.text;
+    if(item.plan_status==="approved")description.textContent+=" Overall plan approved.";
+    item.tasks.forEach(function(task){var entry=document.createElement("li");entry.textContent=task;tasks.append(entry)});
+    branch.append(name,description,tasks);
+    [item].concat(bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)})).forEach(function(target){
+      if(target.status==="open"){
+        var controls=decisionCard(target,function(value){controls.replaceWith(bucketReply(value))});
+        controls.removeAttribute("id");
+        controls.querySelector("summary").textContent=target===item?"Review this bucket":"Review task "+target.number;
+        controls.querySelector("[data-question]").textContent=target===item?"Approve the work and limits described above, or send edits.":target.text;
+        controls.querySelector("[data-explanation]").hidden=true;
+        branch.append(controls);
+      }else if(target.reply)branch.append(bucketReply(target.reply));
+    });
+    panel.append(branch);
+  });
+}
+function bucketReply(value){
+  var receipt=document.createElement("p");
+  receipt.textContent="Recorded response: "+value;
+  return receipt;
+}
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
-  var decisions=(log?JSON.parse(log.body):[]).filter(function(item){return item.status==="open"});
+  bucketItems=log?JSON.parse(log.body):[];
+  var decisions=bucketItems.filter(function(item){return item.status==="open"&&!isProjectBucket(item)});
   libraryBooks=rows.filter(function(b){return b!==log}).map(function(b){
     if(b.title!=="Codex Day Book · November 29")return b;
     return Object.assign({},b,{title:b.id===91?b.title+" · God Mode snapshot":b.title+" · V9 expanded"});
@@ -706,6 +751,7 @@ function drawLibrary(rows){
   if(tree.dataset.signature!==signature||!tree.childElementCount){
     tree.dataset.signature=signature;
     tree.replaceChildren();$("library-references").replaceChildren();$("library-topics").replaceChildren();
+    $("library-references").append(libraryButton("Current Bucket List",showBucketList));
     ["Tina Runtime Inventory","Ryan Awakens Prime Directive"].forEach(function(title){
       var book=libraryBooks.find(function(b){return b.title===title});
       if(book)$("library-references").append(libraryButton(title.replace("Ryan Awakens ",""),function(){showLibraryBook(book.id)}));
@@ -721,7 +767,8 @@ function drawLibrary(rows){
   }
   var current=libraryBooks.find(function(b){return b.id===librarySelected});
   var latest=libraryBooks.filter(function(b){return b.title.startsWith("Codex Day Book")}).sort(function(a,b){return b.id-a.id})[0];
-  if(current)showLibraryBook(current.id,libraryLevel);
+  if(bucketView)showBucketList();
+  else if(current)showLibraryBook(current.id,libraryLevel);
   else if(latest)showLibraryBook(latest.id,"Full book");
   else if(libraryBooks.length)showLibraryBook(libraryBooks[0].id);
 }
