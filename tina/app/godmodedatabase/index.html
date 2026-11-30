@@ -655,7 +655,7 @@ function showLibraryBook(id,level){
   }
   $("library-books").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-current",String(b.dataset.id===String(id)))});
 }
-function decisionCard(item, onSaved){
+function decisionCard(item){
   var card=document.createElement("details");
   card.id="library-decision-"+item.number;
   var summary=document.createElement("summary"),question=document.createElement("p"),form=document.createElement("form");
@@ -673,7 +673,6 @@ function decisionCard(item, onSaved){
   explanation.dataset.explanation="true";
   explanationLabel.textContent="Learn more";
   explanation.append(explanationLabel,explanationText);
-  if(onSaved){reply.placeholder="Suggest edits or write a reply";approve.title="Approve this bucket or task as described";}
   form.append(reply,submit,approve,status);
   form.onsubmit=function(event){event.preventDefault();saveReply(reply.value)};
   approve.onclick=function(){saveReply("Approved")};
@@ -683,7 +682,7 @@ function decisionCard(item, onSaved){
     try{
       var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:value})});
       if(!response.ok||await response.json()!==true)throw new Error("Reply not saved");
-      if(onSaved)onSaved(value);else card.remove();
+      card.remove();
       $("library-empty").hidden=Boolean($("library-decisions").childElementCount);
       await refreshLibrary();
     }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=approve.disabled=false}
@@ -712,23 +711,18 @@ function showBucketList(){
     if(item.plan_status==="approved")description.textContent+=" Overall plan approved.";
     item.tasks.forEach(function(task){var entry=document.createElement("li");entry.textContent=task;tasks.append(entry)});
     branch.append(name,description,tasks);
-    [item].concat(bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)})).forEach(function(target){
-      if(target.status==="open"){
-        var controls=decisionCard(target,function(value){controls.replaceWith(bucketReply(value))});
-        controls.removeAttribute("id");
-        controls.querySelector("summary").textContent=target===item?"Review this bucket":"Review task "+target.number;
-        controls.querySelector("[data-question]").textContent=target===item?"Approve the work and limits described above, or send edits.":target.text;
-        controls.querySelector("[data-explanation]").hidden=true;
-        branch.append(controls);
-      }else if(target.reply)branch.append(bucketReply(target.reply));
+    bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)}).forEach(function(task){
+      if(task.status!=="open")return;
+      branch.append(libraryButton("Decision "+task.number+" in Justin, this is for you",function(){
+        var card=$("library-decision-"+task.number);
+        if(!card)return;
+        card.open=true;
+        card.querySelector("summary").focus();
+        card.scrollIntoView({block:"nearest"});
+      }));
     });
     panel.append(branch);
   });
-}
-function bucketReply(value){
-  var receipt=document.createElement("p");
-  receipt.textContent="Recorded response: "+value;
-  return receipt;
 }
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
