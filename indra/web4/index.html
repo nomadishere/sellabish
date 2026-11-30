@@ -18,6 +18,13 @@ function sprite(rgb,size){var s=document.createElement("canvas");s.width=s.heigh
  gr.addColorStop(0,"rgba("+rgb+",1)");gr.addColorStop(.18,"rgba("+rgb+",.85)");gr.addColorStop(.5,"rgba("+rgb+",.16)");gr.addColorStop(1,"rgba("+rgb+",0)");x.fillStyle=gr;x.fillRect(0,0,size,size);return s}
 var SP={};Object.keys(COL).forEach(function(k){SP[k]=sprite(COL[k].join(","),64)});
 function rnd(seed){var x=Math.sin(seed*12.9898)*43758.5453;return x-Math.floor(x)}
+// Semantic edges between public-classified November 29 lesson turns.
+// Scores are cosine similarities of local nomic-embed-text lesson summaries.
+var LESSON_EDGES=[
+ [3250665,3250668,.742],[3250665,3250669,.711],[3250665,3250692,.649],
+ [3250668,3250669,.738],[3250668,3250692,.650],[3250669,3250692,.659]
+];
+var lessonLines=[];
 function build(P){
  LO=null;
  N=[];E=[];E2=[];var seen={};byKey={};
@@ -37,10 +44,13 @@ function build(P){
   var b=k?{x:sx/k,y:sy/k,z:sz/k}:ch,sp=k?70:95,u=rnd(r[0])*6.283,v=rnd(r[0]+5)*2-1,rr=Math.sqrt(1-v*v);
   var who=r[3]=="W"?"W":(r[3]=="T"?"T":(r[3]=="R"?"R":(r[3]=="I"?"I":"O")));
   N.push({k:"t"+r[0],t:who,x:b.x+Math.cos(u)*rr*sp,y:b.y+v*sp,z:b.z+Math.sin(u)*rr*sp,s:2.2+Math.min(3,r[5]/300),txt:(r[3]||"")+": "+r[4]+(r[5]>90?"…":""),lab:"",w:1,ts:r[2]});
-  var ti=N.length-1;E.push([ti,byKey["c"+r[1]]]);al.forEach(function(ai){var q=byKey["a"+ai];if(q!=null)E.push([ti,q])});
+  var ti=N.length-1;byKey["t"+r[0]]=ti;E.push([ti,byKey["c"+r[1]]]);al.forEach(function(ai){var q=byKey["a"+ai];if(q!=null)E.push([ti,q])});
   for(var x1=0;x1<al.length&&x1<4;x1++)for(var x2=x1+1;x2<al.length&&x2<4;x2++){var q1=byKey["a"+al[x1]],q2=byKey["a"+al[x2]];if(q1==null||q2==null)continue;var kk=q1<q2?q1+"_"+q2:q2+"_"+q1;if(!seen[kk]&&E2.length<9000){seen[kk]=1;E2.push([q1,q2])}}});
+ lessonLines=LESSON_EDGES.map(function(edge){
+  return [byKey["t"+edge[0]],byKey["t"+edge[1]],edge[2]]
+ }).filter(function(edge){return edge[0]!=null&&edge[1]!=null});
  document.getElementById("msg").style.display="none";
- document.getElementById("hud").textContent="INDRA'S WEB · LAST 3 DAYS · "+N.length+" POINTS · "+(E.length+E2.length)+" LINES · swept "+(P.built||"").slice(0,16).replace("T"," ");
+ document.getElementById("hud").textContent="INDRA'S WEB · LAST 3 DAYS · "+N.length+" POINTS · "+(E.length+E2.length)+" LINES"+(lessonLines.length?" · "+lessonLines.length+" LESSON LINKS":"")+" · swept "+(P.built||"").slice(0,16).replace("T"," ");
 }
 var PX,PY,PS,PZ,LO=null;
 var LT=0,MOB=(window.innerWidth<800);
@@ -56,6 +66,12 @@ function frame(ts){
  var ST=Math.max(MOB?3:1,Math.ceil(E.length/4000));for(var e=0;e<E.length;e+=ST){var a=E[e][0],b=E[e][1];if(PS[a]<.4&&PS[b]<.4)continue;g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
  g.lineWidth=.9;g.strokeStyle="rgba(60,214,196,"+(.22+.2*Math.min(1,pulse))+")";g.beginPath();
  for(var e=0;e<E2.length;e++){var a=E2[e][0],b=E2[e][1];g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
+ g.lineWidth=1.1;
+ lessonLines.forEach(function(edge){
+  var a=edge[0],b=edge[1];
+  g.strokeStyle="rgba(189,149,255,"+(edge[2]*.68)+")";
+  g.beginPath();g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b]);g.stroke();
+ });
  for(var i=0;i<L;i++){var n=N[i],d=PS[i],big=(n.t=="g"||n.t=="a"||n.t=="c"),r=n.s*d*zoom*(big?1.0:.42)*(1+(pulse>0&&n.t=="g"?pulse:0));if(r<.5)r=.5;var al=big?Math.max(.4,Math.min(1,d*1.2)):Math.max(.18,Math.min(.55,d*.6));g.globalAlpha=al;g.drawImage(SP[n.t]||SP.O,PX[i]-r*2,PY[i]-r*2,r*4,r*4)}
  g.globalAlpha=1;g.globalCompositeOperation="source-over";g.font="12px Georgia";g.fillStyle="rgba(250,238,200,.95)";g.shadowColor="#000";g.shadowBlur=0;g.textAlign="center";
  var occ={},cnt=0,order=LO||(LO=N.map(function(n,i){return i}).filter(function(i){return N[i].lab}).sort(function(a,b){var pa=N[a].t=="g"?1e9:N[a].w,pb=N[b].t=="g"?1e9:N[b].w;return pb-pa}));
