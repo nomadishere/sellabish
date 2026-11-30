@@ -209,7 +209,10 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 }
 #live-library{margin-top:56px}
 #live-library .library-layout{grid-template-columns:minmax(0,2fr) minmax(230px,1fr)}
-#live-library .library-layout aside{position:sticky;top:0;align-self:start}
+#live-library .library-layout aside{align-self:start}
+@media(min-width:1081px){
+  #live-library .library-layout aside{position:sticky;top:0;max-height:calc(100dvh - var(--tina-header-bottom) - clamp(16px,4vw,44px));overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+}
 #live-library .library-layout article{min-height:65vh}
 #live-library .library-navigation{margin-bottom:20px}
 #live-library textarea{display:block;width:100%;min-height:76px;margin:10px 0;background:#0b0a08;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -401,7 +404,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
     <p id="library-update" role="status" hidden></p>
     <div class="library-layout">
       <article><details class="library-navigation"><summary>Library tree</summary><div id="library-books"></div><div class="library-topics" id="library-levels"></div></details><h3 id="library-title"></h3><div id="library-content"></div></article>
-      <aside><nav class="library-references" id="library-references" aria-label="Reference documents"></nav><h3>Justin, this is for you</h3><div id="library-decisions"></div><p id="library-empty" hidden>No unanswered requests.</p><h3>Topics</h3><nav class="library-topics" id="library-topics" aria-label="Library topics"></nav></aside>
+      <aside tabindex="0" aria-label="Library notes and references"><nav class="library-references" id="library-references" aria-label="Reference documents"></nav><h3>Justin, this is for you</h3><div id="library-decisions"></div><p id="library-empty" hidden>No unanswered requests.</p><h3>Topics</h3><nav class="library-topics" id="library-topics" aria-label="Library topics"></nav></aside>
     </div>
   </section>
   <section id="agent-chats" aria-labelledby="agent-chats-heading" hidden>
