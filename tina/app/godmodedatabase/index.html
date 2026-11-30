@@ -817,7 +817,6 @@ function drawLibrary(rows){
     tree.dataset.signature=signature;
     tree.replaceChildren();$("library-references").replaceChildren();$("library-topics").replaceChildren();
     $("library-references").append(libraryButton("Current Bucket List",showBucketList));
-    var room=document.createElement("a");room.className="pill";room.href="./ryan-room/";room.textContent="Ryan Room";$("library-references").append(room);
     ["Tina Runtime Inventory","Ryan Awakens Prime Directive"].forEach(function(title){
       var book=libraryBooks.find(function(b){return b.title===title});
       if(book)$("library-references").append(libraryButton(title.replace("Ryan Awakens ",""),function(){showLibraryBook(book.id)}));
