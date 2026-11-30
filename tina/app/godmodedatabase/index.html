@@ -198,6 +198,25 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #library-books{display:flex;flex-wrap:wrap;gap:8px}
 #library-books button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
 @media(max-width:850px){#live-library .library-layout{grid-template-columns:1fr}#live-library aside{order:-1}#app:has(#live-library:not([hidden])) #side{visibility:hidden}}
+
+#app{--chat-width:270px}
+#chat-divider{display:none}
+@media(min-width:851px){
+ body.in #side{width:var(--chat-width)}
+ body.in #main,body.in #agent-chats{width:calc(100vw - var(--chat-width) - 40px)}
+ body.in #chat-divider{display:block;flex:0 0 12px;margin-top:64px;height:calc(100% - 76px);cursor:col-resize;touch-action:none;pointer-events:auto;background:linear-gradient(90deg,transparent 5px,var(--line) 5px,var(--line) 7px,transparent 7px)}
+ body.in #chat-divider:hover,body.in #chat-divider:focus-visible{background:#665423}
+}
+#live-library{margin-top:56px}
+#live-library .library-layout{grid-template-columns:minmax(0,2fr) minmax(230px,1fr)}
+#live-library .library-layout aside{position:sticky;top:0;align-self:start}
+#live-library .library-layout article{min-height:65vh}
+#live-library .library-navigation{margin-bottom:20px}
+#live-library textarea{display:block;width:100%;min-height:76px;margin:10px 0;background:#0b0a08;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
+#live-library .library-topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#live-library .library-references{display:grid;gap:8px;margin-bottom:14px}
+#live-library-link{align-self:flex-start;margin:0 12px 8px}
+@media(max-width:1080px){#live-library .library-layout{grid-template-columns:1fr}#live-library .library-layout aside{position:static;order:-1}}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Tina menu and spend controls" title="Tina menu and spend controls">☰</summary><div id="bar-extra"><div id="ryan-budget" hidden>
       <div id="tina-stop-meter">
         <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
@@ -245,13 +264,14 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
     <div id="lists"></div>
   </aside>
 
+  <div id="chat-divider" role="separator" aria-label="Resize chat navigation" aria-orientation="vertical" aria-valuemin="180" tabindex="0"></div>
   <section id="live-library" aria-labelledby="live-library-heading" hidden>
     <button class="pill" id="live-library-back" type="button">Back to chat</button>
     <h2 id="live-library-heading">Ryan Awakens Library</h2>
     <p id="library-status" role="status"></p>
     <div class="library-layout">
-      <article><div id="library-books"></div><h3 id="library-title"></h3><div id="library-content"></div></article>
-      <aside><h3>Justin, this is for you</h3><div id="library-decisions"></div></aside>
+      <article><details class="library-navigation"><summary>Library tree</summary><div id="library-books"></div><div class="library-topics" id="library-levels"></div></details><h3 id="library-title"></h3><div id="library-content"></div></article>
+      <aside><nav class="library-references" id="library-references" aria-label="Reference documents"></nav><h3>Justin, this is for you</h3><div id="library-decisions"></div><p id="library-empty" hidden>No unanswered requests.</p><h3>Topics</h3><nav class="library-topics" id="library-topics" aria-label="Library topics"></nav></aside>
     </div>
   </section>
   <section id="agent-chats" aria-labelledby="agent-chats-heading" hidden>
@@ -436,7 +456,26 @@ async function checkAgentChatsAccess(){
   }
 }
 
-var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[];
+(function(){
+  var divider=$("chat-divider"),app=$("app"),width=270;
+  function resize(value,save){
+    var max=Math.max(180,Math.min(640,window.innerWidth-360));
+    width=Math.max(180,Math.min(max,value));
+    app.style.setProperty("--chat-width",width+"px");
+    divider.setAttribute("aria-valuemax",max);
+    divider.setAttribute("aria-valuenow",width);
+    if(save)ls("gm_chat_width",String(width));
+  }
+  resize(Number(ls("gm_chat_width"))||270,false);
+  window.addEventListener("resize",function(){resize(width,false)});
+  divider.addEventListener("pointerdown",function(e){divider.setPointerCapture(e.pointerId);e.preventDefault()});
+  divider.addEventListener("pointermove",function(e){if(divider.hasPointerCapture(e.pointerId))resize(Math.round(e.clientX-$("side").getBoundingClientRect().left),true)});
+  divider.addEventListener("keydown",function(e){
+    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+    e.preventDefault();resize(width+(e.key==="ArrowRight"?16:-16),true);
+  });
+})();
+var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[],libraryLevel="";
 function closeLibrary(){
   libraryRequest++;
   clearInterval(libraryTimer);
@@ -448,47 +487,92 @@ function closeLibrary(){
   $("library-decisions").replaceChildren();
   $("library-content").textContent="";
 }
-function showLibraryBook(id){
+function libraryButton(label,action){
+  var button=document.createElement("button");
+  button.type="button";button.className="pill";button.textContent=label;button.onclick=action;
+  return button;
+}
+function showLibraryBook(id,level){
   var book=libraryBooks.find(function(item){return item.id===id});
   if(!book)return;
   librarySelected=id;
-  $("library-title").textContent=book.title;
-  $("library-content").textContent=book.body;
+  libraryLevel=level||"";
+  var sections=book.body.split(/\n(?=## )/);
+  var ladder=sections.filter(function(part){return /^## (Full book|Half|Quarter|One paragraph|One sentence)\n/.test(part)});
+  var selected=ladder.find(function(part){return part.split("\n")[0]==="## "+libraryLevel});
+  $("library-title").textContent=book.title+(selected?" · "+libraryLevel:"");
+  var content=selected?selected.slice(selected.indexOf("\n")+1).trim():book.body;
+  if($("library-content").textContent!==content)$("library-content").textContent=content;
+  var levels=$("library-levels"),signature=JSON.stringify(ladder.map(function(part){return part.split("\n")[0].slice(3)}));
+  if(levels.dataset.signature!==signature || levels.dataset.book!==String(id)){
+    levels.dataset.signature=signature;levels.dataset.book=id;
+    levels.replaceChildren();
+    JSON.parse(signature).forEach(function(name){levels.append(libraryButton(name,function(){showLibraryBook(id,name)}))});
+  }
   $("library-books").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-current",String(b.dataset.id===String(id)))});
+}
+function decisionCard(item){
+  var card=document.createElement("details");
+  card.id="library-decision-"+item.number;
+  var summary=document.createElement("summary"),question=document.createElement("p"),form=document.createElement("form");
+  summary.textContent="Justin, this is for you -"+item.number;
+  question.dataset.question="true";
+  var reply=document.createElement("textarea");
+  reply.required=true;reply.maxLength=4000;reply.placeholder="Write a reply";reply.setAttribute("aria-label","Reply to request "+item.number);
+  var submit=document.createElement("button");
+  submit.className="pill";submit.textContent="Send reply";
+  var status=document.createElement("p");status.setAttribute("role","status");
+  form.append(reply,submit,status);
+  form.onsubmit=async function(event){
+    event.preventDefault();
+    if(!reply.value.trim()||submit.disabled)return;
+    submit.disabled=true;status.textContent="Saving reply…";
+    try{
+      var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:reply.value})});
+      if(!response.ok||await response.json()!==true)throw new Error("Reply not saved");
+      card.remove();
+      $("library-empty").hidden=Boolean($("library-decisions").childElementCount);
+      await refreshLibrary();
+    }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=false}
+  };
+  card.append(summary,question,form);
+  return card;
 }
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
-  var decisions=log?JSON.parse(log.body):[];
+  var decisions=(log?JSON.parse(log.body):[]).filter(function(item){return item.status==="open"});
   libraryBooks=rows.filter(function(b){return b!==log});
-  var existing=new Map(Array.from($("library-decisions").children).map(function(d){return [d.id,d]}));
-  decisions.forEach(function(item){
-    var id="library-decision-"+item.number,card=existing.get(id);
-    if(!card){
-      card=document.createElement("details");
-      card.id=id;
-      card.append(document.createElement("summary"),document.createElement("p"));
-      card.firstChild.textContent="Justin, this is for you -"+item.number;
-    }
-    if(card.lastChild.textContent!==item.text)card.lastChild.textContent=item.text;
-    $("library-decisions").append(card);
+  var board=$("library-decisions"),existing=new Map(Array.from(board.children).map(function(d){return [d.id,d]}));
+  decisions.forEach(function(item,index){
+    var id="library-decision-"+item.number,card=existing.get(id)||decisionCard(item);
+    card.querySelector("[data-question]").textContent=item.text;
+    if(board.children[index]!==card)board.insertBefore(card,board.children[index]||null);
     existing.delete(id);
   });
   existing.forEach(function(card){card.remove()});
-  var buttons=$("library-books"), signature=JSON.stringify(libraryBooks.map(function(b){return [b.id,b.title]}));
-  if(buttons.dataset.signature!==signature || !buttons.childElementCount){
-    buttons.dataset.signature=signature;
-    buttons.replaceChildren();
-    libraryBooks.forEach(function(b){
-      var button=document.createElement("button");
-      button.type="button";
-      button.className="pill";
-      button.textContent=b.title;
-      button.dataset.id=b.id;
-      button.onclick=function(){showLibraryBook(b.id)};
-      buttons.append(button);
+  $("library-empty").hidden=Boolean(board.childElementCount);
+  var tree=$("library-books"),signature=JSON.stringify(libraryBooks.map(function(b){return [b.id,b.title]}));
+  if(tree.dataset.signature!==signature||!tree.childElementCount){
+    tree.dataset.signature=signature;
+    tree.replaceChildren();$("library-references").replaceChildren();$("library-topics").replaceChildren();
+    ["Tina Runtime Inventory","Ryan Awakens Prime Directive"].forEach(function(title){
+      var book=libraryBooks.find(function(b){return b.title===title});
+      if(book)$("library-references").append(libraryButton(title.replace("Ryan Awakens ",""),function(){showLibraryBook(book.id)}));
     });
+    libraryBooks.forEach(function(book){
+      var button=libraryButton(book.title,function(){showLibraryBook(book.id)});
+      button.dataset.id=book.id;tree.append(button);
+    });
+    var day=libraryBooks.find(function(b){return b.title.startsWith("Codex Day Book")});
+    var awakening=libraryBooks.find(function(b){return b.title==="Awakening Ryan"});
+    if(day)$("library-topics").append(libraryButton("Day book",function(){showLibraryBook(day.id,"Full book")}),libraryButton("Halved editions",function(){showLibraryBook(day.id,"Half");$("library-books").closest("details").open=true}));
+    if(awakening)$("library-topics").append(libraryButton("Awakening Ryan",function(){showLibraryBook(awakening.id)}));
   }
-  if(libraryBooks.length)showLibraryBook(libraryBooks.some(function(b){return b.id===librarySelected})?librarySelected:libraryBooks[0].id);
+  var current=libraryBooks.find(function(b){return b.id===librarySelected});
+  var latest=libraryBooks.filter(function(b){return b.title.startsWith("Codex Day Book")}).sort(function(a,b){return b.id-a.id})[0];
+  if(current)showLibraryBook(current.id,libraryLevel);
+  else if(latest)showLibraryBook(latest.id,"Full book");
+  else if(libraryBooks.length)showLibraryBook(libraryBooks[0].id);
 }
 async function refreshLibrary(){
   var request=++libraryRequest;
