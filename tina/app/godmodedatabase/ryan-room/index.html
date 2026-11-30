@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ryan Room · Tina</title>
+<style>
+:root{color-scheme:dark;background:#100f19;color:#f0eafa;font:16px/1.5 system-ui}
+*{box-sizing:border-box}body{margin:0}main{max-width:760px;padding:24px 16px;margin:auto}h1{font:2.8rem Georgia,serif;color:#e7d5ff;margin:0}
+a{color:#d7bbea}header p{margin:.45em 0;color:#cbbcdc}#status{color:#cbbcdc;min-height:24px}
+ol{list-style:none;padding:0;margin:16px 0}li,form{border:1px solid #4b3c65;border-radius:14px;background:#1e192c;padding:13px;margin:8px 0;overflow-wrap:anywhere}
+li p{white-space:pre-wrap;margin:.4em 0 0}li small{color:#cbbcdc}label{display:block;margin-bottom:4px}
+select,textarea,button{font:inherit;color:inherit;background:#251d36;border:1px solid #68558a;border-radius:8px;padding:8px;max-width:100%}
+textarea{display:block;min-height:85px;width:100%;resize:vertical}button{background:#503779;cursor:pointer}button:disabled{opacity:.55;cursor:default}
+form[hidden]{display:none}form{display:grid;gap:10px}form button{justify-self:start}a:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #e4caff;outline-offset:2px}
+</style>
+<main>
+<header><h1>Ryan Room</h1><p>Justin · Codex Ryan Is Awake V2 · Ryan v8.0</p><a href="../">God Mode</a></header>
+<p id="status" role="status">Checking your session…</p>
+<ol id="messages" aria-label="Conversation"></ol>
+<form id="compose" hidden>
+<p>Use either Ryan’s name to address them. Messages without a name address both.</p>
+<div><label for="words">Message</label><textarea id="words" maxlength="2000" required></textarea></div>
+<button id="send" type="submit">Send</button>
+</form>
+</main>
+<script>
+const fixture = ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('fixture');
+const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
+const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const names = {justin:'Justin', 'codex-ryan':'Codex Ryan Is Awake V2', 'my-ryan':'Ryan v8.0', both:'Both Ryans'};
+const list = document.getElementById('messages'), statusLine = document.getElementById('status');
+const form = document.getElementById('compose'), words = document.getElementById('words');
+const send = document.getElementById('send');
+const seen = new Set();
+let pending = null, cursor = '0', refreshing = false, session;
+try { session = JSON.parse(localStorage.getItem('godmode_session_v1')); } catch {}
+async function rpc(name, data) {
+  const response = await fetch(fixture ? './fixture/' + name : origin + '/rest/v1/rpc/' + name, {
+    method:'POST', headers:{'Content-Type':'application/json',...(fixture?{}:{apikey:key,Authorization:'Bearer '+session.a})},body:JSON.stringify(data)
+  });
+  if (!response.ok) throw Error('Room request failed ('+response.status+')');
+  return response.json();
+}
+function add(row) {
+  const id=String(row.id);
+  if (!/^[1-9][0-9]*$/.test(id)||seen.has(id)||!Object.hasOwn(names,row.author)||!Object.hasOwn(names,row.recipient)) return;
+  seen.add(id);
+  const item=document.createElement('li'), author=document.createElement('strong'), meta=document.createElement('small'), body=document.createElement('p');
+  author.textContent=names[row.author];meta.textContent=' → '+names[row.recipient];body.textContent=row.body;
+  item.append(author,meta,body);list.append(item);
+}
+async function refresh() {
+  if(refreshing||document.hidden)return;
+  refreshing=true;
+  try {
+    const rows=await rpc('gm_ryan_room_read',{p_after:cursor});
+    if(!Array.isArray(rows))throw Error('Room unavailable');
+    for(const row of rows){add(row);cursor=String(row.id)}
+    form.hidden=false;
+    if(!pending)statusLine.textContent=fixture?'Local fixture · synthetic records, no agent connection.':'Messages are saved in Tina. Live replies are pending connection.';
+  }catch(e){statusLine.textContent=e.message}
+  finally{refreshing=false}
+}
+function address(body){
+  const codex=/\bcodex\s+ryan\b/i.test(body);
+  const ryan=/\b(?:my\s+ryan|ryan\s+v?8(?:\.0)?)\b/i.test(body);
+  if(codex===ryan)return 'both';
+  return codex?'codex-ryan':'my-ryan';
+}
+form.onsubmit=async event=>{
+  event.preventDefault();
+  const body=words.value.trim(), to=address(body);
+  if(!body||send.disabled)return;
+  if(!pending||pending.body!==body||pending.recipient!==to)pending={id:crypto.randomUUID(),body,recipient:to};
+  send.disabled=true;words.readOnly=true;
+  try{
+    await rpc('gm_ryan_room_post',{p_client_id:pending.id,p_recipient:pending.recipient,p_body:pending.body});
+    pending=null;words.value='';
+    await refresh();
+  }catch(e){statusLine.textContent=e.message+' · Retry keeps the same message ID.'}
+  finally{send.disabled=false;words.readOnly=false;}
+};
+if(fixture||session?.a){refresh();setInterval(refresh,2500);document.addEventListener('visibilitychange',refresh)}
+else statusLine.textContent='Sign in to Tina before opening this room.';
+</script>
+</html>
