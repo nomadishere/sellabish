@@ -20,9 +20,10 @@ header{display:flex;justify-content:space-between;align-items:center;flex-wrap:w
 .brand small{color:var(--mut)}
 main{max-width:900px;margin:auto;padding:16px}
 h1{font:600 clamp(28px,5vw,40px)/1.1 Georgia,serif;color:var(--gold);margin:0}
-.participants,#status,li small,form p{color:var(--mut)}
+.participants,#status,li small,li time,form p{color:var(--mut)}
 ol{list-style:none;padding:0;margin:16px 0}li,form{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px;margin:8px 0;overflow-wrap:anywhere}
 li:has([data-author=justin]){background:var(--me)}
+li time{display:inline-block;margin-left:.6rem;font-size:.85em}
 li p{white-space:pre-wrap;margin:.4em 0 0}label{display:block;margin-bottom:4px}
 textarea{display:block;min-height:85px;width:100%;resize:vertical;font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:12px;padding:10px}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font:500 13px system-ui;cursor:pointer}
@@ -67,33 +68,107 @@ theme.onclick=()=>{
   updateTheme(mode);
   try{localStorage.setItem('tina_room_mode',mode)}catch{}
 };
-let pending = null, cursor = '0', refreshing = false, session;
-try { session = JSON.parse(localStorage.getItem('godmode_session_v1')); } catch {}
-async function rpc(name, data) {
-  const response = await fetch(fixture ? './fixture/' + name : origin + '/rest/v1/rpc/' + name, {
-    method:'POST', headers:{'Content-Type':'application/json',...(fixture?{}:{apikey:key,Authorization:'Bearer '+session.a})},body:JSON.stringify(data)
-  });
-  if (!response.ok) throw Error('Room request failed ('+response.status+')');
-  return response.json();
+const sessionKey = 'godmode_session_v1';
+const sentTime = new Intl.DateTimeFormat(undefined, {
+  year:'numeric', month:'short', day:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit', timeZoneName:'short'
+});
+const readPageSize = 100;
+const pollOverlap = 32n;
+let pending = null, cursor = 0n, refreshing = false, session = storedSession();
+function storedSession() {
+  try { return JSON.parse(localStorage.getItem(sessionKey)); } catch { return null; }
 }
-function add(row) {
-  const id=String(row.id);
-  if (!/^[1-9][0-9]*$/.test(id)||seen.has(id)||!Object.hasOwn(names,row.author)||!Object.hasOwn(names,row.recipient)) return;
-  seen.add(id);
+async function request(url, headers, data) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(url, {
+      method:'POST', headers:{'Content-Type':'application/json',...headers},
+      body:JSON.stringify(data), signal:controller.signal
+    });
+    return {ok:response.ok, status:response.status, data:response.ok ? await response.json() : null};
+  } finally { clearTimeout(timeout); }
+}
+async function renewSession(rejectedToken) {
+  async function renew() {
+    const latest = storedSession();
+    if (latest?.a && latest.a !== rejectedToken) return latest;
+    if (!latest?.r) throw Error('Tina session expired. Sign in again.');
+    const reply = await request(origin+'/auth/v1/token?grant_type=refresh_token', {apikey:key}, {refresh_token:latest.r});
+    if (!reply.ok || !reply.data?.access_token || !reply.data?.refresh_token) {
+      const newer = storedSession();
+      if (newer?.a && newer.a !== rejectedToken) return newer;
+      throw Error('Tina session expired. Sign in again.');
+    }
+    const refreshed = {a:reply.data.access_token,r:reply.data.refresh_token,e:reply.data.expires_at};
+    const current = storedSession();
+    if (!current?.a) throw Error('Tina session expired. Sign in again.');
+    if (current.a !== rejectedToken) return current;
+    localStorage.setItem(sessionKey, JSON.stringify(refreshed));
+    return refreshed;
+  }
+  return navigator.locks ? navigator.locks.request(sessionKey, renew) : renew();
+}
+async function rpc(name, data) {
+  const url = fixture ? './fixture/'+name : origin+'/rest/v1/rpc/'+name;
+  const call = () => request(url, fixture ? {} : {apikey:key,Authorization:'Bearer '+session.a}, data);
+  if (!fixture) {
+    session = storedSession();
+    if (!session?.a) throw Error('Sign in to Tina before opening this room.');
+  }
+  const token = session?.a;
+  let reply = await call();
+  if (!fixture && reply.status === 401) {
+    session = await renewSession(token);
+    reply = await call();
+  }
+  if (!reply.ok) throw Error('Room request failed ('+reply.status+')');
+  return reply.data;
+}
+function add(row, id) {
+  if (seen.has(id)||!Object.hasOwn(names,row.author)||!Object.hasOwn(names,row.recipient)) return;
   const item=document.createElement('li'), author=document.createElement('strong'), meta=document.createElement('small'), body=document.createElement('p');
+  item.dataset.id=id;
   author.dataset.author=row.author;author.textContent=names[row.author];meta.textContent=' → '+names[row.recipient];body.textContent=row.body;
-  item.append(author,meta,body);list.append(item);
+  item.append(author,meta);
+  const sent = new Date(row.created_at || '');
+  if (Number.isFinite(sent.getTime())) {
+    const time = document.createElement('time');
+    time.dateTime=sent.toISOString();
+    time.textContent=sentTime.format(sent);
+    item.append(time);
+  }
+  item.append(body);
+  let previous = list.lastElementChild;
+  while(previous && BigInt(previous.dataset.id) > BigInt(id)) previous=previous.previousElementSibling;
+  list.insertBefore(item,previous ? previous.nextElementSibling : list.firstElementChild);
+  seen.add(id);
 }
 async function refresh() {
   if(refreshing||document.hidden)return;
   refreshing=true;
   try {
-    const rows=await rpc('gm_ryan_room_read',{p_after:cursor});
-    if(!Array.isArray(rows))throw Error('Room unavailable');
-    for(const row of rows){add(row);cursor=String(row.id)}
+    // Revisit recent IDs so a transaction that commits out of order can still appear.
+    let after = cursor > pollOverlap ? cursor - pollOverlap : 0n;
+    let rows;
+    do {
+      let advanced = after;
+      rows=await rpc('gm_ryan_room_read',{p_after:after.toString()});
+      if(!Array.isArray(rows))throw Error('Room unavailable');
+      for(const row of rows) {
+        const id=String(row.id);
+        if (!/^[1-9][0-9]*$/.test(id)) continue;
+        const sequence=BigInt(id);
+        add(row,id);
+        if(sequence>advanced) advanced=sequence;
+        if(sequence>cursor) cursor=sequence;
+      }
+      if(advanced===after)break;
+      after=advanced;
+    } while(rows.length===readPageSize && !document.hidden);
     form.hidden=false;
     if(!pending)statusLine.textContent=fixture?'Local fixture · synthetic records, no agent connection.':'Messages are saved in Tina. Live replies are pending connection.';
-  }catch(e){statusLine.textContent=e.message}
+  }catch(e){statusLine.textContent=e.name==='AbortError'?'Ryan Room timed out. Retrying automatically.':e.message}
   finally{refreshing=false}
 }
 function address(body){
@@ -116,7 +191,7 @@ form.onsubmit=async event=>{
   }catch(e){statusLine.textContent=e.message+' · Retry keeps the same message ID.'}
   finally{send.disabled=false;words.readOnly=false;}
 };
-if(fixture||session?.a){refresh();setInterval(refresh,2500);document.addEventListener('visibilitychange',refresh)}
+if(fixture||session?.a){refresh();setInterval(refresh,2500);document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);window.addEventListener('online',refresh)}
 else statusLine.textContent='Sign in to Tina before opening this room.';
 </script>
 </html>
