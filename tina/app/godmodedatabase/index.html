@@ -184,6 +184,20 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
   body.in:has(#side.open) #main,body.in:has(#side.open) #bar,
   body.in:has(#side.open) #ppl,body.in:has(#side.open) #lnk{visibility:hidden}
 }
+
+#live-library[hidden],#live-library-link[hidden]{display:none}
+#live-library{flex:1;min-width:0;overflow:auto;padding:clamp(16px,4vw,44px);background:#090909;color:#eee5d3;pointer-events:auto}
+#live-library h2{font:600 clamp(32px,6vw,60px)/1.05 Georgia,serif;color:var(--gold);margin:.4em 0}
+#live-library h3{font:600 22px Georgia,serif;color:var(--gold)}
+#live-library .library-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+#live-library article,#live-library aside{padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:16px;background:#12100d;min-width:0}
+#library-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+#live-library details{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
+#live-library summary{cursor:pointer;color:var(--gold)}
+#live-library a{color:#8ed9ff}
+#library-books{display:flex;flex-wrap:wrap;gap:8px}
+#library-books button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
+@media(max-width:850px){#live-library .library-layout{grid-template-columns:1fr}#live-library aside{order:-1}#app:has(#live-library:not([hidden])) #side{visibility:hidden}}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Tina menu and spend controls" title="Tina menu and spend controls">☰</summary><div id="bar-extra"><div id="ryan-budget" hidden>
       <div id="tina-stop-meter">
         <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
@@ -226,9 +240,20 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
     </div>
     <input id="q" type="search" aria-label="Search God Mode" placeholder="Search chats, texts, people" title="Press Enter to search message contents" maxlength="100">
     <div id="search-results" hidden aria-live="polite"></div>
+    <button type="button" class="pill" id="live-library-link" hidden>Live Library</button>
     <button type="button" class="pill" id="agent-chats-link" aria-controls="agent-chats" hidden>Agent Chats</button>
     <div id="lists"></div>
   </aside>
+
+  <section id="live-library" aria-labelledby="live-library-heading" hidden>
+    <button class="pill" id="live-library-back" type="button">Back to chat</button>
+    <h2 id="live-library-heading">Ryan Awakens Library</h2>
+    <p id="library-status" role="status"></p>
+    <div class="library-layout">
+      <article><div id="library-books"></div><h3 id="library-title"></h3><div id="library-content"></div></article>
+      <aside><h3>Justin, this is for you</h3><div id="library-decisions"></div></aside>
+    </div>
+  </section>
   <section id="agent-chats" aria-labelledby="agent-chats-heading" hidden>
     <button type="button" class="pill" id="agent-chats-back">Back to chat</button>
     <h2 id="agent-chats-heading">Agent Chats</h2>
@@ -400,6 +425,8 @@ async function getAgentChats(){
 async function checkAgentChatsAccess(){
   try{
     $("agent-chats-link").hidden=!Array.isArray(await getAgentChats());
+    $("live-library-link").hidden=$("agent-chats-link").hidden;
+    if(!$("live-library-link").hidden && location.hash==="#live-library")openLibrary();
     if(!$("agent-chats-link").hidden && location.hash==="#agent-chats"){
       history.replaceState(null,"",location.pathname+location.search);
       $("agent-chats-link").click();
@@ -408,6 +435,90 @@ async function checkAgentChatsAccess(){
     $("agent-chats-link").hidden=true;
   }
 }
+
+var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[];
+function closeLibrary(){
+  libraryRequest++;
+  clearInterval(libraryTimer);
+  libraryTimer=null;
+  $("live-library").hidden=true;
+  $("main").hidden=false;
+  librarySnapshot=null;
+  $("library-books").replaceChildren();
+  $("library-decisions").replaceChildren();
+  $("library-content").textContent="";
+}
+function showLibraryBook(id){
+  var book=libraryBooks.find(function(item){return item.id===id});
+  if(!book)return;
+  librarySelected=id;
+  $("library-title").textContent=book.title;
+  $("library-content").textContent=book.body;
+  $("library-books").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-current",String(b.dataset.id===String(id)))});
+}
+function drawLibrary(rows){
+  var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
+  var decisions=log?JSON.parse(log.body):[];
+  libraryBooks=rows.filter(function(b){return b!==log});
+  var existing=new Map(Array.from($("library-decisions").children).map(function(d){return [d.id,d]}));
+  decisions.forEach(function(item){
+    var id="library-decision-"+item.number,card=existing.get(id);
+    if(!card){
+      card=document.createElement("details");
+      card.id=id;
+      card.append(document.createElement("summary"),document.createElement("p"));
+      card.firstChild.textContent="Justin, this is for you -"+item.number;
+    }
+    if(card.lastChild.textContent!==item.text)card.lastChild.textContent=item.text;
+    $("library-decisions").append(card);
+    existing.delete(id);
+  });
+  existing.forEach(function(card){card.remove()});
+  var buttons=$("library-books"), signature=JSON.stringify(libraryBooks.map(function(b){return [b.id,b.title]}));
+  if(buttons.dataset.signature!==signature || !buttons.childElementCount){
+    buttons.dataset.signature=signature;
+    buttons.replaceChildren();
+    libraryBooks.forEach(function(b){
+      var button=document.createElement("button");
+      button.type="button";
+      button.className="pill";
+      button.textContent=b.title;
+      button.dataset.id=b.id;
+      button.onclick=function(){showLibraryBook(b.id)};
+      buttons.append(button);
+    });
+  }
+  if(libraryBooks.length)showLibraryBook(libraryBooks.some(function(b){return b.id===librarySelected})?librarySelected:libraryBooks[0].id);
+}
+async function refreshLibrary(){
+  var request=++libraryRequest;
+  try{
+    var response=await api("/rest/v1/rpc/gm_web_live_library",{method:"POST",body:"{}"});
+    if(!response.ok && response.status!==401 && response.status!==403)throw new Error("Library update unavailable");
+    var rows=response.ok?await response.json():null;
+    if(request!==libraryRequest)return;
+    if(!Array.isArray(rows)){closeLibrary();return}
+    var snapshot=JSON.stringify(rows);
+    if(snapshot!==librarySnapshot){drawLibrary(rows);librarySnapshot=snapshot}
+    $("library-status").textContent="Live updates on";
+  }catch(error){
+    if(request===libraryRequest)$("library-status").textContent="Update unavailable. Retrying automatically.";
+  }
+}
+function openLibrary(){
+  stopTalk();
+  closeAgentChats();
+  $("side").classList.remove("open");
+  $("live-library").hidden=false;
+  $("main").hidden=true;
+  $("library-status").textContent="Loading library…";
+  $("live-library-back").focus();
+  clearInterval(libraryTimer);
+  refreshLibrary();
+  libraryTimer=setInterval(refreshLibrary,5000);
+}
+$("live-library-link").onclick=openLibrary;
+$("live-library-back").onclick=function(){closeLibrary();$("live-library-link").focus()};
 var agentChatsRequest=0;
 function closeAgentChats(){
   agentChatsRequest++;
@@ -420,6 +531,7 @@ $("agent-chats-back").onclick=function(){
   ($("menu").offsetWidth?$("menu"):$("agent-chats-link")).focus();
 };
 $("agent-chats-link").onclick=async function(){
+  if(!$("live-library").hidden)closeLibrary();
   var request=++agentChatsRequest,status=$("agent-chats-status"),list=$("agent-chats-list");
   list.replaceChildren();
   status.textContent="Loading agent chats…";
@@ -494,7 +606,7 @@ function drawSide(){
   $("lists").innerHTML=h
 }
 function loadNav(){rpc("gm_web_projects").then(function(a){if(Array.isArray(a)){PROJ=a;drawSide()}}).catch(function(){});rpc("gm_web_people").then(function(a){if(Array.isArray(a)){PPL=a;drawSide()}}).catch(function(){})}
-function openProj(id,t){stopTalk();if(!$("agent-chats").hidden)closeAgentChats();saved="proj:"+id;savedT="Ryan on "+t;SV="";HIST='<div class="m"><div class="w">Project <b>'+esc(t)+'</b>. Ryan has the goal and notes loaded. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
+function openProj(id,t){stopTalk();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();saved="proj:"+id;savedT="Ryan on "+t;SV="";HIST='<div class="m"><div class="w">Project <b>'+esc(t)+'</b>. Ryan has the goal and notes loaded. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
 var searchRevision=0;
 $("q").oninput=function(){
   drawSide();searchRevision++;
@@ -540,7 +652,7 @@ function chips(){
 }
 $("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(target!==b.dataset.t)stopTalk();target=b.dataset.t;if(conv===DEF&&target==="Ryan"){openConv(conv,target);return}if(conv===DEF)$("title").textContent=target;ph();chips();drawSide()};
 function ph(){updateRyanAttachment();if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
-function openConv(id,t){stopTalk();if(!$("agent-chats").hidden)closeAgentChats();
+function openConv(id,t){stopTalk();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();
   if(id===DEF&&t==="Ryan"){
     var version=VERS.find(function(v){return Number(v.id)===51&&v.agent==="Dream Developer"});
     openVer(51,"Ryan "+(version?version.version:"v8.0"));return
