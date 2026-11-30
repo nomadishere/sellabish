@@ -203,7 +203,7 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #chat-divider{display:none}
 @media(min-width:851px){
  body.in #side{width:var(--chat-width)}
- body.in #main,body.in #agent-chats{width:calc(100vw - var(--chat-width) - 40px)}
+ body.in #main,body.in #agent-chats{width:min(440px,calc(100vw - var(--chat-width) - 40px))}
  body.in #chat-divider{display:block;flex:0 0 12px;margin-top:64px;height:calc(100% - 76px);cursor:col-resize;touch-action:none;pointer-events:auto;background:linear-gradient(90deg,transparent 5px,var(--line) 5px,var(--line) 7px,transparent 7px)}
  body.in #chat-divider:hover,body.in #chat-divider:focus-visible{background:#665423}
 }
@@ -269,7 +269,7 @@ body.in #side,body.in #main,body.in #agent-chats{margin-top:var(--tina-header-bo
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
     <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
-    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bweb" type="button">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
+    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
   </div>
   <div id="ryan-budget" hidden>
     <div id="tina-stop-meter">
@@ -515,7 +515,7 @@ async function checkAgentChatsAccess(){
 (function(){
   var divider=$("chat-divider"),app=$("app"),width=270;
   function resize(value,save){
-    var max=Math.max(180,Math.min(640,window.innerWidth-360));
+    var max=Math.max(180,Math.min(310,window.innerWidth-360));
     width=Math.max(180,Math.min(max,value));
     app.style.setProperty("--chat-width",width+"px");
     divider.setAttribute("aria-valuemax",max);
@@ -1031,11 +1031,25 @@ if(s0&&s0.r)enter();
 </script>
 <script>(function(){
 var B=document.body,$=function(i){return document.getElementById(i)};
-function on(){B.classList.add("in")}
-function off(){B.classList.remove("in");$("web").removeAttribute("src")}
+var webPreference=true;
+try{webPreference=localStorage.getItem("gm_indra_web")!=="off"}catch(e){}
+function showWeb(enabled){
+  var frame=$("web");
+  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=2");
+  if(!enabled)frame.removeAttribute("src");
+  $("bweb").setAttribute("aria-pressed",String(enabled));
+  $("bweb").classList.toggle("on",enabled)
+}
+function on(){B.classList.add("in");showWeb(webPreference)}
+function off(){B.classList.remove("in");showWeb(false)}
 new MutationObserver(function(){$("app").classList.contains("hide")?off():on()}).observe($("app"),{attributes:true,attributeFilter:["class"]});
 if(!$("app").classList.contains("hide"))on();
-$("bweb").onclick=function(){var f=$("web");if(f.getAttribute("src")){f.removeAttribute("src");tst("Web off")}else{f.setAttribute("src","/indra/web4/?v=2");tst("Web on (heavy)")}}; function ppl(v){$("ppl").classList.toggle("show",v);$("bppl").classList.toggle("on",v)}
+$("bweb").onclick=function(){
+  webPreference=!$("web").hasAttribute("src");
+  try{localStorage.setItem("gm_indra_web",webPreference?"on":"off")}catch(e){}
+  showWeb(webPreference);
+  tst(webPreference?"Indra’s web on":"Indra’s web off")
+}; function ppl(v){$("ppl").classList.toggle("show",v);$("bppl").classList.toggle("on",v)}
 function fillPpl(){var h='<span class="h">Agents</span>';["Tina","Ryan","Izzy","Waz"].forEach(function(a){h+='<button data-a="'+a+'">'+a+'</button>'});$("ppl").innerHTML=h}
 fillPpl();
 $("ppl").onclick=function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-a");if(!a)return;ppl(false);B.classList.remove("nochat");var it=[].slice.call(document.querySelectorAll("#side .it")).filter(function(x){return x.textContent.trim().indexOf(a)===0})[0];if(it)it.click()};
