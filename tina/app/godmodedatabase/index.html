@@ -289,12 +289,36 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 #side .agent-options .it{font-size:12px;overflow-wrap:anywhere}
 #side .agent-group{font-size:10px;color:var(--gold);padding:5px 8px 2px}
 #side .agent-versions{display:flex;align-items:center;gap:7px;font-size:12px;padding-left:8px}
+
+#tina-brand{gap:8px}
+#tina-brand strong{font:750 26px/1 Georgia,serif;letter-spacing:.19em;color:#ead396;background:linear-gradient(#fff3cc 0%,#d9b956 39%,#fff1b3 50%,#ad7e2d 73%,#e4c77c 100%);background-clip:text;-webkit-text-fill-color:transparent}
+#tina-brand small{font-size:9px;white-space:nowrap}
+#bar #tina-face{width:48px;height:48px;padding:0;border-radius:50%;border-color:#b08b56}
+#tina-face img{object-position:center 39%;filter:saturate(1.2) contrast(1.14) brightness(1.08)}
+#tina-face img[src*="nomakeup"]{transform:scale(1.35)}
+#bar #ryan-budget{grid-template-columns:auto minmax(0,1fr)}
+#tina-meter-content{width:clamp(96px,14vw,160px);max-width:100%}
+#ryan-budget-label{font-size:10px;letter-spacing:.01em}
+#ryan-budget progress{height:6px;box-shadow:inset 0 1px 3px #000a}
+#ryan-budget progress::-webkit-progress-value{background:linear-gradient(#fff6,transparent 65%),var(--meter-fill,#43d98c)}
+#ryan-budget progress::-moz-progress-bar{background:linear-gradient(#fff6,transparent 65%),var(--meter-fill,#43d98c)}
+#bar #bday-mobile,#bar #budget-toggle #caps-mobile{display:none}
+@media(max-width:600px){
+ #header-navigation #bday{display:none}
+ #bar #bday-mobile,#bar #budget-toggle #caps-mobile{display:inline-block}
+ #bar #budget-toggle #shared-cap-readout{display:none}
+ #bar #ryan-budget{column-gap:5px}
+ #bar #tina-emergency-off{min-width:34px;min-height:34px;padding:0 5px}
+ #tina-meter-content{width:99px}
+ #bar #budget-toggle{min-height:18px;padding:0}
+ #bar{padding:6px;gap:4px}
+}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
-      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
-      <span><strong>Tina</strong><small>God Mode Database</small></span>
+      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
+      <span><strong>TINA</strong><small>God Mode Database</small></span>
     </div><div id="tina-face-options" hidden>
-      <button type="button" class="pill" data-portrait="ocean">Ocean</button>
+      <button type="button" class="pill" data-portrait="face">Tina face</button><button type="button" class="pill" data-portrait="ocean">Ocean</button>
       <button type="button" class="pill" data-portrait="oshun">Oshun portrait</button>
     </div></div>
   <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button>
@@ -303,7 +327,7 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
     <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
-    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
+    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
   </div>
   <div id="ryan-budget" hidden>
     <div id="tina-stop-meter">
@@ -314,7 +338,7 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
         </div>
       </div>
     <div id="budget-editor">
-      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span></button>
+      <button id="budget-toggle" type="button" aria-label="Edit caps" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="caps-mobile">Caps ▾</span></button>
       <div id="budget-panel" hidden>
       <form id="ryan-cap-form">
         <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
@@ -505,7 +529,7 @@ function renderRyanBudget(data){
   meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
   var ratio=cap>0?Math.min(1,used/cap):1;
   meter.style.setProperty("--meter-fill","hsl("+Math.round(ratio<.65?142-91*ratio/.65:51*(1-ratio)/.35)+" 78% 52%)");
-  label.textContent="Ryan $"+used.toFixed(2)+" used of $"+cap.toFixed(2)
+  label.textContent="Ryan $"+used.toFixed(2)+" / $"+cap.toFixed(2)
 }
 function refreshRyanBudget(){
   if(!S||me!=="Woz")return;
@@ -772,16 +796,16 @@ $("agent-chats-link").onclick=async function(){
 };
 function ago(d){var s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+"m";if(s<86400)return Math.round(s/3600)+"h";return Math.round(s/86400)+"d"}
 function loadSide(){loadVers();loadNav();rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
-var PORTRAITS={ocean:"tina-ocean.jpg",oshun:"tina-oshun.jpg"};
+var PORTRAITS={face:"/img/tina-face-nomakeup.jpg",ocean:"tina-ocean.jpg",oshun:"tina-oshun.jpg"};
 function setPortrait(value){
-  if(!Object.prototype.hasOwnProperty.call(PORTRAITS,value)) value="ocean";
+  if(!Object.prototype.hasOwnProperty.call(PORTRAITS,value)) value="face";
   $("tina-portrait").src=PORTRAITS[value];
   $("tina-face-options").querySelectorAll("[data-portrait]").forEach(function(button){
     button.setAttribute("aria-pressed",String(button.dataset.portrait===value));
   });
-  ls("tina_portrait",value);
+  ls("gm_tina_header_portrait_v2",value);
 }
-setPortrait(ls("tina_portrait")||"ocean");
+setPortrait(ls("gm_tina_header_portrait_v2")||"face");
 $("tina-face").onclick=function(){
   var options=$("tina-face-options");options.hidden=!options.hidden;
   this.setAttribute("aria-expanded",String(!options.hidden));
@@ -1121,7 +1145,7 @@ $("rec").onclick=function(){
     mr.start();$("rec").classList.add("rec");$("rec").textContent="Stop & save"
   }).catch(function(){toast("Allow the microphone for this site (lock icon in the address bar).")})
 };
-function dm(){var d=ls("gm_day")==="1";document.documentElement.dataset.mode=d?"day":"night";$("day").textContent=d?"Night Mode":"Day Mode";$("bday").textContent=$("day").textContent}
+function dm(){var d=ls("gm_day")==="1";document.documentElement.dataset.mode=d?"day":"night";$("day").textContent=d?"Night Mode":"Day Mode";$("bday").textContent=$("day").textContent;$("bday-mobile").textContent=$("day").textContent}
 $("day").onclick=function(){ls("gm_day",ls("gm_day")==="1"?"0":"1");dm()};dm();
 function groupModal(){
   var m=document.createElement("div");m.id="modal";m.innerHTML='<div class="box"><b style="font:600 16px Georgia,serif;color:var(--gold)">New group</b><input type="text" id="gn" placeholder="Group name"><div>'+AG.map(function(a){return '<label><input type="checkbox" value="'+a+'"'+(a==="Tina"?" checked":"")+'> '+a+'</label>'}).join("")+'</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" id="gx">Cancel</button><button class="pill gold" id="gm">Create</button></div></div>';
@@ -1140,7 +1164,7 @@ var webPreference=true;
 try{webPreference=localStorage.getItem("gm_indra_web")!=="off"}catch(e){}
 function showWeb(enabled){
   var frame=$("web");
-  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=7");
+  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=8");
   if(!enabled)frame.removeAttribute("src");
   $("bweb").setAttribute("aria-pressed",String(enabled));
   $("bweb").classList.toggle("on",enabled)
@@ -1162,7 +1186,8 @@ $("bchat").onclick=function(){ppl(false);B.classList.toggle("nochat");$("bchat")
 $("bppl").onclick=function(){ppl(!$("ppl").classList.contains("show"))};
 $("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").textContent;$("bmute").classList.toggle("on",$("snd").classList.contains("on"))};
 $("bmute").textContent=$("snd").textContent;
-$("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
+$("bday-mobile").onclick=function(){$("day").click()};
+$("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent;$("bday-mobile").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
 var barMore=$("bar-more");
 var budgetArea=$("ryan-budget"),budgetPanel=$("budget-panel"),budgetToggle=$("budget-toggle"),budgetPinned=false,budgetDismissed=false,budgetHideTimer=null;
 function showBudgetEditor(open){
@@ -1190,7 +1215,7 @@ $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: 
 $("bchat").classList.add("on");
 })();
 (function(){var B=document.body,$=function(i){return document.getElementById(i)};
-var L=[["Kira game world (needs Tailscale)","http://100.90.60.123:8000/kira"],["Last 3 days web (God DB)","/indra/web4/?v=7"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:8000/app"]];
+var L=[["Kira game world (needs Tailscale)","http://100.90.60.123:8000/kira"],["Last 3 days web (God DB)","/indra/web4/?v=8"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:8000/app"]];
 var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
 $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").style.display=s?"block":"none";$("blnk").classList.toggle("on",s)};
 document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});

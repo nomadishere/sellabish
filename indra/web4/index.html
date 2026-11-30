@@ -4,13 +4,17 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georg
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:fixed;left:12px;top:10px;font-size:11px;letter-spacing:.08em;color:#b9a56a;opacity:.85;pointer-events:none}
 #tip{position:fixed;max-width:320px;padding:7px 11px;border:1px solid rgba(217,180,90,.5);background:rgba(6,6,6,.86);border-radius:10px;font-size:12px;line-height:1.35;pointer-events:none;display:none;z-index:5}
-#memory-strip{position:fixed;left:15px;right:15px;bottom:16px;display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:thin;max-width:660px;margin:auto;pointer-events:auto}
+#memory-strip{position:fixed;left:15px;right:15px;bottom:55px;display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:thin;max-width:660px;margin:auto;pointer-events:auto}
 #memory-strip[hidden]{display:none}
 #memory-strip button{flex:0 0 min(220px,65vw);padding:9px 12px;text-align:left;color:#e8dcb8;background:#111321;border:1px solid #827041;border-radius:10px;font:13px/1.35 Georgia,serif;cursor:pointer}
 #memory-strip button:focus-visible{outline:2px solid #62e2c9}
+#web-controls{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:3px 6px;border-radius:20px;background:#141421e8;border:1px solid #8e7749;white-space:nowrap}
+#web-controls button{font:12px Georgia;color:#eee2c2;background:none;border:1px solid transparent;border-radius:14px;padding:6px 8px;cursor:pointer}
+#web-controls button[aria-pressed="true"]{border-color:#ad9159;color:#ffe2a3}
+#web-controls button:focus-visible{outline:2px solid #6bdecb}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;color:#b9a56a;letter-spacing:.1em}
 </style></head><body>
-<canvas id="c"></canvas><div id="hud"></div><div id="tip"></div><section id="memory-strip" aria-label="Connected text and memories" hidden></section><div id="msg">loading the last 3 days…</div>
+<canvas id="c"></canvas><div id="hud"></div><div id="tip"></div><section id="memory-strip" aria-label="Connected text and memories" hidden></section><div id="web-controls" role="group" aria-label="Graph controls"><button id="fly" type="button">Fly</button><button id="trail" type="button" aria-pressed="true">Trail</button><button id="words" type="button" aria-pressed="true">Words</button><button id="wave" type="button" aria-pressed="false">Wave</button></div><div id="msg">loading the last 3 days…</div>
 <script>
 (function(){
 var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",CK="gm_web4_cache_v2";
@@ -74,12 +78,19 @@ function build(P){
 }
 var PX,PY,PS,PZ,LO=null;
 var LT=0,detail=1,resumeAt=0,selected=-1,labelZoom=1;
+var trails=true,wordsOn=true,waveOpen=false;
 var strip=document.getElementById("memory-strip"),stripSelection=-1;
 function updateStrip(){
- var index=zoom>=2.65?selected:-1;
+ var index=zoom>=2.65||waveOpen?selected:-1;
  if(index===stripSelection)return;
  stripSelection=index;strip.replaceChildren();strip.hidden=index<0;
- if(index<0)return;
+ if(index<0){
+  if(waveOpen){
+   strip.hidden=false;
+   var note=document.createElement("p");note.textContent="Choose a point to see its connected memories.";strip.append(note);
+  }
+  return;
+ }
  var related=new Set([index]);
  for(var edge of E.concat(lessonLines)){
   if(edge[0]===index)related.add(edge[1]);
@@ -143,8 +154,8 @@ function frame(ts){
  for(var e=0;e<E2.length;e+=coStep){var a=E2[e][0],b=E2[e][1];g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
  var t=reducedMotion.matches?0:ts/1000;
  var colors=["196,143,255","86,231,193","255,201,103"];
- lessonLines.forEach(function(edge,i){lightTrail(edge[0],edge[1],t,colors[i%colors.length])});
- if(selected>=0){
+ if(trails)lessonLines.forEach(function(edge,i){lightTrail(edge[0],edge[1],t,colors[i%colors.length])});
+ if(trails&&selected>=0){
   var drawn=0;
   for(var e=0;e<E.length&&drawn<6;e++){
    var edge=E[e];
@@ -164,7 +175,7 @@ function frame(ts){
  g.globalAlpha=1;g.globalCompositeOperation="source-over";g.font="12px Georgia";g.fillStyle="rgba(250,238,200,.95)";g.shadowColor="#000";g.shadowBlur=0;g.textAlign="center";
  labelZoom=reducedMotion.matches?zoom:labelZoom+(zoom-labelZoom)*Math.min(1,dt*10);
  updateStrip();
- if(labelZoom>1.28){
+ if(wordsOn&&labelZoom>1.28){
   var occ=[],cnt=0,order=LO||(LO=N.map(function(n,i){return i}).filter(function(i){return N[i].lab}).sort(function(a,b){var pa=N[a].t==="g"?1e9:N[a].w,pb=N[b].t==="g"?1e9:N[b].w;return pb-pa}));
   for(var oi=0;oi<order.length&&cnt<(mobile?8:13);oi++){
    var i=order[oi],n=N[i],threshold=n.t==="g"?1.3:n.t==="a"?1.75:2.1;
@@ -178,6 +189,13 @@ function frame(ts){
   }
   g.globalAlpha=1;
  }
+ var waveY=H-47;
+ g.beginPath();
+ for(var wx=0;wx<=W+12;wx+=12){
+  var wy=waveY+Math.sin(wx*.021-t*2)*3+Math.cos(wx*.008+t)*2;
+  if(wx)g.lineTo(wx,wy);else g.moveTo(wx,wy);
+ }
+ g.strokeStyle=waveOpen?"#70dcc7":"#4da08e65";g.lineWidth=1;g.stroke();
  var cost=performance.now()-start;
  detail=Math.max(.35,Math.min(1,detail+(cost>(mobile?20:15)?-.05:cost<9?.015:0)));
 }
@@ -206,7 +224,12 @@ function up(e){
 }
 c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);c.addEventListener("lostpointercapture",up);
 c.addEventListener("wheel",function(e){e.preventDefault();changeZoom(e.deltaY<0?1.1:.9)},{passive:false});
-c.addEventListener("dblclick",function(){zoom=1;yaw=.3;pitch=-.25;selected=-1;tip.style.display="none"});
+function resetView(){zoom=1;yaw=.3;pitch=-.25;selected=-1;resumeAt=0;tip.style.display="none";updateStrip()}
+c.addEventListener("dblclick",resetView);
+document.getElementById("fly").onclick=resetView;
+document.getElementById("trail").onclick=function(){trails=!trails;this.setAttribute("aria-pressed",String(trails))};
+document.getElementById("words").onclick=function(){wordsOn=!wordsOn;this.setAttribute("aria-pressed",String(wordsOn))};
+document.getElementById("wave").onclick=function(){waveOpen=!waveOpen;stripSelection=-2;updateStrip();this.setAttribute("aria-pressed",String(waveOpen));pulse=1.2};
 var tip=document.getElementById("tip");
 function hover(mx,my,sticky){var best=-1,bd=18*18;for(var i=0;i<N.length;i++){var dx=PX[i]-mx,dy=PY[i]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}
  if(sticky){selected=best===selected?-1:best;updateStrip()}
