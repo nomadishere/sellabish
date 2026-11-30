@@ -4,9 +4,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georg
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:fixed;left:12px;top:10px;font-size:11px;letter-spacing:.08em;color:#b9a56a;opacity:.85;pointer-events:none}
 #tip{position:fixed;max-width:320px;padding:7px 11px;border:1px solid rgba(217,180,90,.5);background:rgba(6,6,6,.86);border-radius:10px;font-size:12px;line-height:1.35;pointer-events:none;display:none;z-index:5}
+#memory-strip{position:fixed;left:15px;right:15px;bottom:16px;display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:thin;max-width:660px;margin:auto;pointer-events:auto}
+#memory-strip[hidden]{display:none}
+#memory-strip button{flex:0 0 min(220px,65vw);padding:9px 12px;text-align:left;color:#e8dcb8;background:#111321;border:1px solid #827041;border-radius:10px;font:13px/1.35 Georgia,serif;cursor:pointer}
+#memory-strip button:focus-visible{outline:2px solid #62e2c9}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;color:#b9a56a;letter-spacing:.1em}
 </style></head><body>
-<canvas id="c"></canvas><div id="hud"></div><div id="tip"></div><div id="msg">loading the last 3 days…</div>
+<canvas id="c"></canvas><div id="hud"></div><div id="tip"></div><section id="memory-strip" aria-label="Connected text and memories" hidden></section><div id="msg">loading the last 3 days…</div>
 <script>
 (function(){
 var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",CK="gm_web4_cache_v2";
@@ -31,7 +35,7 @@ var LESSON_EDGES=[
 ];
 var lessonLines=[];
 function build(P){
- LO=null;selected=-1;
+ LO=null;selected=-1;stripSelection=-2;
  N=[];E=[];E2=[];var seen={};byKey={};
  var G=P.gest||[],A=P.al||[],C=P.chats||[],T=P.turns||[];
  G.forEach(function(r,i){var n=G.length,y=1-(i+.5)/n*2,rad=Math.sqrt(1-y*y),th=i*2.399963;
@@ -69,7 +73,26 @@ function build(P){
  document.getElementById("hud").textContent="INDRA'S WEB · LAST 3 DAYS · "+N.length+" POINTS · "+(E.length+E2.length)+" LINES"+(lessonLines.length?" · "+lessonLines.length+" LESSON LINKS":"")+" · swept "+(P.built||"").slice(0,16).replace("T"," ");
 }
 var PX,PY,PS,PZ,LO=null;
-var LT=0,detail=1,resumeAt=0,selected=-1;
+var LT=0,detail=1,resumeAt=0,selected=-1,labelZoom=1;
+var strip=document.getElementById("memory-strip"),stripSelection=-1;
+function updateStrip(){
+ var index=zoom>=2.65?selected:-1;
+ if(index===stripSelection)return;
+ stripSelection=index;strip.replaceChildren();strip.hidden=index<0;
+ if(index<0)return;
+ var related=new Set([index]);
+ for(var edge of E.concat(lessonLines)){
+  if(edge[0]===index)related.add(edge[1]);
+  if(edge[1]===index)related.add(edge[0]);
+  if(related.size===9)break;
+ }
+ related.forEach(function(i){
+  var button=document.createElement("button");button.type="button";
+  button.textContent=N[i].txt;
+  button.onclick=function(){selected=i;updateStrip();strip.querySelector("button")?.focus({preventScroll:true})};
+  strip.append(button);
+ });
+}
 var reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function lightTrail(a,b,t,color){
  var x=PX[a],y=PY[a],dx=PX[b]-x,dy=PY[b]-y,length=Math.hypot(dx,dy);
@@ -139,8 +162,22 @@ function frame(ts){
   g.drawImage(SP[n.t]||SP.O,PX[i]-r*2,PY[i]-r*2,r*4,r*4);
  }
  g.globalAlpha=1;g.globalCompositeOperation="source-over";g.font="12px Georgia";g.fillStyle="rgba(250,238,200,.95)";g.shadowColor="#000";g.shadowBlur=0;g.textAlign="center";
- var occ=[],cnt=0,order=LO||(LO=N.map(function(n,i){return i}).filter(function(i){return N[i].lab}).sort(function(a,b){var pa=N[a].t=="g"?1e9:N[a].w,pb=N[b].t=="g"?1e9:N[b].w;return pb-pa}));
- for(var oi=0;oi<order.length&&cnt<(mobile?10:18);oi++){var i=order[oi],n=N[i];if(n.t=="a"&&(zoom<1.15||n.w<4))continue;if(n.t=="c"&&zoom<1.6)continue;if(PS[i]<.55)continue;var lx2=PX[i],ly2=PY[i]-n.s*PS[i]*zoom-5;if(lx2<0||lx2>W||ly2<0||ly2>H)continue;var w=n.lab.length*6.3+12,left=lx2-w/2,right=lx2+w/2;if(occ.some(function(b){return left<b[1]&&right>b[0]&&Math.abs(ly2-b[2])<18}))continue;occ.push([left,right,ly2]);cnt++;g.fillText(n.lab,lx2,ly2)}
+ labelZoom=reducedMotion.matches?zoom:labelZoom+(zoom-labelZoom)*Math.min(1,dt*10);
+ updateStrip();
+ if(labelZoom>1.28){
+  var occ=[],cnt=0,order=LO||(LO=N.map(function(n,i){return i}).filter(function(i){return N[i].lab}).sort(function(a,b){var pa=N[a].t==="g"?1e9:N[a].w,pb=N[b].t==="g"?1e9:N[b].w;return pb-pa}));
+  for(var oi=0;oi<order.length&&cnt<(mobile?8:13);oi++){
+   var i=order[oi],n=N[i],threshold=n.t==="g"?1.3:n.t==="a"?1.75:2.1;
+   var alpha=Math.min(1,Math.max(0,(labelZoom-threshold)/.5));
+   if(alpha<=0||PS[i]<.55)continue;
+   var x=PX[i],y=PY[i]-n.s*PS[i]*zoom-5+(1-alpha)*7;
+   var w=n.lab.length*6.3+12,left=x-w/2,right=x+w/2;
+   if(left<8||right>W-8||y<55||y>H-(strip.hidden?12:92))continue;
+   if(occ.some(function(b){return left<b[1]&&right>b[0]&&Math.abs(y-b[2])<18}))continue;
+   occ.push([left,right,y]);cnt++;g.globalAlpha=.9*alpha;g.fillText(n.lab,x,y);
+  }
+  g.globalAlpha=1;
+ }
  var cost=performance.now()-start;
  detail=Math.max(.35,Math.min(1,detail+(cost>(mobile?20:15)?-.05:cost<9?.015:0)));
 }
@@ -172,7 +209,7 @@ c.addEventListener("wheel",function(e){e.preventDefault();changeZoom(e.deltaY<0?
 c.addEventListener("dblclick",function(){zoom=1;yaw=.3;pitch=-.25;selected=-1;tip.style.display="none"});
 var tip=document.getElementById("tip");
 function hover(mx,my,sticky){var best=-1,bd=18*18;for(var i=0;i<N.length;i++){var dx=PX[i]-mx,dy=PY[i]-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}
- if(sticky)selected=best===selected?-1:best;
+ if(sticky){selected=best===selected?-1:best;updateStrip()}
  if(best<0||(sticky&&selected<0)){tip.style.display="none";return}var n=N[best];tip.textContent=n.txt+(n.ts?"  ·  "+new Date(n.ts*1000).toLocaleString():"");tip.style.display="block";tip.style.left=Math.max(8,Math.min(W-tip.offsetWidth-8,mx+14))+"px";tip.style.top=Math.max(8,Math.min(H-tip.offsetHeight-8,my+14))+"px"}
 addEventListener("message",function(e){var d=e.data||{};if(d.gmBar==="bwave"){pulse=1.2}else if(d.gmBar==="brew"){load(true)}});
 function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
