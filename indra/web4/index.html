@@ -25,8 +25,8 @@ canvas:active{cursor:grabbing}
 <script>
 (function(){
 var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",CK="gm_web4_cache_v2";
-var c=document.getElementById("c"),g=c.getContext("2d"),W,H,dpr=Math.min(1.5,devicePixelRatio||1);
-function rs(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener("resize",rs);
+var c=document.getElementById("c"),g=c.getContext("2d"),W,H,dpr=1;
+function rs(){W=innerWidth;H=innerHeight;dpr=Math.min(1.35,devicePixelRatio||1,Math.sqrt(1800000/Math.max(1,W*H)));c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener("resize",rs);
 var cloudNodes=[],panX=0,panY=0,viewCenter=null;
 var N=[],E=[],E2=[],byKey={},yaw=0.3,pitch=-0.25,zoom=1,pulse=0;
 var COL={g:[255,200,60],a:[60,214,196],c:[90,160,255],W:[255,120,190],T:[255,150,90],R:[150,255,150],I:[190,150,255],O:[210,214,236]};
@@ -83,7 +83,8 @@ function build(P){
  document.getElementById("msg").style.display="none";
  document.getElementById("hud").textContent="INDRA'S WEB · LAST 3 DAYS · "+N.length+" POINTS · "+(E.length+E2.length)+" LINES"+(lessonLines.length?" · "+lessonLines.length+" LESSON LINKS":"")+" · swept "+(P.built||"").slice(0,16).replace("T"," ");
 }
-var PX,PY,PS,PZ,LO=null;
+var PX,PY,PS,LO=null;
+var dustTypes=["W","T","R","I","O"],dustPath=Object.fromEntries(dustTypes.map(function(k){return [k,new Path2D()]}));
 var LT=0,detail=1,resumeAt=0,selected=-1,labelZoom=1;
 var trails=true,wordsOn=true,waveOpen=false;
 var strip=document.getElementById("memory-strip"),stripSelection=-1;
@@ -127,15 +128,17 @@ function lightTrail(a,b,t,color){
  var w=Math.sin(u*Math.PI)*Math.sin(u*11-t*2.4+a*.4)*amplitude;
  g.drawImage(SP.g,x+dx*u+nx*w-8,y+dy*u+ny*w-8,16,16);
 }
+var hoverAt=0;
 function frame(ts){
  requestAnimationFrame(frame);if(!N.length||document.hidden)return;ts=ts||performance.now();var mobile=W<800,delta=ts-LT;
- if(delta<(mobile?28:20))return;
+ var interacting=down||ts<resumeAt;
+ if(delta<(interacting?12:mobile?26:18))return;
  var start=performance.now(),dt=Math.min(delta,64)/1000;LT=ts;
  if(!down&&ts>=resumeAt&&!reducedMotion.matches){yaw+=dt*.14;pitch+=Math.cos(ts*.00035)*dt*.035}
  pulse=Math.max(0,pulse-dt*.7);
  var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),F=900,L=N.length;
- if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L);PZ=new Float32Array(L)}
- for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+620/zoom);PX[i]=(viewCenter??W/2)+panX+x*d*zoom;PY[i]=H/2+panY+y*d*zoom;PS[i]=d;PZ[i]=z}
+ if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L)}
+ for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+620/zoom);PX[i]=(viewCenter??W/2)+panX+x*d*zoom;PY[i]=H/2+panY+y*d*zoom;PS[i]=d}
  g.globalCompositeOperation="source-over";g.fillStyle="#090b15";g.fillRect(0,0,W,H);
  g.globalCompositeOperation="lighter";
  var skyTime=reducedMotion.matches?0:ts/1000;
@@ -155,9 +158,9 @@ function frame(ts){
  });
  g.globalAlpha=1;g.lineWidth=.6;
  g.strokeStyle="rgba(120,150,255,"+(.05+.1*Math.min(1,pulse))+")";g.beginPath();
- var ST=Math.max(1,Math.ceil(E.length/((mobile?650:1500)*detail)));for(var e=0;e<E.length;e+=ST){var a=E[e][0],b=E[e][1];if(PS[a]<.4&&PS[b]<.4)continue;g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
+ var ST=Math.max(1,Math.ceil(E.length/((interacting?420:mobile?620:1050)*detail)));for(var e=0;e<E.length;e+=ST){var a=E[e][0],b=E[e][1];if(PS[a]<.4&&PS[b]<.4)continue;g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
  g.lineWidth=.9;g.strokeStyle="rgba(60,214,196,"+(.22+.2*Math.min(1,pulse))+")";g.beginPath();
- var coStep=Math.max(1,Math.ceil(E2.length/((mobile?450:1000)*detail)));
+ var coStep=Math.max(1,Math.ceil(E2.length/((interacting?240:mobile?380:650)*detail)));
  for(var e=0;e<E2.length;e+=coStep){var a=E2[e][0],b=E2[e][1];g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b])}g.stroke();
  var t=reducedMotion.matches?0:ts/1000;
  var colors=["196,143,255","86,231,193","255,201,103"];
@@ -170,15 +173,25 @@ function frame(ts){
    lightTrail(edge[0],edge[1],t,colors[drawn++%colors.length]);
   }
  }
- var dotStep=Math.max(1,Math.ceil(L/((mobile?1200:2100)*detail)));
+ // Render small points in one canvas path per speaker color. Reserve
+ // translucent sprites for the hubs and selected point.
+ var dotStep=Math.max(1,Math.ceil(L/((interacting?850:mobile?1400:2400)*detail)));
+ for(var kind of dustTypes)dustPath[kind]=new Path2D();
  for(var i=0;i<L;i++){
-  var n=N[i],d=PS[i],big=n.t==="g"||n.t==="a"||n.t==="c";
-  if(!big&&i!==selected&&i%dotStep)continue;
+  var n=N[i],d=PS[i],big=n.t==="g"||n.t==="a"||n.t==="c"||i===selected;
+  if(!big&&i%dotStep)continue;
   if(d<=0||PX[i]<-50||PX[i]>W+50||PY[i]<-50||PY[i]>H+50)continue;
-  var r=Math.max(.55,n.s*d*zoom*(big?1.1:.47)*(1+(n.t==="g"?pulse:0)));
-  g.globalAlpha=big?Math.max(.4,Math.min(1,d*1.2)):.47;
+  if(!big){
+   var size=Math.max(.75,Math.min(2.1,d*zoom*n.s*.45));
+   dustPath[n.t].rect(PX[i],PY[i],size,size);
+   continue;
+  }
+  var r=Math.max(.55,n.s*d*zoom*1.1*(1+(n.t==="g"?pulse:0)));
+  g.globalAlpha=Math.max(.4,Math.min(1,d*1.2));
   g.drawImage(SP[n.t]||SP.O,PX[i]-r*2,PY[i]-r*2,r*4,r*4);
  }
+ g.globalAlpha=.5;
+ for(var kind of dustTypes){g.fillStyle="rgb("+COL[kind].join(",")+")";g.fill(dustPath[kind])}
  g.globalAlpha=1;g.globalCompositeOperation="source-over";g.font="12px Georgia";g.fillStyle="rgba(250,238,200,.95)";g.shadowColor="#000";g.shadowBlur=0;g.textAlign="center";
  labelZoom=reducedMotion.matches?zoom:labelZoom+(zoom-labelZoom)*Math.min(1,dt*10);
  updateStrip();
@@ -218,7 +231,7 @@ c.addEventListener("pointerdown",function(e){
 });
 c.addEventListener("pointermove",function(e){
  var last=pts.get(e.pointerId);
- if(!last){if(e.pointerType==="mouse"&&selected<0)hover(e.clientX,e.clientY,false);return}
+ if(!last){if(e.pointerType==="mouse"&&selected<0&&performance.now()-hoverAt>45){hoverAt=performance.now();hover(e.clientX,e.clientY,false)}return}
  pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){var d=distance(),next=midpoint();if(pd)changeZoom(d/pd);if(mid){panX+=next[0]-mid[0];panY+=next[1]-mid[1]}pd=d;mid=next;return}
  if(pts.size!==1)return;

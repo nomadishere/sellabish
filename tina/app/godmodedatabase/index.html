@@ -315,6 +315,19 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 }
 html[data-mode=day] #side .vb{color:#153b69;background:#e4eefb;border-color:#8eafd1}
 html[data-mode=day] #side .vb:hover,html[data-mode=day] #side .vb:focus-visible,html[data-mode=day] #side .vb.sel{color:#442600;background:#f6d688;border-color:#bd8232}
+
+body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap:5px}
+#bar #tina-emergency-off{grid-row:1;min-width:40px;min-height:39px;padding:0 7px;font-size:11px}
+#tina-meter-content{width:108px;gap:2px;grid-row:1;--meter-fill:#43d98c}
+#bar #budget-editor{grid-row:1;grid-column:2;width:0;height:0;justify-self:end}
+#bar .thermometer{display:grid;grid-template-columns:minmax(0,1fr) 17px;align-items:center;gap:4px;padding-left:7px;position:relative}
+#bar .thermometer::before{content:"";position:absolute;left:0;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 34% 27%,#fff9,var(--meter-fill) 53%,#281a24);border:1px solid #f6d7a477}
+#bar #budget-toggle{font-size:11px;min-height:16px;padding:0;line-height:1;text-align:center}
+#bar #ryan-cap-form{display:grid;grid-template-columns:auto auto minmax(0,1fr) 17px;align-items:center;gap:3px;margin:0;font:10px system-ui}
+#bar #ryan-cap-amount{width:100%;padding:2px 1px;text-align:center;font:600 10px system-ui;color:var(--ink);background:var(--in);border:1px solid var(--line2);border-radius:4px}
+#bar #ryan-cap-approve{font-size:11px;line-height:1;min-height:16px;min-width:0;padding:1px}
+#bar #shared-cap-readout{margin:0 0 6px;font-size:12px}
+@media(max-width:600px){#tina-meter-content{width:100px}#bar #tina-emergency-off{min-width:32px;min-height:32px;padding:0 5px}}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -335,17 +348,21 @@ html[data-mode=day] #side .vb:hover,html[data-mode=day] #side .vb:focus-visible,
     <div id="tina-stop-meter">
         <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
         <div id="tina-meter-content">
-          <span id="ryan-budget-label">Ryan cap unavailable</span>
-          <progress id="ryan-budget-meter" aria-label="Ryan’s effective daily budget used" max="1" value="0" hidden></progress>
+          <div class="thermometer">
+            <progress id="ryan-budget-meter" aria-label="Ryan’s daily spending" max="1" value="0" hidden></progress>
+            <button id="budget-toggle" type="button" aria-label="Shared spending caps" aria-expanded="false" aria-controls="budget-panel">▾</button>
+          </div>
+          <form id="ryan-cap-form">
+            <output id="ryan-budget-label" aria-label="Ryan’s spending so far">—</output>
+            <span aria-hidden="true">/</span>
+            <input id="ryan-cap-amount" aria-label="Ryan daily cap in dollars" inputmode="decimal" autocomplete="off" required>
+            <button type="submit" id="ryan-cap-approve" aria-label="Save Ryan daily cap" disabled>✓</button>
+          </form>
         </div>
       </div>
     <div id="budget-editor">
-      <button id="budget-toggle" type="button" aria-label="Edit caps" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="caps-mobile">Caps ▾</span></button>
       <div id="budget-panel" hidden>
-      <form id="ryan-cap-form">
-        <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
-        <button type="submit" id="ryan-cap-approve" disabled>Set Ryan cap</button>
-      </form>
+      <p id="shared-cap-readout">Caps —</p>
       <span id="ryan-cap-note" role="status"></span>
       <div id="tina-shared-label">Shared Juicy caps</div>
       <form id="tina-control-form" aria-labelledby="tina-shared-label" hidden>
@@ -502,7 +519,7 @@ $("ryan-cap-form").onsubmit=async function(event){
   event.preventDefault();
   if(!ryanCapReady||ryanCapSaving)return;
   var amount=$("ryan-cap-amount"),raw=amount.value.trim(),note=$("ryan-cap-note");
-  if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)){note.textContent="Enter a dollar amount with up to two decimals.";return}
+  if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(raw)){note.textContent="Enter a dollar amount with up to two decimals.";window.tst(note.textContent);return}
   ryanCapSaving=true;$("ryan-cap-approve").disabled=true;amount.disabled=true;
   try {
     var response=await composerRequest("/rest/v1/rpc/gm_ryan_cap_approve",{
@@ -511,9 +528,9 @@ $("ryan-cap-form").onsubmit=async function(event){
     var result=await response.json();
     if(!response.ok)throw new Error(result.message||"Ryan’s cap could not be set.");
     ryanCapPending=Number(raw);ryanCapDirty=false;
-    note.textContent="Approved. Waiting for Ryan’s worker to apply it.";
+    note.textContent="Approved. Waiting for Ryan’s worker to apply it.";window.tst(note.textContent);
     refreshRyanBudget();
-  } catch(error){note.textContent=error.message||"Ryan’s cap could not be set."}
+  } catch(error){note.textContent=error.message||"Ryan’s cap could not be set.";window.tst(note.textContent)}
   finally{ryanCapSaving=false;amount.disabled=false;$("ryan-cap-approve").disabled=!ryanCapReady}
 };
 function renderRyanBudget(data){
@@ -522,7 +539,7 @@ function renderRyanBudget(data){
   if(!data||!Number.isFinite(Number(data.used_usd))||!Number.isFinite(Number(data.cap_usd))||
      Date.now()-Date.parse(data.observed_at)>90000||Date.now()>=Date.parse(data.resets_at)||
      !Number.isFinite(Date.parse(data.observed_at))||!Number.isFinite(Date.parse(data.resets_at))){
-    label.textContent="Ryan cap unavailable";return
+    label.textContent="—";label.title="Ryan spending unavailable";return
   }
   var used=Number(data.used_usd),cap=Number(data.cap_usd);
   ryanCapReady=true;$("ryan-cap-approve").disabled=ryanCapSaving;
@@ -530,8 +547,8 @@ function renderRyanBudget(data){
   if(!ryanCapDirty&&ryanCapPending===null)$("ryan-cap-amount").value=cap.toFixed(2);
   meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
   var ratio=cap>0?Math.min(1,used/cap):1;
-  meter.style.setProperty("--meter-fill","hsl("+Math.round(ratio<.65?142-91*ratio/.65:51*(1-ratio)/.35)+" 78% 52%)");
-  label.textContent="Ryan $"+used.toFixed(2)+" / $"+cap.toFixed(2)
+  $("tina-meter-content").style.setProperty("--meter-fill","hsl("+Math.round(ratio<.65?142-91*ratio/.65:51*(1-ratio)/.35)+" 78% 52%)");
+  label.textContent="$"+used.toFixed(2);label.title="Ryan spending so far"
 }
 function refreshRyanBudget(){
   if(!S||me!=="Woz")return;
@@ -1182,7 +1199,7 @@ for(var id of ["side","main","agent-chats","live-library"]){
 if(window.ResizeObserver)new ResizeObserver(syncWebLayout).observe($("side"));
 function showWeb(enabled){
   var frame=$("web");
-  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=9");
+  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=10");
   if(!enabled)frame.removeAttribute("src");
   $("bweb").setAttribute("aria-pressed",String(enabled));
   $("bweb").classList.toggle("on",enabled)
@@ -1233,7 +1250,7 @@ $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: 
 $("bchat").classList.add("on");
 })();
 (function(){var B=document.body,$=function(i){return document.getElementById(i)};
-var L=[["Kira game world on this Mac","http://127.0.0.1:60913/kira"],["Last 3 days web (God DB)","/indra/web4/?v=9"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:60913/app"]];
+var L=[["Kira game world on this Mac","http://127.0.0.1:60913/kira"],["Last 3 days web (God DB)","/indra/web4/?v=10"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:60913/app"]];
 var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
 $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").style.display=s?"block":"none";$("blnk").classList.toggle("on",s)};
 document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});
