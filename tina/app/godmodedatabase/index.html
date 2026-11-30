@@ -218,14 +218,70 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #library-update{border-left:2px solid var(--gold);padding-left:12px;color:var(--gold)}
 #live-library-link{align-self:flex-start;margin:0 12px 8px}
 @media(max-width:1080px){#live-library .library-layout{grid-template-columns:1fr}#live-library .library-layout aside{position:static;order:-1}}
-</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><div id="bar" aria-label="God Mode controls"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button><details id="bar-more"><summary aria-label="Tina menu and spend controls" title="Tina menu and spend controls">☰</summary><div id="bar-extra"><div id="ryan-budget" hidden>
-      <div id="tina-stop-meter">
+
+:root{--tina-header-bottom:104px}
+#bar{left:8px;right:8px;top:8px;max-width:none;border-radius:18px;flex-wrap:wrap;gap:8px;padding:8px 12px;justify-content:space-between}
+#header-brand{position:relative}
+#tina-brand strong{font:600 clamp(38px,6vw,64px)/.95 Georgia,serif;color:var(--hi)}
+#tina-brand small{margin-top:3px}
+#tina-face-options{position:absolute;left:0;top:100%;z-index:2;min-width:180px;margin:4px 0;background:var(--card);border:1px solid var(--line2);border-radius:12px}
+#header-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#header-navigation [hidden],#bar #ryan-budget[hidden],#budget-panel[hidden]{display:none}
+#bar .header-link{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:12.5px}
+#bar #ryan-budget{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:auto;margin:0;padding:0;max-width:100%}
+#bar #tina-stop-meter{width:auto}
+#bar #tina-emergency-off{color:#fff;background:#8b2029;border-color:#b9414c;min-height:36px}
+#bar #tina-emergency-off:disabled{opacity:.65}
+#ryan-budget-label{font-size:12px;color:var(--ink)}
+#budget-editor{position:relative}
+#bar #budget-toggle{height:auto;min-height:36px;max-width:100%;white-space:normal;text-align:left}
+#bar #budget-toggle span{display:inline-block;color:var(--ink);background:none;padding:2px 0;margin-right:5px}
+#bar #budget-panel{position:fixed;right:12px;top:calc(var(--tina-header-bottom) - 8px);width:min(29rem,calc(100vw - 24px));padding:12px;background:var(--card);border:1px solid var(--line2);border-radius:14px;color:var(--ink);box-shadow:0 12px 26px var(--shadow);max-height:calc(100dvh - var(--tina-header-bottom) - 16px);overflow:auto}
+#tina-control-form:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px}
+#tina-control-form input{width:100%;min-width:0;font-size:16px}
+body.in:has(#bar-more[open]) #app{visibility:visible}
+body.in #side,body.in #main,body.in #agent-chats{margin-top:var(--tina-header-bottom);height:calc(100% - var(--tina-header-bottom) - 12px)}
+#live-library{margin-top:var(--tina-header-bottom)}
+@media(min-width:851px){body.in #chat-divider{margin-top:var(--tina-header-bottom);height:calc(100% - var(--tina-header-bottom) - 12px)}}
+@media(max-width:800px){
+  #bar{gap:5px;padding:6px}
+  #header-navigation{gap:4px}
+  #header-navigation button,#bar .header-link{padding:0 7px;font-size:11px}
+  #bar #ryan-budget{width:100%}
+  #budget-editor{position:static}
+  #bar #budget-panel{right:8px}
+  body.in #side{top:var(--tina-header-bottom);margin-top:0;height:calc(100% - var(--tina-header-bottom))}
+  #header-navigation #xs{display:none}
+  body.in:has(#side.open) #header-navigation #xs{display:inline-block}
+  body.in:has(#side.open) #bar{visibility:visible}
+}
+</style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
+  <div id="header-brand"><div id="tina-brand">
+      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
+      <span><strong>Tina</strong><small>God Mode Database</small></span>
+    </div><div id="tina-face-options" hidden>
+      <button type="button" class="pill" data-portrait="ocean">Ocean</button>
+      <button type="button" class="pill" data-portrait="oshun">Oshun portrait</button>
+    </div></div>
+  <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button>
+    <button id="blib" type="button" hidden>Library</button>
+    <button id="bday" type="button">Day Mode</button>
+    <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
+    <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
+    <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
+    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bweb" type="button">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
+  </div>
+  <div id="ryan-budget" hidden>
+    <div id="tina-stop-meter">
         <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
         <div id="tina-meter-content">
           <span id="ryan-budget-label">Ryan’s effective daily cap unavailable</span>
           <progress id="ryan-budget-meter" aria-label="Ryan’s effective daily budget used" max="1" value="0" hidden></progress>
         </div>
       </div>
+    <div id="budget-editor">
+      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="worker-readout">Workers —</span></button>
+      <div id="budget-panel" hidden>
       <form id="ryan-cap-form">
         <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
         <button type="submit" id="ryan-cap-approve" disabled>Set Ryan cap</button>
@@ -239,7 +295,10 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
         <button type="submit" class="pill" id="tina-cap-save" aria-label="Save all three caps" title="Save all three caps">✓</button>
       </form>
       <span id="tina-control-note" role="status"></span>
-    </div><div id="bar-actions"><button id="bweb" type="button">Web</button><button id="bgame" type="button">Game</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blib" type="button">Library</button><button id="blnk" type="button">Links &#9662;</button><button id="bday" type="button">Day</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details></div>
+    </div>
+    </div>
+  </div>
+</header>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
   <h1>God mode database</h1>
@@ -250,17 +309,9 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 </div>
 <div id="app" class="hide">
   <aside id="side">
-    <div class="top"><div id="tina-brand">
-      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
-      <span><strong>Tina</strong><small>God Mode Database</small></span>
-    </div><button class="pill" id="xs" title="Hide" aria-label="Hide navigation">✕</button></div>
-    <div id="tina-face-options" hidden>
-      <button type="button" class="pill" data-portrait="ocean">Ocean</button>
-      <button type="button" class="pill" data-portrait="oshun">Oshun portrait</button>
-    </div>
+
     <input id="q" type="search" aria-label="Search God Mode" placeholder="Search chats, texts, people" title="Press Enter to search message contents" maxlength="100">
     <div id="search-results" hidden aria-live="polite"></div>
-    <button type="button" class="pill" id="live-library-link" hidden>Live Library</button>
     <button type="button" class="pill" id="agent-chats-link" aria-controls="agent-chats" hidden>Agent Chats</button>
     <div id="lists"></div>
   </aside>
@@ -287,7 +338,7 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
       <button class="pill" id="menu">☰</button><button class="pill" id="mini" title="Minimize chat">–</button>
       <h2 id="title">Tina</h2>
       <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
-      <button class="pill" id="day">Day</button>
+      <button class="pill" id="day" hidden>Day Mode</button>
       <button class="pill" id="out">Sign out</button>
     </div>
     <div id="tg"></div>
@@ -330,10 +381,13 @@ function renderTinaControls(data){
   form.hidden=false;$("tina-emergency-off").hidden=false;
   if(!data||!data.snapshot||!data.snapshot.caps||
      !Number.isFinite(Date.parse(data.observed_at))||Date.now()-Date.parse(data.observed_at)>45000){
-    tinaCaps=null;$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
+    tinaCaps=null;$("shared-cap-readout").textContent="Caps —";$("worker-readout").textContent="Workers —";$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
     note.textContent="Caps are unavailable or stale. OFF can still be queued.";return
   }
   tinaCaps=data.snapshot.caps;
+  $("shared-cap-readout").textContent="Free $"+Number(tinaCaps.SPEND_FREE).toFixed(2)+" · Treasurer $"+Number(tinaCaps.SPEND_TREASURER).toFixed(2)+" · Daily $"+Number(tinaCaps.DAILY_CAP).toFixed(2);
+  var workers=data.snapshot.workers;
+  $("worker-readout").textContent=workers&&Number.isFinite(workers.active)&&Number.isFinite(workers.total)?"Workers "+workers.active+"/"+workers.total:"Workers —";
   if(!tinaDirty){
     Object.keys(tinaFields).forEach(function(key){$(tinaFields[key]).value=Number(tinaCaps[key]).toFixed(2)})
   }
@@ -447,8 +501,8 @@ async function getAgentChats(){
 async function checkAgentChatsAccess(){
   try{
     $("agent-chats-link").hidden=!Array.isArray(await getAgentChats());
-    $("live-library-link").hidden=$("agent-chats-link").hidden;
-    if(!$("live-library-link").hidden && location.hash==="#live-library")openLibrary();
+    $("blib").hidden=$("agent-chats-link").hidden;
+    if(!$("blib").hidden && location.hash==="#live-library")openLibrary();
     if(!$("agent-chats-link").hidden && location.hash==="#agent-chats"){
       history.replaceState(null,"",location.pathname+location.search);
       $("agent-chats-link").click();
@@ -623,8 +677,8 @@ function openLibrary(){
   refreshLibrary();
   libraryTimer=setInterval(refreshLibrary,2200);
 }
-$("live-library-link").onclick=openLibrary;
-$("live-library-back").onclick=function(){closeLibrary();$("live-library-link").focus()};
+$("blib").onclick=openLibrary;
+$("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
 var agentChatsRequest=0;
 function closeAgentChats(){
   agentChatsRequest++;
@@ -962,7 +1016,7 @@ $("rec").onclick=function(){
     mr.start();$("rec").classList.add("rec");$("rec").textContent="Stop & save"
   }).catch(function(){toast("Allow the microphone for this site (lock icon in the address bar).")})
 };
-function dm(){var d=ls("gm_day")==="1";document.documentElement.dataset.mode=d?"day":"night";$("day").textContent=d?"Night":"Day"}
+function dm(){var d=ls("gm_day")==="1";document.documentElement.dataset.mode=d?"day":"night";$("day").textContent=d?"Night Mode":"Day Mode";$("bday").textContent=$("day").textContent}
 $("day").onclick=function(){ls("gm_day",ls("gm_day")==="1"?"0":"1");dm()};dm();
 function groupModal(){
   var m=document.createElement("div");m.id="modal";m.innerHTML='<div class="box"><b style="font:600 16px Georgia,serif;color:var(--gold)">New group</b><input type="text" id="gn" placeholder="Group name"><div>'+AG.map(function(a){return '<label><input type="checkbox" value="'+a+'"'+(a==="Tina"?" checked":"")+'> '+a+'</label>'}).join("")+'</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" id="gx">Cancel</button><button class="pill gold" id="gm">Create</button></div></div>';
@@ -991,6 +1045,20 @@ $("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").t
 $("bmute").textContent=$("snd").textContent;
 $("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
 var barMore=$("bar-more");
+var budgetEditor=$("budget-editor"),budgetPanel=$("budget-panel"),budgetToggle=$("budget-toggle"),budgetPinned=false,budgetHideTimer=null;
+function showBudgetEditor(open){
+  budgetPanel.hidden=!open;
+  budgetToggle.setAttribute("aria-expanded",String(open));
+  if(open)barMore.open=false;
+}
+budgetEditor.addEventListener("pointerenter",function(e){clearTimeout(budgetHideTimer);if(e.pointerType==="mouse")showBudgetEditor(true)});
+budgetEditor.addEventListener("pointerleave",function(){budgetHideTimer=setTimeout(function(){if(!budgetPinned&&!budgetPanel.contains(document.activeElement))showBudgetEditor(false)},220)});
+budgetToggle.onclick=function(){budgetPinned=!budgetPinned;showBudgetEditor(budgetPinned)};
+document.addEventListener("click",function(event){if(!budgetEditor.contains(event.target)){budgetPinned=false;showBudgetEditor(false)}});
+document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!budgetPanel.hidden){budgetPinned=false;showBudgetEditor(false);budgetToggle.focus()}});
+if(window.ResizeObserver)new ResizeObserver(function(){
+  document.documentElement.style.setProperty("--tina-header-bottom",Math.ceil($("bar").getBoundingClientRect().bottom+8)+"px")
+}).observe($("bar"));
 $("bar-extra").addEventListener("click",function(event){if(event.target.closest("#bar-actions button"))barMore.open=false});
 document.addEventListener("click",function(event){if(barMore.open&&!barMore.contains(event.target))barMore.open=false});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&barMore.open){barMore.open=false;barMore.querySelector("summary").focus()}});
@@ -1005,5 +1073,5 @@ $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").styl
 document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});
 $("mini").onclick=function(){B.classList.add("nochat");$("bchat").classList.remove("on")};
 $("side").addEventListener("click",function(e){if(e.target.closest(".it")){B.classList.remove("nochat");$("bchat").classList.add("on")}});
-$("bwh").onclick=function(){WH=!WH;this.textContent=WH?"Whisper on":"Whisper";if(cur)cur.volume=WH?0.25:1};$("blib").onclick=function(){try{OPEN.pr=1;OPEN.ch=1;OPEN.ag=1;localStorage.setItem("gm_open",JSON.stringify(OPEN))}catch(e){}drawSide()};$("bmir").onclick=function(){$("tx").value="miracles: ";$("tx").focus()};$("bgame").onclick=function(){window.open("http://100.90.60.123:8000/kira","_blank","noopener")};
+$("bwh").onclick=function(){WH=!WH;this.textContent=WH?"Whisper on":"Whisper";if(cur)cur.volume=WH?0.25:1};$("bmir").onclick=function(){$("tx").value="miracles: ";$("tx").focus()};
 })();</script></body></html>
