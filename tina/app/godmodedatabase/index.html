@@ -255,6 +255,30 @@ body.in #side,body.in #main,body.in #agent-chats{margin-top:var(--tina-header-bo
   body.in:has(#side.open) #header-navigation #xs{display:inline-block}
   body.in:has(#side.open) #bar{visibility:visible}
 }
+
+body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:7px 12px}
+#header-navigation{justify-content:center;align-self:center}
+#bar #ryan-budget{display:grid;grid-template-columns:auto auto;justify-self:end;align-items:center;gap:5px 9px}
+#bar #tina-stop-meter{display:contents}
+#bar #tina-emergency-off{grid-row:1 / span 2;grid-column:1;min-width:50px;min-height:47px;padding:0 10px;border:1px solid #f09c9f;background:radial-gradient(ellipse at 32% 15%,#ff9e9d 0%,#eb474b 28%,#a61028 63%,#550411 100%);box-shadow:inset 0 2px 2px #fff7,inset 0 -3px 4px #4408,0 3px 7px #000a;color:white;text-shadow:0 1px 2px #490012;font-weight:850}
+#tina-meter-content{grid-row:1;grid-column:2;min-width:0}
+#bar #budget-editor{grid-row:2;grid-column:2}
+#bar #budget-toggle{min-height:20px;padding:2px 0;border:0;background:none;box-shadow:none;font-size:10px}
+#bar #budget-toggle span{margin:0;padding:0}
+#ryan-budget-label{font-size:11px;white-space:nowrap}
+#ryan-budget progress{height:4px;appearance:none;display:block;margin-top:2px;border:0;border-radius:10px;background:#34323a;overflow:hidden}
+#ryan-budget progress[hidden]{display:none}
+#ryan-budget progress::-webkit-progress-bar{background:#34323a}
+#ryan-budget progress::-webkit-progress-value{background:var(--meter-fill,#43d98c)}
+#ryan-budget progress::-moz-progress-bar{background:var(--meter-fill,#43d98c)}
+@media(max-width:840px){
+ body.in #bar{grid-template-columns:minmax(0,1fr) auto}
+ #header-navigation{grid-row:2;grid-column:1 / -1;justify-content:flex-start}
+ #bar #ryan-budget{grid-row:1;grid-column:2;width:auto}
+ #tina-brand strong{font-size:clamp(29px,8vw,45px)}
+ #tina-brand small{font-size:9px}
+ #bar #tina-emergency-off{min-width:42px;min-height:42px;font-size:11px}
+}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
@@ -275,12 +299,12 @@ body.in #side,body.in #main,body.in #agent-chats{margin-top:var(--tina-header-bo
     <div id="tina-stop-meter">
         <button type="button" class="pill" id="tina-emergency-off" hidden>OFF</button>
         <div id="tina-meter-content">
-          <span id="ryan-budget-label">Ryan’s effective daily cap unavailable</span>
+          <span id="ryan-budget-label">Ryan cap unavailable</span>
           <progress id="ryan-budget-meter" aria-label="Ryan’s effective daily budget used" max="1" value="0" hidden></progress>
         </div>
       </div>
     <div id="budget-editor">
-      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span><span id="worker-readout">Local workers unavailable</span></button>
+      <button id="budget-toggle" type="button" aria-expanded="false" aria-controls="budget-panel"><span id="shared-cap-readout">Caps —</span></button>
       <div id="budget-panel" hidden>
       <form id="ryan-cap-form">
         <label>Ryan cap until reset ($)<input id="ryan-cap-amount" inputmode="decimal" autocomplete="off" required></label>
@@ -381,13 +405,12 @@ function renderTinaControls(data){
   form.hidden=false;$("tina-emergency-off").hidden=false;
   if(!data||!data.snapshot||!data.snapshot.caps||
      !Number.isFinite(Date.parse(data.observed_at))||Date.now()-Date.parse(data.observed_at)>45000){
-    tinaCaps=null;$("shared-cap-readout").textContent="Caps —";$("worker-readout").textContent="Local workers unavailable";$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
+    tinaCaps=null;$("shared-cap-readout").textContent="Caps —";$("tina-cap-save").disabled=true;$("tina-emergency-off").disabled=tinaSending;
     note.textContent="Caps are unavailable or stale. OFF can still be queued.";return
   }
   tinaCaps=data.snapshot.caps;
   $("shared-cap-readout").textContent="Free $"+Number(tinaCaps.SPEND_FREE).toFixed(2)+" · Treasurer $"+Number(tinaCaps.SPEND_TREASURER).toFixed(2)+" · Daily $"+Number(tinaCaps.DAILY_CAP).toFixed(2);
-  var workers=data.snapshot.workers;
-  $("worker-readout").textContent=workers&&Number.isFinite(workers.active)&&Number.isFinite(workers.total)?"Local workers "+workers.active+"/"+workers.total+" running":"Local workers unavailable";
+
   if(!tinaDirty){
     Object.keys(tinaFields).forEach(function(key){$(tinaFields[key]).value=Number(tinaCaps[key]).toFixed(2)})
   }
@@ -463,14 +486,16 @@ function renderRyanBudget(data){
   if(!data||!Number.isFinite(Number(data.used_usd))||!Number.isFinite(Number(data.cap_usd))||
      Date.now()-Date.parse(data.observed_at)>90000||Date.now()>=Date.parse(data.resets_at)||
      !Number.isFinite(Date.parse(data.observed_at))||!Number.isFinite(Date.parse(data.resets_at))){
-    label.textContent="Ryan’s effective daily cap unavailable or stale";return
+    label.textContent="Ryan cap unavailable";return
   }
   var used=Number(data.used_usd),cap=Number(data.cap_usd);
   ryanCapReady=true;$("ryan-cap-approve").disabled=ryanCapSaving;
   if(ryanCapPending===cap){ryanCapPending=null;$("ryan-cap-note").textContent="Ryan is using this cap."}
   if(!ryanCapDirty&&ryanCapPending===null)$("ryan-cap-amount").value=cap.toFixed(2);
   meter.max=cap||1;meter.value=cap?Math.min(used,cap):0;meter.hidden=false;
-  label.textContent="Ryan · $"+used.toFixed(4)+" used of $"+cap.toFixed(2)+" effective cap · resets "+new Date(data.resets_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})
+  var ratio=cap>0?Math.min(1,used/cap):1;
+  meter.style.setProperty("--meter-fill","hsl("+Math.round(ratio<.65?142-91*ratio/.65:51*(1-ratio)/.35)+" 78% 52%)");
+  label.textContent="Ryan $"+used.toFixed(2)+" used of $"+cap.toFixed(2)
 }
 function refreshRyanBudget(){
   if(!S||me!=="Woz")return;
@@ -1035,7 +1060,7 @@ var webPreference=true;
 try{webPreference=localStorage.getItem("gm_indra_web")!=="off"}catch(e){}
 function showWeb(enabled){
   var frame=$("web");
-  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=5");
+  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=6");
   if(!enabled)frame.removeAttribute("src");
   $("bweb").setAttribute("aria-pressed",String(enabled));
   $("bweb").classList.toggle("on",enabled)
@@ -1085,7 +1110,7 @@ $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: 
 $("bchat").classList.add("on");
 })();
 (function(){var B=document.body,$=function(i){return document.getElementById(i)};
-var L=[["Kira game world (needs Tailscale)","http://100.90.60.123:8000/kira"],["Last 3 days web (God DB)","/indra/web4/?v=5"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:8000/app"]];
+var L=[["Kira game world (needs Tailscale)","http://100.90.60.123:8000/kira"],["Last 3 days web (God DB)","/indra/web4/?v=6"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:8000/app"]];
 var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
 $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").style.display=s?"block":"none";$("blnk").classList.toggle("on",s)};
 document.addEventListener("click",function(e){if(!$("lnk").contains(e.target)&&e.target!==$("blnk")){$("lnk").style.display="none";$("blnk").classList.remove("on")}});
