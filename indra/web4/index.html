@@ -20,6 +20,10 @@ var SP={};Object.keys(COL).forEach(function(k){SP[k]=sprite(COL[k].join(","),64)
 function rnd(seed){var x=Math.sin(seed*12.9898)*43758.5453;return x-Math.floor(x)}
 // Semantic edges between public-classified November 29 lesson turns.
 // Scores are cosine similarities of local nomic-embed-text lesson summaries.
+var LESSON_LABELS=[
+ [3250665,"Canonical recall"],[3250668,"Live team verification"],
+ [3250669,"Accurate status"],[3250692,"Teaching and belief change"]
+];
 var LESSON_EDGES=[
  [3250665,3250668,.742],[3250665,3250669,.711],[3250665,3250692,.649],
  [3250668,3250669,.738],[3250668,3250692,.650],[3250669,3250692,.659]
@@ -46,6 +50,16 @@ function build(P){
   N.push({k:"t"+r[0],t:who,x:b.x+Math.cos(u)*rr*sp,y:b.y+v*sp,z:b.z+Math.sin(u)*rr*sp,s:2.2+Math.min(3,r[5]/300),txt:(r[3]||"")+": "+r[4]+(r[5]>90?"…":""),lab:"",w:1,ts:r[2]});
   var ti=N.length-1;byKey["t"+r[0]]=ti;E.push([ti,byKey["c"+r[1]]]);al.forEach(function(ai){var q=byKey["a"+ai];if(q!=null)E.push([ti,q])});
   for(var x1=0;x1<al.length&&x1<4;x1++)for(var x2=x1+1;x2<al.length&&x2<4;x2++){var q1=byKey["a"+al[x1]],q2=byKey["a"+al[x2]];if(q1==null||q2==null)continue;var kk=q1<q2?q1+"_"+q2:q2+"_"+q1;if(!seen[kk]&&E2.length<9000){seen[kk]=1;E2.push([q1,q2])}}});
+ // The authorized graph payload is a snapshot. These public lesson labels
+ // bridge sweep lag without placing any transcript text in the static page.
+ LESSON_LABELS.forEach(function(lesson,i){
+  var key="t"+lesson[0];
+  if(byKey[key]!=null)return;
+  var angle=i*Math.PI/2+.3;
+  byKey[key]=N.length;
+  N.push({k:key,t:"g",x:Math.cos(angle)*325,y:Math.sin(angle)*325,
+   z:(i%2-.5)*240,s:11,txt:lesson[1],lab:lesson[1],w:1});
+ });
  lessonLines=LESSON_EDGES.map(function(edge){
   return [byKey["t"+edge[0]],byKey["t"+edge[1]],edge[2]]
  }).filter(function(edge){return edge[0]!=null&&edge[1]!=null});
