@@ -282,6 +282,13 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 #side .agent-row,#side .project-row{display:flex;align-items:center;gap:3px}
 #side .agent-row .it,#side .project-row .it{flex:1;min-width:0}
 #side .agent-expand,#side .project-source{flex:0 0 32px;min-height:30px;display:grid;place-items:center;color:var(--gold);background:transparent;border:1px solid var(--line);border-radius:8px;cursor:pointer;text-decoration:none}
+#side .agent-expand{border:0;background:transparent;min-height:34px}
+#side .agent-expand::before{content:"";width:0;height:0;border-block:4px solid transparent;border-left:6px solid currentColor;transition:transform .15s}
+#side .agent-expand[aria-expanded="true"]::before{transform:rotate(90deg)}
+#side .agent-options{margin:0 5px 6px 15px;padding:0 0 3px 7px;border-left:1px solid var(--line2)}
+#side .agent-options .it{font-size:12px;overflow-wrap:anywhere}
+#side .agent-group{font-size:10px;color:var(--gold);padding:5px 8px 2px}
+#side .agent-versions{display:flex;align-items:center;gap:7px;font-size:12px;padding-left:8px}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-ocean.jpg" alt=""></button>
@@ -805,11 +812,30 @@ function drawSide(){
   if(x.o)AG.forEach(function(a){
     var versions=VERS.filter(function(v){return v.agent===(ALIAS[a]||a)}),key="agent:"+a;
     h+='<div class="agent-row"><button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+esc(a)+'"><span>'+esc(a==="Waz"?"Waz (CEO)":a)+'</span></button>';
-    if(versions.length)h+='<button type="button" class="agent-expand" data-agent-tree="'+esc(key)+'" aria-label="'+esc(a+" versions")+'" aria-expanded="'+Boolean(OPEN[key])+'">'+(OPEN[key]?"▾":"▸")+'</button>';
-    h+='</div>';
-    if(versions.length&&OPEN[key]){
-      h+='<div class="vrow">';
-      versions.forEach(function(v){h+='<button class="vb'+(saved==="ver:"+v.id?' sel':'')+'" data-v="'+esc(v.id)+'" data-t="'+esc(a+' '+v.version)+'">'+esc(v.version)+'</button>'});
+    h+='<button type="button" class="agent-expand" data-agent-tree="'+esc(key)+'" aria-label="'+esc(a+" options")+'" aria-expanded="'+Boolean(OPEN[key])+'"></button></div>';
+    if(OPEN[key]){
+      var agentName=a.toLowerCase().split(/\s+/);
+      var recent=chats.filter(function(c){
+        var tokens=(c.title||"").toLowerCase().split(/[^\p{L}\p{N}]+/u);
+        return tokens.some(function(_,i){return agentName.every(function(word,j){return tokens[i+j]===word})});
+      }).slice(0,3);
+      h+='<div class="agent-options"><button class="it" data-a="'+esc(a)+'">Open chat</button>';
+      if(recent.length){
+        h+='<div class="agent-group">Recent chats</div>';
+        recent.forEach(function(c){
+          var title=c.title||c.ref;
+          h+='<button class="it" data-r="'+esc(c.ref)+'" data-t="'+esc(title)+'">'+esc(title)+'</button>';
+        });
+      }
+      if(versions.length){
+        var versionsKey=key+":versions";
+        h+='<button type="button" class="agent-expand agent-versions" data-agent-tree="'+esc(versionsKey)+'" aria-expanded="'+Boolean(OPEN[versionsKey])+'">Versions</button>';
+        if(OPEN[versionsKey]){
+          h+='<div class="vrow">';
+          versions.forEach(function(v){h+='<button class="vb'+(saved==="ver:"+v.id?' sel':'')+'" data-v="'+esc(v.id)+'" data-t="'+esc(a+' '+v.version)+'">'+esc(v.version)+'</button>'});
+          h+='</div>';
+        }
+      }
       h+='</div>';
     }
   });
