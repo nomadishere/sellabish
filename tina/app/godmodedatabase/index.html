@@ -195,6 +195,10 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library h3{font:600 22px Georgia,serif;color:var(--gold)}
 #live-library .library-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
 #live-library article,#live-library aside{padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:16px;background:#12100d;min-width:0}
+#project-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;white-space:normal}
+#project-board section{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+#project-board h4{color:var(--gold);margin:0 0 8px}
+#project-board p{margin:0 0 8px}
 #library-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 #live-library details{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
 #live-library summary{cursor:pointer;color:var(--gold)}
@@ -601,7 +605,7 @@ async function checkAgentChatsAccess(){
   try{
     $("agent-chats-link").hidden=!Array.isArray(await getAgentChats());
     $("blib").hidden=$("agent-chats-link").hidden;
-    if(!$("blib").hidden && location.hash==="#live-library")openLibrary();
+    if(!$("blib").hidden && ["#live-library","#project-board"].includes(location.hash))openLibrary(location.hash==="#project-board");
     if(!$("agent-chats-link").hidden && location.hash==="#agent-chats"){
       history.replaceState(null,"",location.pathname+location.search);
       $("agent-chats-link").click();
@@ -644,6 +648,7 @@ function closeLibrary(){
   $("library-books").replaceChildren();
   $("library-decisions").replaceChildren();
   bucketView=false;
+  projectBoardView=false;
   delete $("library-content").dataset.bucketSignature;
   $("library-content").textContent="";
 }
@@ -656,6 +661,7 @@ function showLibraryBook(id,level){
   var book=libraryBooks.find(function(item){return item.id===id});
   if(!book)return;
   bucketView=false;
+  projectBoardView=false;
   delete $("library-content").dataset.bucketSignature;
   librarySelected=id;
   libraryLevel=level||"";
@@ -708,7 +714,7 @@ function decisionCard(item){
   card.append(summary,question,explanation,form);
   return card;
 }
-var bucketView=false,bucketItems=[];
+var bucketView=false,projectBoardView=false,bucketItems=[];
 function isProjectBucket(item){return typeof item.key==="string"&&item.key.startsWith("bucket-")}
 function buildBucketFeedback(item){
   var form=document.createElement("form"),label=document.createElement("label"),
@@ -756,6 +762,7 @@ function buildBucketFeedback(item){
   return form;
 }
 function showBucketList(){
+  projectBoardView=false;
   bucketView=true;
   librarySelected=null;
   $("library-title").textContent="Current Bucket List";
@@ -807,6 +814,60 @@ function showBucketList(){
     panel.append(branch);
   });
 }
+function showProjectBoard(){
+  projectBoardView=true;
+  bucketView=false;
+  librarySelected=null;
+  $("library-title").textContent="Project Board";
+  $("library-levels").replaceChildren();
+  var panel=$("library-content"),signature=JSON.stringify(bucketItems);
+  if(panel.querySelector("#project-board")&&panel.dataset.projectSignature===signature)return;
+  panel.dataset.projectSignature=signature;
+  panel.replaceChildren();
+  var board=document.createElement("div");
+  board.id="project-board";
+  var proposals=[],queued=[],active=[],decisions=[],done=[];
+  bucketItems.forEach(function(item){
+    if(isProjectBucket(item)){
+      if(["done","completed","closed"].includes(item.status))done.push(item);
+      else if(["active","in_progress","running","blocked"].includes(item.status))active.push(item);
+      else if(item.plan_status==="approved")queued.push(item);
+      else proposals.push(item);
+    }else if(item.status==="open")decisions.push(item);
+  });
+  [
+    ["Approval Bucket",proposals,"No proposals recorded.",showBucketList,"Open Bucket List"],
+    ["Approved plans",queued,"No approved plans waiting."],
+    ["In Motion",active,"No active projects recorded in the Library."],
+    ["Justin Needs to Do",decisions,"No open decisions.",function(){
+      var first=$("library-decisions").querySelector("summary");
+      if(first)first.focus();
+    },"Open decisions"],
+    ["Done",done,"No project closeouts recorded in the Library."]
+  ].forEach(function(group){
+    var section=document.createElement("section"),heading=document.createElement("h4");
+    heading.textContent=group[0]+" · "+group[1].length;
+    section.append(heading);
+    if(!group[1].length){
+      var empty=document.createElement("p");empty.textContent=group[2];section.append(empty);
+    }
+    group[1].forEach(function(item){
+      var record=document.createElement("details"),summary=document.createElement("summary"),description=document.createElement("p");
+      summary.textContent=item.title||"Decision "+item.number;
+      description.textContent=item.text||"";
+      record.append(summary,description);
+      if(item.owner){
+        var owner=document.createElement("p");owner.textContent="Owner · "+item.owner;record.append(owner);
+      }
+      section.append(record);
+    });
+    if(group[3]&&(group[1].length||group[0]==="Approval Bucket"))section.append(libraryButton(group[4],group[3]));
+    board.append(section);
+  });
+  var source=document.createElement("p");
+  source.textContent="Status comes from the live Library. Codex chat activity and usage are awaiting a connection.";
+  panel.append(source,board);
+}
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
   bucketItems=log?JSON.parse(log.body):[];
@@ -831,7 +892,7 @@ function drawLibrary(rows){
   if(tree.dataset.signature!==signature||!tree.childElementCount){
     tree.dataset.signature=signature;
     tree.replaceChildren();$("library-references").replaceChildren();$("library-topics").replaceChildren();
-    $("library-references").append(libraryButton("Current Bucket List",showBucketList));
+    $("library-references").append(libraryButton("Project Board",showProjectBoard),libraryButton("Current Bucket List",showBucketList));
     var room=document.createElement("a");room.className="pill";room.href="./ryan-room/";room.textContent="Ryan Room";$("library-references").append(room);
     ["Tina Runtime Inventory","Ryan Awakens Prime Directive"].forEach(function(title){
       var book=libraryBooks.find(function(b){return b.title===title});
@@ -848,7 +909,8 @@ function drawLibrary(rows){
   }
   var current=libraryBooks.find(function(b){return b.id===librarySelected});
   var latest=libraryBooks.filter(function(b){return b.title.startsWith("Codex Day Book")}).sort(function(a,b){return b.id-a.id})[0];
-  if(bucketView)showBucketList();
+  if(projectBoardView)showProjectBoard();
+  else if(bucketView)showBucketList();
   else if(current)showLibraryBook(current.id,libraryLevel);
   else if(latest)showLibraryBook(latest.id,"Full book");
   else if(libraryBooks.length)showLibraryBook(libraryBooks[0].id);
@@ -885,7 +947,8 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("focus",function(){
   if(!$("live-library").hidden)refreshLibrary();
 });
-function openLibrary(){
+function openLibrary(projects){
+  projectBoardView=projects===true;
   stopTalk();
   closeAgentChats();
   $("side").classList.remove("open");
