@@ -576,7 +576,7 @@ function enter(){
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;$("login").classList.add("hide");$("app").classList.remove("hide");
-    openConv(DEF,"Tina");loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
+    openConv(DEF,restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
@@ -1076,7 +1076,24 @@ var managedChoices={
 };
 var managedNames={"codex-ryan":"Codex","my-ryan":"Ryan"};
 var managedStates={pending:"Queued",claimed:"Working",replied:"Replied",failed:"Failed",unavailable:"Unavailable"};
-var managedCapabilities={},managedMessages=new Map(),managedRetry=null,managedStatusBusy=false;
+var managedCapabilities={},managedMessages=new Map(),managedReplies=new Map();
+var managedRetry=null,managedStatusBusy=false,managedCursor=0n;
+function managedParticipants(selection){
+  return managedChoices[selection].senders.map(function(sender){return {sender:sender,state:"pending"}});
+}
+function restoreManagedTarget(){
+  try{
+    var previous=sessionStorage.getItem("tina_managed_target");
+    if(me==="Woz"&&Object.hasOwn(managedChoices,previous))return previous;
+  }catch(error){}
+  return "Tina";
+}
+function rememberManagedTarget(){
+  try{
+    if(managedChoice())sessionStorage.setItem("tina_managed_target",target);
+    else sessionStorage.removeItem("tina_managed_target");
+  }catch(error){}
+}
 function managedRoute(){return me==="Woz"&&conv===DEF&&!saved}
 function managedChoice(){return managedRoute()&&Object.hasOwn(managedChoices,target)?managedChoices[target]:null}
 async function managedRpc(name,data){
@@ -1091,15 +1108,16 @@ async function loadManagedCapabilities(){
   chips()
 }
 function renderManagedMessages(){
-  if(!managedRoute())return;
+  if(!managedChoice())return;
   var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;
   var panel=$("managed-messages");
   if(!panel){panel=document.createElement("div");panel.id="managed-messages";box.append(panel)}
   panel.replaceChildren();
-  managedMessages.forEach(function(message){
+  Array.from(managedMessages.values()).filter(function(message){return message.selection===target})
+    .sort(function(a,b){return BigInt(a.roomId)<BigInt(b.roomId)?-1:1}).forEach(function(message){
     var card=document.createElement("div"),caption=document.createElement("div"),body=document.createElement("div");
     card.className="m me";
-    caption.className="who";caption.textContent="Juicy → "+managedChoices[message.selection].label;
+    caption.className="who";caption.textContent=(message.author==="codex-relay"?"Codex, on behalf of Juicy":"Juicy")+" → "+managedChoices[message.selection].label;
     body.className="w";body.textContent=message.body;
     card.append(caption,body);panel.append(card);
     message.participants.forEach(function(participant){
@@ -1126,40 +1144,63 @@ function acceptManagedStatus(message,data){
     return message.participants.find(function(known){return known.sender===participant.sender&&known.state==="replied"})||participant;
   });
   $("managed-status").textContent="";
-  managedMessages.set(message.id,message);
+  managedMessages.set(message.roomId,message);
   renderManagedMessages()
 }
+function readManagedRow(row){
+  var id=String(row.id);
+  if(!/^[1-9][0-9]*$/.test(id))return null;
+  if(row.reply_to==null){
+    var selection=row.recipient==="both"?"ryan-and-codex":row.recipient==="codex-ryan"?"codex":null;
+    if(selection&&(row.author==="justin"||row.author==="codex-relay")){
+      var message=managedMessages.get(id);
+      if(!message)managedMessages.set(id,{roomId:id,selection:selection,author:row.author,body:row.body,participants:managedParticipants(selection)});
+    }
+  }else if(row.recipient==="justin"&&Object.hasOwn(managedNames,row.author)){
+    var parent=String(row.reply_to),replies=managedReplies.get(parent)||new Map();
+    if(!replies.has(row.author))replies.set(row.author,row);
+    managedReplies.set(parent,replies);
+  }
+  return BigInt(id);
+}
+function linkManagedReplies(message){
+  var replies=managedReplies.get(message.roomId);
+  if(!replies)return;
+  message.participants=message.participants.map(function(participant){
+    var reply=replies.get(participant.sender);
+    return reply?{sender:participant.sender,state:"replied",reply:reply.body}:participant;
+  });
+}
 async function refreshManagedStatus(){
-  if(!managedRoute()||document.hidden||managedStatusBusy)return;
+  if(!managedChoice()||document.hidden||managedStatusBusy)return;
   managedStatusBusy=true;
   try{
+    // Read a small overlap so late commits behind the latest observed ID can still appear.
+    var cursor=managedCursor>32n?managedCursor-32n:0n,rows;
+    do{
+      rows=await managedRpc("gm_ryan_room_read",{p_after:cursor.toString()});
+      if(!Array.isArray(rows))throw Error("Room read failed");
+      var next=cursor;
+      rows.forEach(function(row){
+        var id=readManagedRow(row);
+        if(id!==null&&id>next)next=id;
+      });
+      if(next===cursor)break;
+      cursor=next;
+      if(cursor>managedCursor)managedCursor=cursor;
+    }while(rows.length===100&&managedChoice());
+    managedMessages.forEach(linkManagedReplies);
+    renderManagedMessages();
     var active=Array.from(managedMessages.values()).filter(function(message){
-      return message.participants.some(function(p){return p.state==="pending"||p.state==="claimed"});
+      return message.id&&message.selection===target&&message.participants.some(function(p){return p.state==="pending"||p.state==="claimed"});
     });
     for(var message of active){
-      if(!managedRoute())break;
-      try{
-          var cursor=(BigInt(message.roomId)-1n).toString(),rows;
-          do{
-            rows=await managedRpc("gm_ryan_room_read",{p_after:cursor});
-            if(!Array.isArray(rows))throw Error("Room read failed");
-            var replies=rows.filter(function(row){return String(row.reply_to)===message.roomId&&row.recipient==="justin"});
-            message.participants=message.participants.map(function(participant){
-              var reply=replies.find(function(row){return row.author===participant.sender});
-              return reply?{sender:participant.sender,state:"replied",reply:reply.body}:participant;
-            });
-            var last=String(rows.at(-1)?.id||cursor);
-            if(!/^[0-9]+$/.test(last)||BigInt(last)<=BigInt(cursor))break;
-            cursor=last;
-          }while(rows.length===100&&managedRoute());
-          renderManagedMessages();
-        if(message.participants.some(function(p){return p.state==="pending"||p.state==="claimed"})){
-          acceptManagedStatus(message,await managedRpc("gm_tina_target_status",{p_message_id:message.id}));
-        }
-        $("managed-status").textContent="";
-      }
-      catch(error){if(managedRoute())$("managed-status").textContent=managedChoices[message.selection].label+" status could not refresh. Retrying automatically."}
+      if(!managedChoice()||message.selection!==target)break;
+      acceptManagedStatus(message,await managedRpc("gm_tina_target_status",{p_message_id:message.id}));
     }
+    if(managedChoice()&&managedCapabilities[target]===true)$("managed-status").textContent="";
+  }catch(error){
+    if(managedChoice())$("managed-status").textContent=managedChoice().label+" history or status could not refresh. Retrying automatically.";
   }finally{managedStatusBusy=false}
 }
 async function sendManaged(selection,body,draft){
@@ -1180,9 +1221,8 @@ async function sendManaged(selection,body,draft){
     var roomId=String(await managedRpc("gm_ryan_room_post",{p_client_id:message.id,p_recipient:choice.recipient,p_body:body}));
     if(!/^[1-9][0-9]*$/.test(roomId))throw Error("Invalid Room receipt");
     message.roomId=roomId;
-    acceptManagedStatus(message,{message_id:message.id,participants:choice.senders.map(function(sender){
-      return {sender:sender,state:"pending"};
-    })});
+    acceptManagedStatus(message,{message_id:message.id,participants:managedParticipants(selection)});
+    linkManagedReplies(message);
     refreshManagedStatus();
     managedRetry=null;
     if(managedRoute()&&target===selection&&input.value===draft)input.value="";
@@ -1210,16 +1250,30 @@ function chips(){
   var choice=managedChoice();
   if(choice&&managedCapabilities[target]!==true)$("managed-status").textContent=choice.label+" is unavailable.";
 }
-$("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(target!==b.dataset.t)stopTalkForRouteChange();target=b.dataset.t;if(conv===DEF&&target==="Ryan"){openConv(conv,target);return}if(conv===DEF)$("title").textContent=managedChoice()?.label||target;ph();chips();if(managedChoice())$("tg").querySelector('[data-t="'+target+'"]')?.focus();drawSide()};
+$("tg").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  var changed=target!==b.dataset.t;
+  if(changed){stopTalkForRouteChange();$("msgs").replaceChildren();lastId=0;firstLoad=true}
+  target=b.dataset.t;
+  rememberManagedTarget();
+  if(conv===DEF&&target==="Ryan"){openConv(conv,target);return}
+  if(conv===DEF)$("title").textContent=managedChoice()?.label||target;
+  ph();chips();drawSide();
+  if(managedChoice()){
+    $("tg").querySelector('[data-t="'+target+'"]')?.focus();
+    renderManagedMessages();refreshManagedStatus();
+  }else if(changed)poll(true);
+};
 function ph(){updateRyanAttachment();if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+(managedChoice()?.label||target)}
 function openConv(id,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();
   if(id===DEF&&t==="Ryan"){
+    try{sessionStorage.removeItem("tina_managed_target")}catch(error){}
     var version=VERS.find(function(v){return Number(v.id)===51&&v.agent==="Dream Developer"});
     openVer(51,"Ryan "+(version?version.version:"v8.0"));return
   }
   saved=null;conv=id;target=(id===DEF&&(t==="ALL"||!t))?"Tina":t;lastId=0;firstLoad=true;
-  var c=convs.filter(function(x){return x.id===id})[0];$("title").textContent=id===DEF?target:(c?c.name:"Group");
-  $("msgs").innerHTML="";$("ro").classList.add("hide");$("comp").classList.remove("hide");ph();chips();drawSide();poll(true);setTimeout(function(){$("tx").focus()},50)}
+  var c=convs.filter(function(x){return x.id===id})[0];$("title").textContent=id===DEF?(managedChoice()?.label||target):(c?c.name:"Group");
+  $("msgs").innerHTML="";$("ro").classList.add("hide");$("comp").classList.remove("hide");ph();chips();drawSide();rememberManagedTarget();if(managedChoice())refreshManagedStatus();else{poll(true);var openedTarget=target;setTimeout(function(){if(target===openedTarget&&!saved)$("tx").focus()},50)}}
 var savedT="",SV="",HIST="",VERS=[],ctxLast=0,ctxT=null;
 var ALIAS={"Ryan":"Dream Developer","Michelle":"Dream Designer","Waz":"Woz-ADMIN","Tina":"Tina","Izzy":"Izzy","Ale":"Ale","Treasurer":"Treasurer","Taskmaster":"Taskmaster","Jayden":"Jayden","Mosaic":"Mosaic","Sophia":"Sophia","Professor Indra":"Professor Indra","Turn Analyzer":"Turn Analyzer"};
 function agentOf(t){t=t||"";var best="Tina";AG.concat(["Juicy"]).forEach(function(a){});for(var i=0;i<AG.length;i++){if(new RegExp("\\b"+AG[i]+"\\b","i").test(t))return AG[i]}if(/waz|woz-admin/i.test(t))return"Waz";if(/dream dev/i.test(t))return"Ryan";if(/dream design/i.test(t))return"Michelle";return best}
@@ -1242,13 +1296,12 @@ function threadFor(a,tg){
   return a.filter(function(m){return owner(m)===T})
 }
 function poll(force){
-  if(saved||!S||(document.hidden&&!force))return;var id=conv;
+  if(saved||managedChoice()||!S||(document.hidden&&!force))return;var id=conv;
   api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit="+(id===DEF&&target&&target!=="ALL"?400:80)+"&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
-    if(id!==conv||saved||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();if(id===DEF&&target&&target!=="ALL")a=threadFor(a,target);var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
+    if(id!==conv||saved||managedChoice()||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();if(id===DEF&&target&&target!=="ALL")a=threadFor(a,target);var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
     var prev=lastId,fresh=a.filter(function(m){return m.id>prev&&m.speaker_name!==me});lastId=tail;
     var h="";a.forEach(function(m){var mine=m.speaker_name===me;h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});
     var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML=h||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';if(near||firstLoad)box.scrollTop=box.scrollHeight;
-    renderManagedMessages();
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
 }
