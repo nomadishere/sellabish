@@ -126,4 +126,5 @@ $('out').onclick=out;$('c_out').onclick=out;
     try{history.replaceState(null,'',location.pathname)}catch(_){}
     call('/auth/v1/user',null,'GET',q.access_token).then(function(u){gotSession({access_token:q.access_token,refresh_token:q.refresh_token,expires_in:+q.expires_in||3600,user:u.j})});return}
   var S=loadS();if(S&&S.at){SESS=S;refreshS().then(function(){if(SESS)enter()})}else show('gate')})();
-</script></body></html>
+</script><script src="/tina/pw-tools.js?v=1" data-url="https://wwqjoagdnclaylllzcut.supabase.co" data-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3cWpvYWdkbmNsYXlsbGx6Y3V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MjY4NTYsImV4cCI6MjEwOTQwMjg1Nn0.4eTtjXjAwmDiWbArBjRwG0605IpNn1g15i7q3B6yeWw" defer></script>
+</body></html>
