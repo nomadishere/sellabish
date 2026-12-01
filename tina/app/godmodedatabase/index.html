@@ -448,9 +448,9 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
     <p id="managed-status" role="status"></p>
     <div id="msgs"></div>
     <div class="ro hide" id="ro"></div>
-    <div id="ryan-files" hidden></div>
+    <div id="ryan-files" hidden></div><button type="button" class="pill" id="ryan-pause" hidden>Pause</button>
     <div id="comp">
-      <input type="file" id="ryan-file-picker" multiple accept=".jpg,.jpeg,.png,.webp,.txt,.csv,.md,.json" hidden>
+      <input type="file" id="ryan-file-picker" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.md,.json" hidden>
       <button type="button" class="pill" id="attach" hidden>Attach</button>
       <div id="compose-message"><input id="tx" placeholder="Talk to Tina" autocomplete="off" enterkeyhint="send"><button type="button" class="pill gold" id="send">Send</button></div>
       <button class="pill" id="dict" title="Dictate into the box">Dictate</button>
@@ -1420,7 +1420,24 @@ var ryanAuthUser="",ryanQueue=[],ryanUploading=false,ryanPendingBatch=null,ryanQ
 var ryanAttachmentMarker="\n[[ryan-attachments:";
 var ryanBucket="tina-ryan-attachments";
 var ryanMimeByExtension={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
-  txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json"};
+  txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json",pdf:"application/pdf",heic:"image/heic",heif:"image/heif",gif:"image/gif",mp4:"video/mp4",mov:"video/quicktime",m4v:"video/mp4",webm:"video/webm",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",aac:"audio/aac"};
+var UPLOAD_ENGINE="v2",ryanPaused=false,ryanActiveTus=[],TUS_OVER=25*1024*1024,UP_PARALLEL=4;
+function gb(n){return n>=1073741824?(n/1073741824).toFixed(2)+" GB":(n/1048576).toFixed(1)+" MB"}
+function loadTus(){return window.tus?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tus-js-client@4.1.0/dist/tus.min.js";t.onload=ok;t.onerror=function(){no(new Error("Could not load the big-file uploader. Check your connection."))};document.head.appendChild(t)})}
+function tusUpload(item){return loadTus().then(function(){return new Promise(function(ok,no){
+  var up=new tus.Upload(item.file,{endpoint:U+"/storage/v1/upload/resumable",retryDelays:[0,1500,4000,10000,20000,40000],chunkSize:6*1024*1024,removeFingerprintOnSuccess:true,
+    headers:{authorization:"Bearer "+(S?S.access_token:K),apikey:K,"x-upsert":"false"},
+    metadata:{bucketName:ryanBucket,objectName:item.path.slice(ryanBucket.length+1),contentType:item.mime,cacheControl:"3600"},
+    onShouldRetry:function(err){var st=err&&err.originalResponse?err.originalResponse.getStatus():0;if(st===401||st===403){return refresh().then(function(){up.options.headers.authorization="Bearer "+S.access_token;return true},function(){return false})}return st===0||st>=500||st===409?true:false},
+    onProgress:function(a){item.sent=a;updateRyanAttachment()},
+    onError:function(e){ryanActiveTus=ryanActiveTus.filter(function(x){return x!==up});no(e)},
+    onSuccess:function(){ryanActiveTus=ryanActiveTus.filter(function(x){return x!==up});item.sent=item.file.size;ok()}});
+  ryanActiveTus.push(up);
+  up.findPreviousUploads().then(function(p){if(p.length)up.resumeFromPreviousUpload(p[0]);if(!ryanPaused)up.start()})})})}
+function uploadItem(item){
+  if(item.uploaded)return Promise.resolve();
+  if(item.file.size>TUS_OVER)return tusUpload(item).then(function(){item.uploaded=true;updateRyanAttachment()});
+  return api("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file}).then(function(r){if(!r.ok&&r.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.");item.uploaded=true;item.sent=item.file.size;updateRyanAttachment()})}
 function ryanAttachmentActive(){
   return me==="Woz"&&conv===DEF&&!managedChoice();
 }
@@ -1435,10 +1452,13 @@ function updateRyanAttachment(){
   $("attach").hidden=!active;
   var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser;
   $("ryan-files").hidden=!active||!ownsQueue;
-  $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded":"";
+  var tot=0,done=0;ryanQueue.forEach(function(i){tot+=i.file.size;done+=i.uploaded?i.file.size:(i.sent||0)});
+  $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded · "+gb(done)+" of "+gb(tot)+(ryanPaused?" · PAUSED":""):"";
+  $("ryan-pause").hidden=!active||!ownsQueue||!ryanUploading;$("ryan-pause").textContent=ryanPaused?"Resume":"Pause";
   $("attach").textContent=ownsQueue?"Add files":"Attach";
   $("attach").disabled=ryanUploading;
 }
+$("ryan-pause").onclick=function(){ryanPaused=!ryanPaused;ryanActiveTus.forEach(function(u){ryanPaused?u.abort():u.start()});updateRyanAttachment()};
 $("attach").onclick=function(){
   if(!ryanUploading&&ryanAttachmentActive())$("ryan-file-picker").click()
 };
@@ -1450,10 +1470,10 @@ $("ryan-file-picker").onchange=function(){
   var rejected=0;
   files.forEach(function(file){
     var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
-    if(!mime||!file.size||file.size>25*1024*1024){rejected++;return}
+    if(!mime||!file.size||file.size>50*1073741824){rejected++;return}
     ryanQueue.push({file:file,mime:mime,path:null,uploaded:false})
   });
-  if(rejected)toast(rejected+" skipped: use image, text or PDF files up to 25 MB.");
+  if(rejected)toast(rejected+" skipped: use image, video, audio, PDF or text files up to 50 GB.");
   updateRyanAttachment()
 };
 function ryanAttachmentDisplay(words){
@@ -1476,17 +1496,14 @@ async function sendRyanAttachment(text){
   try{
     while(ryanQueue.length){
       if(attachKey()!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to this chat to continue.");
-      var batch=ryanQueue.slice(0,2);
+      var batch=ryanQueue.slice(0,UP_PARALLEL);
       if(!ryanPendingBatch){
         var metadata=[];
+        batch.forEach(function(it){if(!it.path)it.path=ryanBucket+"/"+user+"/"+crypto.randomUUID()});
+        while(ryanPaused){await new Promise(function(r){setTimeout(r,400)})}
+        await Promise.all(batch.map(uploadItem));
         for(var i=0;i<batch.length;i++){
           var item=batch[i];
-          if(!item.path)item.path=ryanBucket+"/"+user+"/"+crypto.randomUUID();
-          if(!item.uploaded){
-            var upload=await composerRequest("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file});
-            if(!upload.ok&&upload.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.");
-            item.uploaded=true;updateRyanAttachment()
-          }
           var signing=await composerRequest("/storage/v1/object/sign/"+item.path,{method:"POST",body:JSON.stringify({expiresIn:3600})});
           if(!signing.ok)throw new Error("Could not sign "+item.file.name+". Press Send to retry.");
           var signed=(await signing.json()).signedURL;
