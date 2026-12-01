@@ -1232,10 +1232,19 @@ function pollCtx(force){if(!saved)return;var ref=saved.indexOf("ver:")===0?"-":s
 function openVer(id,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("agent-chats").hidden)closeAgentChats();saved="ver:"+id;savedT=t;SV=+id;HIST='<div class="m"><div class="w">Live with <b>'+esc(t)+'</b>, exact saved version from the God mode database. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
 function openSaved(ref,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("agent-chats").hidden)closeAgentChats();saved=ref;savedT=t;SV=pickVer(t);$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();ctxTimer();$("msgs").innerHTML='<div class="m"><div class="w">Loading…</div></div>';drawSide();
   rpc("gm_web_turns",{p_ref:ref,p_limit:200}).then(function(a){if(saved!==ref)return;var h="";(Array.isArray(a)?a:[]).forEach(function(m){var mine=/^(woz|justin)$/i.test(m.speaker||"");h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.said_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});HIST=h;$("msgs").innerHTML=h||'<div class="m"><div class="w">No turns.</div></div>';$("msgs").scrollTop=$("msgs").scrollHeight;pollCtx(true)})}
+function threadFor(a,tg){
+  /* one chat per chip: inside the shared default conversation, show only this agent's thread (what I said to them + what they said) */
+  var norm=function(x){return String(x||"").toLowerCase().replace(/^professor\s+/,"").trim()},T=norm(tg),names=(AG||[]).map(norm);
+  var owner=function(m){
+    if(m.speaker_name!==me)return norm(m.speaker_name);
+    var w=norm(m.words);for(var i=0;i<names.length;i++){var n=names[i];if(n&&w.indexOf(n)===0&&/[\s,:.!?]/.test((w.charAt(n.length)||" ")))return n}
+    return "tina"};
+  return a.filter(function(m){return owner(m)===T})
+}
 function poll(force){
   if(saved||!S||(document.hidden&&!force))return;var id=conv;
-  api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit=80&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
-    if(id!==conv||saved||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
+  api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit="+(id===DEF&&target&&target!=="ALL"?400:80)+"&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
+    if(id!==conv||saved||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();if(id===DEF&&target&&target!=="ALL")a=threadFor(a,target);var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
     var prev=lastId,fresh=a.filter(function(m){return m.id>prev&&m.speaker_name!==me});lastId=tail;
     var h="";a.forEach(function(m){var mine=m.speaker_name===me;h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});
     var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML=h||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';if(near||firstLoad)box.scrollTop=box.scrollHeight;
