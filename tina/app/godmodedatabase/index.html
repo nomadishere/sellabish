@@ -1491,7 +1491,7 @@ function composerRequest(path,options){
   return api(path,Object.assign({},options,{signal:controller.signal})).finally(function(){clearTimeout(timer)});
 }
 async function sendRyanAttachment(text){
-  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=conv;
+  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=saved?DEF:conv;
   if(!user||ryanQueueOwner!==user){$("err2").textContent="Sign back in to resume the existing upload queue.";return}
   ryanUploading=true;$("send").disabled=true;updateRyanAttachment();
   try{
