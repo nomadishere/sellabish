@@ -106,6 +106,8 @@ function clearPrivateView(message) {
   startReview.disabled = true;
   reviewStatus.textContent = "Sign in to start execution.";
   dispatchState = null;
+  dispatchRead++;
+  renderCircuit(null, [], [], "Sign in to see live activity");
   dispatchSummary.textContent = "Sign in to see the queue.";
   document.getElementById("dispatch-next").textContent = "";
   dispatchJobs.replaceChildren();
@@ -328,22 +330,19 @@ const dispatchJobs = document.getElementById("dispatch-jobs");
 const liveManagers = document.getElementById("live-managers");
 let managerSignature = "";
 let dispatchState = null, dispatchBusy = false, dispatchSignature = "";
+let dispatchRead = 0;
 const pendingStates = ["queued","claimed","running"];
 const labels = {queued:"Queued",claimed:"Starting",running:"Running",completed:"Turn completed",failed:"Needs attention",stopped:"Stopped",host_wait:"Waiting for host connection",waiting:"Approved · waiting for handoff"};
 
 function renderDispatch(data) {
   dispatchState = data;
   const jobs = Array.isArray(data.jobs) ? data.jobs : [];
-  const pending = jobs.filter(job => pendingStates.includes(job.state));
   const queued = jobs.filter(job => job.state === "queued").length;
   const active = jobs.filter(job => job.state === "running" || job.state === "claimed").length;
   const complete = jobs.filter(job => job.state === "completed").length;
   const failed = jobs.filter(job => job.state === "failed").length;
   const stopped = jobs.filter(job => job.state === "stopped").length;
   const hosted = jobs.filter(job => job.state === "host_wait").length;
-  startReview.disabled = dispatchBusy || !data.online || pending.length > 0;
-  stopDispatch.disabled = dispatchBusy || (!queued && !hosted);
-  reviewStatus.textContent = data.online ? "Mac worker connected" : "Mac worker offline";
   dispatchSummary.textContent = jobs.length
     ? active + " active · " + queued + " queued · " + complete + " completed · " + failed + " needs attention · " + stopped + " stopped" + (hosted ? " · " + hosted + " waiting for host" : "")
     : "No pass started. Go queues the connected roster.";
@@ -384,8 +383,6 @@ function renderDispatch(data) {
 
 function renderManagers(managers) {
   writeMetric("count-live-managers",managers.filter(m => m.layer === 1 && ["claimed","running"].includes(m.state)).length);
-  if (managers.some(m => pendingStates.includes(m.state))) startReview.disabled = true;
-  if (!dispatchBusy && managers.some(m => m.state === "queued")) stopDispatch.disabled = false;
   const next = JSON.stringify(managers);
   if (next === managerSignature) return;
   managerSignature = next;
@@ -461,10 +458,6 @@ function renderSuccessors(data, managers) {
     : jobs.length ? "Idle: no approved successor is queued. A completed turn does not close the project."
     : "Ready: no dispatch pass has started.";
   document.getElementById("dispatch-next").textContent = reason;
-  if (items.some(item => item.state === "waiting" || pendingStates.includes(item.state))) {
-    startReview.disabled = true;
-    if (!dispatchBusy && items.some(item => item.state === "waiting")) stopDispatch.disabled = false;
-  }
   const next = JSON.stringify(items);
   if (next === successorSignature) return;
   successorSignature = next;
@@ -507,45 +500,88 @@ successorForm.onsubmit = async event => {
   }
 };
 
-async function refreshDispatch(session) {
-  if (dispatchBusy) return;
+function renderCircuit(data, managers, items, status) {
+  document.getElementById("circuit-status").textContent = status;
+  const jobs = data?.jobs || [];
+  const count = (rows, ...states) => rows.filter(row => states.includes(row.state)).length;
+  const live = count(jobs, "claimed", "running");
+  const managerLive = count(managers, "claimed", "running");
+  const successorLive = count(items, "claimed", "running");
+  const queued = count(jobs, "queued") + count(managers, "queued") + count(items, "waiting");
+  const hostWait = count(jobs, "host_wait");
+  const failed = count([...jobs, ...managers, ...items], "failed");
+  const metrics = {
+    queue: [queued, "Waiting to start", queued > 0],
+    work: [live, "Starting or running", live > 0],
+    managers: [managerLive, count(managers, "queued") + " queued", managerLive > 0],
+    handoffs: [successorLive, count(items, "waiting") + " waiting", successorLive > 0],
+    receipts: [data?.total_completed, "Dispatcher total", false],
+    attention: [failed + hostWait, hostWait + " waiting for host", failed + hostWait > 0],
+  };
+  for (const chip of document.querySelectorAll(".circuit-chip")) {
+    const [value, detail, lit] = metrics[chip.dataset.chip];
+    const number = chip.querySelector("strong");
+    const shown = data ? String(value ?? "—") : "—";
+    if (number.textContent !== shown) {
+      if (number.textContent !== "—" && shown !== "—" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        number.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 360 });
+      }
+      number.textContent = shown;
+    }
+    chip.querySelector("small").textContent = data ? detail : "Status unavailable";
+    chip.toggleAttribute("data-lit", Boolean(data && lit));
+  }
+}
+
+async function refreshDispatch(session, action = "status") {
+  if (dispatchBusy && action === "status") return;
+  const read = ++dispatchRead;
+  const current = () => read === dispatchRead && storedSession()?.a === session.a;
   try {
-    const response = await rpc(session,"gm_project_dispatch",{p_action:"status"});
-    if (!response.ok) throw Error("Unavailable");
-    const data = await response.json();
-    if (dispatchBusy || storedSession()?.a !== session.a) return;
-    renderDispatch(data);
+    const dispatchResponse = await rpc(session,"gm_project_dispatch",{p_action:action});
+    if (!dispatchResponse.ok) throw Error("Dispatch unavailable");
     const [managerResponse, successorResponse] = await Promise.all([
       rpc(session,"gm_project_dispatch_managers"),rpc(session,"gm_project_successors")
     ]);
-    if (!managerResponse.ok || !successorResponse.ok || storedSession()?.a !== session.a) return;
-    const managers = await managerResponse.json();
+    if (!managerResponse.ok || !successorResponse.ok) throw Error("Hierarchy unavailable");
+    const [data, managers, successors] = await Promise.all([
+      dispatchResponse.json(), managerResponse.json(), successorResponse.json()
+    ]);
+    if (!current()) return;
+    renderDispatch(data);
     renderManagers(managers);
-    renderSuccessors(await successorResponse.json(), managers);
+    renderSuccessors(successors, managers);
+    const items = successors.items || [];
+    const rows = [...(data.jobs || []), ...managers, ...items];
+    const running = rows.some(row => ["claimed","running"].includes(row.state));
+    const localWaiting = rows.some(row => ["queued","waiting"].includes(row.state));
+    const hostWaiting = rows.some(row => row.state === "host_wait");
+    const state = !data.online ? "Mac worker offline" : running ? "Work in progress"
+      : localWaiting ? "Waiting to start" : hostWaiting ? "Waiting for host connection" : "Ready for Go";
+    startReview.disabled = !data.online || running || localWaiting;
+    stopDispatch.disabled = !localWaiting && !hostWaiting;
+    reviewStatus.textContent = action === "stop"
+      ? "Stop received. In-flight turns can finish. · " + state : state;
+    renderCircuit(data, managers, items, state + " · Updated " + new Date().toLocaleTimeString());
   } catch {
-    if (dispatchBusy) return;
+    if (!current()) return;
     startReview.disabled = true;
     stopDispatch.disabled = true;
-    reviewStatus.textContent = "Dispatcher status unavailable";
+    reviewStatus.textContent = action === "status" ? "Dispatcher status unavailable" : "Request or status could not be confirmed";
+    renderCircuit(null, [], [], "Status unavailable");
+  } finally {
+    if (action !== "status") dispatchBusy = false;
   }
 }
 
 async function changeDispatch(action) {
   const session = storedSession();
-  if (!session?.a || dispatchBusy || (action === "start" && !dispatchState?.online)) return;
+  if (!session?.a || dispatchBusy || (action === "start" && startReview.disabled)) return;
   dispatchBusy = true;
   startReview.disabled = true;
   stopDispatch.disabled = true;
-  try {
-    const response = await rpc(session,"gm_project_dispatch",{p_action:action});
-    if (!response.ok) throw Error("Request rejected");
-    const data = await response.json();
-    dispatchBusy = false;
-    if (storedSession()?.a === session.a) renderDispatch(data);
-  } catch {
-    dispatchBusy = false;
-    reviewStatus.textContent = "Request not confirmed. Refresh the queue before retrying.";
-  }
+  reviewStatus.textContent = action === "start" ? "Sending Go…" : "Sending Stop…";
+  await refreshDispatch(session, action);
 }
 startReview.onclick = () => changeDispatch("start");
 stopDispatch.onclick = () => changeDispatch("stop");

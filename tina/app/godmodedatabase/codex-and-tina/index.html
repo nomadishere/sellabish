@@ -88,7 +88,8 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<script src="./view.js?v=20261201-queue-reasons" defer></script>
+<link rel="stylesheet" href="./dispatch-circuit.css">
+<script src="./view.js?v=20261201-circuit" defer></script>
 </head>
 <body>
 <main>
@@ -103,12 +104,23 @@ main{width:min(1350px,100%)}
   <p class="muted">Runs the connected local roster up to three turns at a time. Workstream managers review the results, then branch managers consolidate the handoffs. Stop prevents queued work from starting.</p>
   <section class="dispatch-panel" aria-labelledby="dispatch-heading">
     <h2 id="dispatch-heading">Live dispatch</h2>
+    <div class="dispatch-circuit" id="dispatch-circuit" aria-label="Dispatcher circuit">
+      <div class="circuit-legend"><strong>Dispatcher circuit</strong><span id="circuit-status">Waiting for status</span></div>
+      <div class="circuit-chips">
+        <a class="circuit-chip" data-chip="queue" href="#dispatch-jobs"><span>Queued work</span><strong>—</strong><small>Awaiting status</small></a>
+        <a class="circuit-chip" data-chip="work" href="#dispatch-jobs"><span>Chat turns</span><strong>—</strong><small>Awaiting status</small></a>
+        <a class="circuit-chip" data-chip="managers" href="#live-managers"><span>Managers</span><strong>—</strong><small>Awaiting status</small></a>
+        <a class="circuit-chip" data-chip="handoffs" href="#successors-heading"><span>Next assignments</span><strong>—</strong><small>Awaiting status</small></a>
+        <a class="circuit-chip" data-chip="receipts" href="#dispatch-summary"><span>Turn receipts</span><strong>—</strong><small>Awaiting status</small></a>
+        <a class="circuit-chip" data-chip="attention" href="#dispatch-jobs"><span>Needs attention</span><strong>—</strong><small>Awaiting status</small></a>
+      </div>
+    </div>
     <p id="dispatch-summary">Waiting for worker status…</p>
     <p id="dispatch-next" role="status"></p>
-    <div id="dispatch-jobs"></div>
+    <div id="dispatch-jobs" tabindex="-1"></div>
     <h3>Live manager hierarchy</h3>
     <p class="muted">A completed turn is a receipt. Managers review the work and identify the next owner.</p>
-    <div id="live-managers" aria-label="Live manager hierarchy"></div>
+    <div id="live-managers" tabindex="-1" aria-label="Live manager hierarchy"></div>
     <h3 id="successors-heading">Next approved assignments</h3>
     <p class="muted">An approved assignment starts once its manager handoff is verified and a slot opens.</p>
     <div id="successor-list" aria-labelledby="successors-heading"></div>
