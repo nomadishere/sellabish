@@ -338,6 +338,11 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
 #bar #ryan-cap-approve{font-size:11px;line-height:1;min-height:16px;min-width:0;padding:1px}
 #bar #shared-cap-readout{margin:0 0 6px;font-size:12px}
 @media(max-width:600px){#tina-meter-content{width:100px}#bar #tina-emergency-off{min-width:32px;min-height:32px;padding:0 5px}}
+#sensor-open[hidden],body:not(.in) #sensor-open{display:none}
+#sensor-dialog{box-sizing:border-box;width:min(38rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;color:var(--fg,#eee);background:var(--bg,#16141c);border:1px solid var(--line,#777);border-radius:.75rem;padding:1rem}
+#sensor-dialog::backdrop{background:#0008}
+#sensor-dialog form{margin:0 0 .75rem}
+#sensor-dialog form button{font:inherit;min-height:44px}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -352,7 +357,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
     <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
-    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
+    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="sensor-open" type="button" hidden>Sensor preview</button><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
   </div>
   <div id="ryan-budget" hidden>
     <div id="tina-stop-meter">
@@ -445,6 +450,11 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
   </section>
 </div>
 <div id="toast"></div>
+<dialog id="sensor-dialog" aria-label="Tina sensor preview" aria-modal="true">
+  <form method="dialog"><button type="submit" autofocus>Close sensor preview</button></form>
+  <tina-sensors></tina-sensors>
+</dialog>
+<script src="./sensors.js" defer></script>
 <script>
 (function(){
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
