@@ -108,6 +108,9 @@ function clearPrivateView(message) {
   dispatchState = null;
   dispatchSummary.textContent = "Sign in to see the queue.";
   dispatchJobs.replaceChildren();
+  liveManagers.replaceChildren();
+  managerSignature = "";
+  writeMetric("count-live-managers",null);
   dispatchSignature = "";
   stopDispatch.disabled = true;
   document.getElementById("count-dispatched").textContent = "—";
@@ -318,6 +321,8 @@ const stopDispatch = document.getElementById("stop-dispatch");
 const reviewStatus = document.getElementById("review-status");
 const dispatchSummary = document.getElementById("dispatch-summary");
 const dispatchJobs = document.getElementById("dispatch-jobs");
+const liveManagers = document.getElementById("live-managers");
+let managerSignature = "";
 let dispatchState = null, dispatchBusy = false, dispatchSignature = "";
 const pendingStates = ["queued","claimed","running"];
 const labels = {queued:"Queued",claimed:"Starting",running:"Running",completed:"Turn completed",failed:"Needs attention",stopped:"Stopped"};
@@ -344,10 +349,15 @@ function renderDispatch(data) {
   dispatchSignature = next;
   const expanded = new Set([...dispatchJobs.querySelectorAll("details[open]")].map(el => el.dataset.group));
   dispatchJobs.replaceChildren();
-  for (let index = 0; index < jobs.length; index += 4) {
-    const group = jobs.slice(index,index + 4);
+  const groups = new Map();
+  for (const job of jobs) {
+    const slot = Math.floor((job.ordinal - 1) / 4) + 1;
+    if (!groups.has(slot)) groups.set(slot, []);
+    groups.get(slot).push(job);
+  }
+  for (const [slot, group] of groups) {
     const details = document.createElement("details");
-    const groupId = String(index / 4 + 1);
+    const groupId = String(slot);
     details.dataset.group = groupId;
     details.open = expanded.has(groupId) || group.some(job => job.state === "running");
     appendText(details,"summary","Dispatch group " + groupId + " · " + group.filter(job => pendingStates.includes(job.state)).length + " pending");
@@ -366,13 +376,51 @@ function renderDispatch(data) {
   }
 }
 
+function renderManagers(managers) {
+  writeMetric("count-live-managers",managers.filter(m => m.layer === 1 && ["claimed","running"].includes(m.state)).length);
+  if (managers.some(m => pendingStates.includes(m.state))) startReview.disabled = true;
+  if (!dispatchBusy && managers.some(m => m.state === "queued")) stopDispatch.disabled = false;
+  const next = JSON.stringify(managers);
+  if (next === managerSignature) return;
+  managerSignature = next;
+  const expanded = new Set([...liveManagers.querySelectorAll("details[open]")].map(el => el.dataset.slot));
+  liveManagers.replaceChildren();
+  function addManager(parent, manager, name) {
+    const row = document.createElement("div");
+    const title = appendText(row,manager.thread_id ? "a" : "strong",name);
+    if (manager.thread_id && /^[0-9a-f-]{36}$/i.test(manager.thread_id)) title.href = "codex://threads/" + manager.thread_id;
+    appendText(row,"span"," · " + (labels[manager.state] || manager.state));
+    if (manager.outcome) appendText(row,"p",manager.outcome);
+    parent.append(row);
+  }
+  for (const branch of managers.filter(m => m.layer === 2)) {
+    const children = managers.filter(m => m.layer === 1 && Math.floor((m.slot-1)/4)+1 === branch.slot);
+    const details = document.createElement("details");
+    details.dataset.slot = String(branch.slot);
+    details.open = expanded.has(details.dataset.slot) || children.some(m => m.state === "running");
+    appendText(details,"summary","Branch " + branch.slot + " · " + children.length + " workstream managers");
+    addManager(details,branch,"Branch manager " + branch.slot);
+    const list = document.createElement("ul");
+    for (const child of children) {
+      const item = document.createElement("li");
+      addManager(item,child,"Workstream manager " + child.slot + " · dispatch group " + child.slot);
+      list.append(item);
+    }
+    details.append(list);
+    liveManagers.append(details);
+  }
+}
+
 async function refreshDispatch(session) {
   if (dispatchBusy) return;
   try {
     const response = await rpc(session,"gm_project_dispatch",{p_action:"status"});
     if (!response.ok) throw Error("Unavailable");
     const data = await response.json();
-    if (!dispatchBusy && storedSession()?.a === session.a) renderDispatch(data);
+    if (dispatchBusy || storedSession()?.a !== session.a) return;
+    renderDispatch(data);
+    const managerResponse = await rpc(session,"gm_project_dispatch_managers");
+    if (managerResponse.ok && storedSession()?.a === session.a) renderManagers(await managerResponse.json());
   } catch {
     if (dispatchBusy) return;
     startReview.disabled = true;
