@@ -1421,7 +1421,8 @@ var ryanAttachmentMarker="\n[[ryan-attachments:";
 var ryanBucket="tina-ryan-attachments";
 var ryanMimeByExtension={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
   txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json",pdf:"application/pdf",heic:"image/heic",heif:"image/heif",gif:"image/gif",mp4:"video/mp4",mov:"video/quicktime",m4v:"video/mp4",webm:"video/webm",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",aac:"audio/aac"};
-var UPLOAD_ENGINE="v2",ryanPaused=false,ryanActiveTus=[],TUS_OVER=25*1024*1024,UP_PARALLEL=4;
+var UPLOAD_ENGINE="v2",ryanPaused=false,ryanActiveTus=[],TUS_OVER=25*1024*1024,UP_PARALLEL=4,upSpeed=0;
+function upParallel(){var c=navigator.connection||{};if(c.saveData)return 1;var mb=upSpeed||((c.downlink||10)/8);return mb>=2.5?8:mb>=1?6:mb>=0.4?4:mb>=0.12?2:1}
 function gb(n){return n>=1073741824?(n/1073741824).toFixed(2)+" GB":(n/1048576).toFixed(1)+" MB"}
 function loadTus(){return window.tus?Promise.resolve():new Promise(function(ok,no){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tus-js-client@4.1.0/dist/tus.min.js";t.onload=ok;t.onerror=function(){no(new Error("Could not load the big-file uploader. Check your connection."))};document.head.appendChild(t)})}
 function tusUpload(item){return loadTus().then(function(){return new Promise(function(ok,no){
@@ -1439,21 +1440,21 @@ function uploadItem(item){
   if(item.file.size>TUS_OVER)return tusUpload(item).then(function(){item.uploaded=true;updateRyanAttachment()});
   return api("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file}).then(function(r){if(!r.ok&&r.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.");item.uploaded=true;item.sent=item.file.size;updateRyanAttachment()})}
 function ryanAttachmentActive(){
-  return me==="Woz"&&conv===DEF&&!managedChoice();
+  return !!S&&!!me&&!managedChoice();
 }
 function attachPrefix(){
   if(saved){var ref=saved.indexOf("ver:")===0?"-":saved;return "[[ctx:"+ref+"|a:"+agentOf(savedT)+"|v:"+(SV||"")+"]] "}
-  if(target==="ALL")return "";
+  if(conv!==DEF||target==="ALL")return "";
   return target==="Gemini"?"hey Gemini, ":target+", ";
 }
-function attachKey(){return (saved||"")+"|"+target}
+function attachKey(){return conv+"|"+(saved||"")+"|"+target}
 function updateRyanAttachment(){
   var active=ryanAttachmentActive();
   $("attach").hidden=!active;
   var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser;
   $("ryan-files").hidden=!active||!ownsQueue;
   var tot=0,done=0;ryanQueue.forEach(function(i){tot+=i.file.size;done+=i.uploaded?i.file.size:(i.sent||0)});
-  $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded · "+gb(done)+" of "+gb(tot)+(ryanPaused?" · PAUSED":""):"";
+  $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded · "+gb(done)+" of "+gb(tot)+(upSpeed?" · ~"+upSpeed.toFixed(1)+" MB/s · "+upParallel()+" at a time":"")+(ryanPaused?" · PAUSED":""):"";
   $("ryan-pause").hidden=!active||!ownsQueue||!ryanUploading;$("ryan-pause").textContent=ryanPaused?"Resume":"Pause";
   $("attach").textContent=ownsQueue?"Add files":"Attach";
   $("attach").disabled=ryanUploading;
@@ -1490,18 +1491,20 @@ function composerRequest(path,options){
   return api(path,Object.assign({},options,{signal:controller.signal})).finally(function(){clearTimeout(timer)});
 }
 async function sendRyanAttachment(text){
-  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0;
+  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=conv;
   if(!user||ryanQueueOwner!==user){$("err2").textContent="Sign back in to resume the existing upload queue.";return}
   ryanUploading=true;$("send").disabled=true;updateRyanAttachment();
   try{
     while(ryanQueue.length){
       if(attachKey()!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to this chat to continue.");
-      var batch=ryanQueue.slice(0,UP_PARALLEL);
+      var batch=ryanQueue.slice(0,upParallel());
       if(!ryanPendingBatch){
         var metadata=[];
         batch.forEach(function(it){if(!it.path)it.path=ryanBucket+"/"+user+"/"+crypto.randomUUID()});
         while(ryanPaused){await new Promise(function(r){setTimeout(r,400)})}
+        var t0=Date.now(),bytes=0;batch.forEach(function(it){bytes+=it.file.size});
         await Promise.all(batch.map(uploadItem));
+        var dt=(Date.now()-t0)/1000;if(dt>0.3){var sp=bytes/dt/1048576;upSpeed=upSpeed?0.6*upSpeed+0.4*sp:sp}
         for(var i=0;i<batch.length;i++){
           var item=batch[i];
           var signing=await composerRequest("/storage/v1/object/sign/"+item.path,{method:"POST",body:JSON.stringify({expiresIn:3600})});
@@ -1511,11 +1514,11 @@ async function sendRyanAttachment(text){
           metadata.push({name:item.file.name.slice(0,120),mime:item.mime,url:U+"/storage/v1"+signed})
         }
         var words=attachPrefix()+(text||"Analyze these attachments.")+ryanAttachmentMarker+JSON.stringify(metadata)+"]]";
-        ryanPendingBatch={body:JSON.stringify({conversation_id:DEF,speaker_name:speaker,words:words}),words:words,uncertain:false}
+        ryanPendingBatch={body:JSON.stringify({conversation_id:cv,speaker_name:speaker,words:words}),words:words,uncertain:false}
       }
       if(attachKey()!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to this chat to continue.");
       if(ryanPendingBatch.uncertain){
-        var check=await composerRequest("/rest/v1/messages?select=id&conversation_id=eq."+encodeURIComponent(DEF)+"&words=eq."+encodeURIComponent(ryanPendingBatch.words)+"&limit=1",{method:"GET"});
+        var check=await composerRequest("/rest/v1/messages?select=id&conversation_id=eq."+encodeURIComponent(cv)+"&words=eq."+encodeURIComponent(ryanPendingBatch.words)+"&limit=1",{method:"GET"});
         if(!check.ok||!(await check.json()).length)throw new Error("Delivery is unconfirmed. The files are still queued. Check this chat, then press Send to verify again.")
       }else{
         ryanPendingBatch.uncertain=true;
