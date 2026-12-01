@@ -18,22 +18,24 @@
     'padding:0;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75;border-radius:50%;z-index:2}' +
     '.pwt-eye:hover,.pwt-eye:focus-visible{opacity:1;outline:1px solid ' + TURQ + '}' +
     '.pwt-eye svg{width:20px;height:20px;pointer-events:none}' +
-    '.pwt-forgot{display:inline-block;margin:6px 2px 8px;font:13px/1.3 -apple-system,Helvetica,Arial,sans-serif;color:' + TURQ + ';' +
-    'text-decoration:underline;cursor:pointer;background:none;border:0;padding:4px 0;text-align:left}' +
-    '.pwt-msg{font:13px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:' + TURQ + ';margin:2px 2px 8px}' +
+    '.pwt-forgot{display:inline-block;margin:6px 2px 8px;font:600 14px/1.3 -apple-system,Helvetica,Arial,sans-serif;color:' + TURQ + ';' +
+    'text-decoration:underline;cursor:pointer;background:none;border:0;padding:8px 6px;text-align:center;text-shadow:0 0 4px #000,0 0 9px #000}' +
+    '.pwt-msg{font:600 13px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:' + TURQ + ';margin:2px 2px 8px;text-shadow:0 0 4px #000,0 0 9px #000}' +
     '.pwt-msg.bad{color:#ff8f8f}' +
     '#pwt-ov{position:fixed;inset:0;z-index:2147483000;background:#050505;display:flex;align-items:center;justify-content:center;padding:20px;' +
     'font-family:-apple-system,Helvetica,Arial,sans-serif;color:#f3ead2}' +
-    '#pwt-ov .c{width:min(380px,100%);background:#0b0b0b;border:1px solid rgba(227,192,106,.35);border-radius:20px;padding:28px 24px;text-align:center}' +
+    '#pwt-ov .pwt-c{width:min(380px,100%);background:#0b0b0b;border:1px solid rgba(227,192,106,.35);border-radius:20px;padding:28px 24px;text-align:center}' +
     '#pwt-ov h1{font:400 28px Georgia,serif;margin:0 0 4px;color:' + GOLD + ';letter-spacing:2px}' +
-    '#pwt-ov .l{height:1px;width:56px;background:' + TURQ + ';margin:10px auto 16px}' +
+    '#pwt-ov .pwt-l{height:1px;width:56px;background:' + TURQ + ';margin:10px auto 16px}' +
     '#pwt-ov h2{font:400 19px Georgia,serif;margin:0 0 14px;color:' + GOLD + '}' +
     '#pwt-ov input{width:100%;box-sizing:border-box;height:46px;padding:0 44px 0 14px;border-radius:12px;border:1px solid rgba(227,192,106,.35);' +
     'background:#141414;color:#f3ead2;font-size:16px;margin:0}' +
-    '#pwt-ov .w{margin:0 0 10px}' +
-    '#pwt-ov button.go{width:100%;height:46px;border:0;border-radius:999px;background:' + GOLD + ';color:#000;font-weight:700;font-size:16px;cursor:pointer;margin-top:4px}' +
-    '#pwt-ov button.go[disabled]{opacity:.6}' +
-    '#pwt-ov .m{min-height:20px;font-size:14px;margin:10px 0 0;color:' + TURQ + '}#pwt-ov .m.bad{color:#ff8f8f}';
+    '#pwt-ov .pwt-w{margin:0 0 10px;padding:0;background:none;border:0}' +
+    '#pwt-ov button.pwt-go{width:100%;height:46px;border:0;border-radius:999px;background:' + GOLD + ';color:#000;font-weight:700;font-size:16px;cursor:pointer;margin-top:4px}' +
+    '#pwt-ov button.pwt-go[disabled]{opacity:.6}' +
+    '#pwt-ov .pwt-m{min-height:20px;font-size:14px;margin:10px 0 0;padding:0;background:none;border:0;color:' + TURQ + '}#pwt-ov .pwt-m.pwt-bad{color:#ff8f8f}' +
+    '#pwt-ov .pwt-eye{color:#f3ead2!important;opacity:.9}' +
+    '#pwt-ov input{background:#141414!important;color:#f3ead2!important;border:1px solid rgba(227,192,106,.35)!important;height:46px!important}';
   document.head.appendChild(css);
 
   var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -46,7 +48,7 @@
     if (!par) return;
     var cs = getComputedStyle(inp);
     var w = document.createElement('span');
-    w.className = 'pwt-wrap w';
+    w.className = 'pwt-wrap';
     w.style.position = 'relative';
     /* copy the input's own CSS (works even while the form is hidden): same display, width, margin, flex */
     var d = cs.display;
@@ -144,16 +146,16 @@
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-label', 'Choose a new password');
     var c = document.createElement('div');
-    c.className = 'c';
+    c.className = 'pwt-c';
     ov.appendChild(c);
-    c.innerHTML = '<h1>TINA</h1><div class="l"></div>';
+    c.innerHTML = '<h1>TINA</h1><div class="pwt-l"></div>';
     var m = document.createElement('div');
-    m.className = 'm';
-    function say(t, bad) { m.textContent = t; m.className = 'm' + (bad ? ' bad' : ''); }
+    m.className = 'pwt-m';
+    function say(t, bad) { m.textContent = t; m.className = 'pwt-m' + (bad ? ' pwt-bad' : ''); }
     if (!tok) {
       c.insertAdjacentHTML('beforeend', '<h2>That link has expired</h2>');
       var back = document.createElement('button');
-      back.className = 'go';
+      back.className = 'pwt-go';
       back.textContent = 'Back to sign in';
       back.onclick = function () { history.replaceState(null, '', location.pathname); ov.remove(); };
       c.appendChild(back);
@@ -170,12 +172,12 @@
       f.placeholder = i ? 'Type it again' : 'New password (8 or more characters)';
       f.dataset.pwtNoforgot = '1';
       var d = document.createElement('div');
-      d.className = 'w';
+      d.className = 'pwt-w';
       d.appendChild(f);
       c.appendChild(d);
     });
     var go = document.createElement('button');
-    go.className = 'go';
+    go.className = 'pwt-go';
     go.textContent = 'Save new password';
     c.appendChild(go);
     c.appendChild(m);
