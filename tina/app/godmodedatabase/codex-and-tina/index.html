@@ -72,7 +72,7 @@ main{width:min(1350px,100%)}
 @media(max-width:430px){.manager-tree{grid-template-columns:1fr}.manager-tree::before{display:none}.manager-tree details:nth-child(n+2)::before{display:none}}
 @media(prefers-reduced-motion:reduce){.circuit-node[data-pulse]{animation:none}}
 </style>
-<script src="./view.js?v=20261201-start-review" defer></script>
+<script src="./view.js?v=20261201-start-execution" defer></script>
 </head>
 <body>
 <main>
@@ -80,10 +80,10 @@ main{width:min(1350px,100%)}
   <h1>Codex &amp; Tina</h1>
   <p>Project management</p>
   <div class="runtime">
-    <button id="start-review" type="button" disabled>Start project review</button>
+    <button id="start-review" type="button" disabled>Go · start execution</button>
     <span id="review-status" role="status">Checking the Codex connection…</span>
   </div>
-  <p class="muted">Starts one read-only Codex pass on the existing project records. Codex replies in View All below.</p>
+  <p class="muted">Starts one Codex execution pass on already-approved work. The receipt and reply appear in View All below.</p>
   <div class="circuit-layout">
   <section class="run" aria-labelledby="run-title">
     <div class="run-heading"><h2 id="run-title">Manager tree</h2><span>December 1 closeout audit · Completed</span></div>

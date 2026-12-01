@@ -104,7 +104,7 @@ function clearPrivateView(message) {
   board.replaceChildren();
   resetExchange();
   startReview.disabled = true;
-  reviewStatus.textContent = "Sign in to start a review.";
+  reviewStatus.textContent = "Sign in to start execution.";
   reviewAvailable = false;
   managerTree.replaceChildren();
   metricIds.forEach(id => writeMetric(id, null));
@@ -309,8 +309,8 @@ async function refreshAll(session) {
 
 const startReview = document.getElementById("start-review");
 const reviewStatus = document.getElementById("review-status");
-const reviewKey = "tina_codex_project_review_v1";
-const reviewBody = "Codex, run one project-management triage pass. Read the project and approval records you can access. Report the highest-priority unfinished items with evidence, current owners, and proposed next actions. Distinguish already-complete items and missing access. This is a read-only review. Do not start other jobs or change chat, project, or database state.";
+const reviewKey = "tina_codex_project_execution_v1";
+const reviewBody = "Codex, Justin clicked Go on Tina to start one project management execution pass. Identify the highest-priority already-approved task that is ready and within your access. Carry it through concrete action and verification, then advance another independent approved item if capacity allows. Respect the paused Identity/Reborn rollout and the existing boundaries on spend, deletion, private data, retirement and external communications. Do not treat permission to manage projects as approval for a new task. If an item is blocked or lacks approval, record the blocker or proposal and its owner, and pick another eligible item. Return actual completed changes, evidence, and the next owner. If you have no execution access, say exactly what is missing.";
 let reviewSending = false;
 let reviewAvailable = false;
 
@@ -321,10 +321,10 @@ function readReview() {
 
 function showReview(receipt) {
   reviewStatus.textContent = receipt?.roomId
-    ? "Review sent to Codex. Open View All to watch for its reply."
+    ? "Execution request sent to Codex. Open View All to watch for its reply."
     : receipt?.clientId
       ? "Send not confirmed. Retry uses the same request."
-      : reviewAvailable ? "Codex connected · ready for one review" : "Codex route unavailable";
+      : reviewAvailable ? "Codex connected · ready for one execution pass" : "Codex route unavailable";
   startReview.disabled = reviewSending || !reviewAvailable || Boolean(receipt?.roomId);
 }
 
@@ -343,7 +343,7 @@ async function refreshReviewState(session) {
   if (completed) {
     sessionStorage.removeItem(reviewKey);
     showReview(null);
-    reviewStatus.textContent = "Codex review replied. Open View All to read it.";
+    reviewStatus.textContent = "Codex execution replied. Open View All to read it.";
     return;
   }
   showReview(receipt);
@@ -356,15 +356,15 @@ startReview.onclick = async () => {
   if (receipt.roomId) return;
   reviewSending = true;
   startReview.disabled = true;
-  reviewStatus.textContent = "Sending the review to Codex…";
+  reviewStatus.textContent = "Sending the execution request to Codex…";
   try {
     sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
     const response = await rpc(session, "gm_ryan_room_post", {
       p_client_id:receipt.clientId, p_recipient:"codex-ryan", p_body:reviewBody
     });
-    if (!response.ok) throw Error("Review request not confirmed");
+    if (!response.ok) throw Error("Execution request not confirmed");
     const roomId = String(await response.json());
-    if (!/^[1-9][0-9]*$/.test(roomId)) throw Error("Review receipt missing");
+    if (!/^[1-9][0-9]*$/.test(roomId)) throw Error("Execution receipt missing");
     receipt.roomId = roomId;
     sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
   } catch {
