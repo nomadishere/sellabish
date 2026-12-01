@@ -48,17 +48,20 @@
     var w = document.createElement('span');
     w.className = 'pwt-wrap w';
     w.style.position = 'relative';
-    var inl = cs.display === 'inline' || cs.display === 'inline-block';
-    var full = inp.offsetWidth >= (par.clientWidth - 6);
-    if (full || !inl) { w.style.display = 'block'; w.style.width = full ? '100%' : inp.offsetWidth + 'px'; }
-    else { w.style.display = 'inline-block'; w.style.width = inp.offsetWidth + 'px'; }
+    /* copy the input's own CSS (works even while the form is hidden): same display, width, margin, flex */
+    var d = cs.display;
+    w.style.display = (d === 'inline' || d === 'none') ? 'inline-block' : d;
+    var wd = cs.width, auto = (!wd || wd === 'auto');
+    if (!auto) w.style.width = wd;
+    w.style.maxWidth = cs.maxWidth;
     w.style.margin = cs.margin;
     w.style.flex = cs.flex;
     w.style.alignSelf = cs.alignSelf;
     par.insertBefore(w, inp);
     w.appendChild(inp);
     inp.style.margin = '0';
-    inp.style.width = '100%';
+    if (!auto) inp.style.width = '100%';
+    inp.style.maxWidth = 'none';
     inp.style.boxSizing = 'border-box';
     inp.style.paddingRight = '44px';
     var b = document.createElement('button');
