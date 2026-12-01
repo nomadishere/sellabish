@@ -27,7 +27,7 @@ p{margin:0 0 10px}
 #exchange h3{font-size:15px;color:var(--gold);margin:0}
 #status,.muted{color:var(--muted)}
 .runtime{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0;color:var(--muted)}
-.runtime strong{color:var(--gold);border:1px solid var(--line);padding:4px 12px;border-radius:999px}
+.runtime button{font:inherit;font-weight:650;cursor:pointer;min-height:44px;background:#14241e;color:var(--gold);border:1px solid var(--line);padding:4px 12px;border-radius:999px}
 .run{margin:0 0 16px;background:radial-gradient(ellipse at top,#221a0e,var(--panel) 67%)}
 .run-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
 .run-heading span,.manager-root span{color:var(--muted)}
@@ -44,6 +44,7 @@ p{margin:0 0 10px}
 :root{--copper:#b88751;--signal:#77edbf;--circuit:#113025}
 main{width:min(1350px,100%)}
 .circuit-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,25%);gap:16px;margin-bottom:16px}
+.runtime button:disabled{cursor:default;opacity:.65}
 .run{margin:0;background:radial-gradient(circle at 50% 30%,#17382d,transparent 58%),radial-gradient(circle,#4973655c 1px,transparent 1px) 0 0/15px 15px,#0a1714;position:relative}
 .run-heading h2,.manager-tree summary{color:#dfc598}
 .manager-root,.manager-tree details,.circuit-node{box-shadow:inset 0 0 0 3px #0c1512,0 4px 15px #0005;border:1px solid var(--copper);background:#14241e}
@@ -71,14 +72,18 @@ main{width:min(1350px,100%)}
 @media(max-width:430px){.manager-tree{grid-template-columns:1fr}.manager-tree::before{display:none}.manager-tree details:nth-child(n+2)::before{display:none}}
 @media(prefers-reduced-motion:reduce){.circuit-node[data-pulse]{animation:none}}
 </style>
-<script src="./view.js?v=20261201-circuit" defer></script>
+<script src="./view.js?v=20261201-start-review" defer></script>
 </head>
 <body>
 <main>
   <nav aria-label="Tina navigation"><a href="../#ryan-room">Ryan and Codex chat</a><a href="../#live-library">Your Library</a></nav>
   <h1>Codex &amp; Tina</h1>
   <p>Project management</p>
-  <div class="runtime"><strong>Automation off</strong><span>Dispatcher awaiting connection</span></div>
+  <div class="runtime">
+    <button id="start-review" type="button" disabled>Start project review</button>
+    <span id="review-status" role="status">Checking the Codex connection…</span>
+  </div>
+  <p class="muted">Starts one read-only Codex pass on the existing project records. Codex replies in View All below.</p>
   <div class="circuit-layout">
   <section class="run" aria-labelledby="run-title">
     <div class="run-heading"><h2 id="run-title">Manager tree</h2><span>December 1 closeout audit · Completed</span></div>

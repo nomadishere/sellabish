@@ -103,6 +103,9 @@ function clearPrivateView(message) {
   signature = "";
   board.replaceChildren();
   resetExchange();
+  startReview.disabled = true;
+  reviewStatus.textContent = "Sign in to start a review.";
+  reviewAvailable = false;
   managerTree.replaceChildren();
   metricIds.forEach(id => writeMetric(id, null));
   signal("library-node", false, "Sign-in required");
@@ -148,6 +151,7 @@ async function refresh() {
     signal("library-node", true, updated ? "Records updated" : "Connected", updated);
     showCompletedAudit();
     await refreshExchange(session);
+    await refreshReviewState(session);
     if (allView.open) await refreshAll(session);
   } catch {
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
@@ -302,6 +306,74 @@ async function refreshAll(session) {
     allStatus.textContent = "Connected conversations unavailable. Retrying automatically.";
   }
 }
+
+const startReview = document.getElementById("start-review");
+const reviewStatus = document.getElementById("review-status");
+const reviewKey = "tina_codex_project_review_v1";
+const reviewBody = "Codex, run one project-management triage pass. Read the project and approval records you can access. Report the highest-priority unfinished items with evidence, current owners, and proposed next actions. Distinguish already-complete items and missing access. This is a read-only review. Do not start other jobs or change chat, project, or database state.";
+let reviewSending = false;
+let reviewAvailable = false;
+
+function readReview() {
+  try { return JSON.parse(sessionStorage.getItem(reviewKey)); }
+  catch { return null; }
+}
+
+function showReview(receipt) {
+  reviewStatus.textContent = receipt?.roomId
+    ? "Review sent to Codex. Open View All to watch for its reply."
+    : receipt?.clientId
+      ? "Send not confirmed. Retry uses the same request."
+      : reviewAvailable ? "Codex connected · ready for one review" : "Codex route unavailable";
+  startReview.disabled = reviewSending || !reviewAvailable || Boolean(receipt?.roomId);
+}
+
+async function refreshReviewState(session) {
+  try {
+    const response = await rpc(session, "gm_tina_target_capabilities");
+    const data = response.ok ? await response.json() : null;
+    reviewAvailable = data?.codex === true;
+  } catch {
+    reviewAvailable = false;
+  }
+  if (reviewSending) return;
+  const receipt = readReview();
+  const completed = receipt?.roomId && [...roomRows.values()].some(row =>
+    String(row.reply_to) === receipt.roomId && row.author === "codex-ryan" && row.recipient === "justin");
+  if (completed) {
+    sessionStorage.removeItem(reviewKey);
+    showReview(null);
+    reviewStatus.textContent = "Codex review replied. Open View All to read it.";
+    return;
+  }
+  showReview(receipt);
+}
+
+startReview.onclick = async () => {
+  const session = storedSession();
+  if (!session?.a || !reviewAvailable || reviewSending) return;
+  const receipt = readReview() || {clientId:crypto.randomUUID()};
+  if (receipt.roomId) return;
+  reviewSending = true;
+  startReview.disabled = true;
+  reviewStatus.textContent = "Sending the review to Codex…";
+  try {
+    sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
+    const response = await rpc(session, "gm_ryan_room_post", {
+      p_client_id:receipt.clientId, p_recipient:"codex-ryan", p_body:reviewBody
+    });
+    if (!response.ok) throw Error("Review request not confirmed");
+    const roomId = String(await response.json());
+    if (!/^[1-9][0-9]*$/.test(roomId)) throw Error("Review receipt missing");
+    receipt.roomId = roomId;
+    sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
+  } catch {
+    reviewStatus.textContent = "Send not confirmed. Retry uses the same request.";
+  } finally {
+    reviewSending = false;
+    showReview(receipt);
+  }
+};
 
 refresh();
 setInterval(refresh, 5000);
