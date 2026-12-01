@@ -1404,10 +1404,11 @@ function threadFor(a,tg){
 }
 function poll(force){
   if(saved||managedChoice()||!S||(document.hidden&&!force))return;var id=conv;
+  if(firstLoad){var cc=ls("gm_cache_"+id+"_"+(target||""));if(cc&&!$("msgs").childElementCount){$("msgs").innerHTML=cc;$("msgs").scrollTop=$("msgs").scrollHeight}}
   api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit="+(id===DEF&&target&&target!=="ALL"?400:80)+"&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
     if(id!==conv||saved||managedChoice()||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();if(id===DEF&&target&&target!=="ALL")a=threadFor(a,target);var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
     var prev=lastId,fresh=a.filter(function(m){return m.id>prev&&m.speaker_name!==me});lastId=tail;
-    var h="";a.forEach(function(m){var mine=m.speaker_name===me;h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});
+    var h="",hp=[];a.forEach(function(m){var mine=m.speaker_name===me;var x='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';hp.push(x)});h=hp.join("");if(h)ls("gm_cache_"+id+"_"+(target||""),hp.slice(-30).join(""));
     var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML=h||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';if(near||firstLoad)box.scrollTop=box.scrollHeight;
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
