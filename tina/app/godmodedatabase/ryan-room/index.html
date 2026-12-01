@@ -37,11 +37,11 @@ form[hidden]{display:none}form{display:grid;gap:8px}form p{margin:0}form button{
   <nav aria-label="Ryan Room controls"><a class="pill" href="../">God Mode</a><button class="pill" id="theme" type="button">Day Mode</button></nav>
 </header>
 <main>
-<h1>Ryan Room</h1><p class="participants">Juicy · Queen Alexandra Walton · My Digital Ryan</p>
+<h1>Ryan Room</h1><p class="participants">Juicy · Ryan · Codex</p>
 <p id="status" role="status">Checking your session…</p>
 <ol id="messages" aria-label="Conversation"></ol>
 <form id="compose" hidden>
-<p>Say “Queen Alexandra Walton” or “Queen Alexandra,” “My Digital Ryan,” or “you guys” for both.</p>
+<p>Start with “Codex,” or “Ryan,” to address one. Say “Ryan and Codex” or “you guys” for both.</p>
 <div><label for="words">Message</label><textarea id="words" maxlength="2000" required></textarea></div>
 <button class="pill gold" id="send" type="submit">Send</button>
 </form>
@@ -50,7 +50,7 @@ form[hidden]{display:none}form{display:grid;gap:8px}form p{margin:0}form button{
 const fixture = ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('fixture');
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
-const names = {justin:'Juicy', 'codex-ryan':'Queen Alexandra Walton', 'codex-relay':'Queen Alexandra Walton (ChatGPT), on behalf of Juicy', 'my-ryan':'My Digital Ryan', both:'Both Ryans'};
+const names = {justin:'Juicy', 'codex-ryan':'Codex', 'codex-relay':'Codex, on behalf of Juicy', 'my-ryan':'Ryan', both:'Ryan and Codex'};
 const list = document.getElementById('messages'), statusLine = document.getElementById('status');
 const form = document.getElementById('compose'), words = document.getElementById('words');
 const send = document.getElementById('send');
@@ -172,9 +172,9 @@ async function refresh() {
   finally{refreshing=false}
 }
 function address(body){
-  if(/\b(?:you\s+guys|both\s+(?:you\s+)?ryans)\b/i.test(body))return 'both';
-  const codex=/\b(?:codex\s+ryan|queen\s+alexandra|alexandra)\b/i.test(body);
-  const ryan=/\b(?:my\s+(?:digital\s+)?ryan|ryan\s+v?8(?:\.0)?)\b/i.test(body);
+  if(/\b(?:you\s+guys|both\s+(?:you\s+)?ryans|ryan\s+and\s+codex|codex\s+and\s+ryan)\b/i.test(body))return 'both';
+  const codex=/\b(?:codex\s+ryan|queen\s+alexandra|alexandra)\b/i.test(body)||/^\s*(?:hey\s+)?codex(?=\s*[,!:]|$)/i.test(body);
+  const ryan=/\b(?:my\s+(?:digital\s+)?ryan|ryan\s+v?8(?:\.0)?)\b/i.test(body)||/^\s*(?:hey\s+)?ryan(?=\s*[,!:]|$)/i.test(body);
   if(codex===ryan)return 'both';
   return codex?'codex-ryan':'my-ryan';
 }

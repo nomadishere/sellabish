@@ -1074,7 +1074,7 @@ var managedChoices={
   codex:{label:"Codex",recipient:"codex-ryan",senders:["codex-ryan"]},
   "ryan-and-codex":{label:"Ryan and Codex",recipient:"both",senders:["my-ryan","codex-ryan"]}
 };
-var managedNames={"codex-ryan":"Hosted Codex","my-ryan":"My Digital Ryan"};
+var managedNames={"codex-ryan":"Codex","my-ryan":"Ryan"};
 var managedStates={pending:"Queued",claimed:"Working",replied:"Replied",failed:"Failed",unavailable:"Unavailable"};
 var managedCapabilities={},managedMessages=new Map(),managedRetry=null,managedStatusBusy=false;
 function managedRoute(){return me==="Woz"&&conv===DEF&&!saved}
@@ -1099,7 +1099,7 @@ function renderManagedMessages(){
   managedMessages.forEach(function(message){
     var card=document.createElement("div"),caption=document.createElement("div"),body=document.createElement("div");
     card.className="m me";
-    caption.className="who";caption.textContent=me+" → "+managedChoices[message.selection].label;
+    caption.className="who";caption.textContent="Juicy → "+managedChoices[message.selection].label;
     body.className="w";body.textContent=message.body;
     card.append(caption,body);panel.append(card);
     message.participants.forEach(function(participant){
