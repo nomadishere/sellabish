@@ -60,6 +60,15 @@ html[data-mode=day] #tina-brand small{color:#125d9a}
 #menu{display:none}
 #tg{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:.5px solid var(--line)}
 #tg:empty{display:none}
+#chat-picker{margin:0 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+#chat-picker summary{cursor:pointer;color:var(--gold);min-height:34px}
+#chat-favorites{display:flex;flex-wrap:wrap;gap:8px;max-height:min(27vh,240px);overflow:auto}
+.favorite-chip{display:inline-flex;gap:2px;max-width:100%}
+.favorite-chip button{min-height:40px;white-space:normal}
+.favorite-chip [data-unpin],#side .favorite-add{min-width:40px;min-height:40px;padding:0}
+#side .contact-options{display:flex;gap:4px;flex-wrap:wrap;padding-left:10px}
+#side .contact-options .it{width:auto}
+#back-chats{min-height:34px}
 #tg button{max-width:100%;white-space:normal}
 #managed-status:empty,#managed-messages:empty{display:none}
 #managed-messages .m{margin-bottom:8px}
@@ -428,12 +437,13 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
   </section>
   <section id="main">
     <div id="mbar">
-      <button class="pill" id="menu">☰</button><button class="pill" id="mini" title="Minimize chat">–</button>
+      <button class="pill" id="menu">☰</button><button class="pill" id="mini" title="Minimize chat">–</button><button type="button" class="pill" id="back-chats" aria-controls="chat-picker">Back</button>
       <h2 id="title">Tina</h2>
       <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
       <button class="pill" id="day" hidden>Day Mode</button>
       <button class="pill" id="out">Sign out</button>
     </div>
+    <details id="chat-picker"><summary>Chat favorites</summary><div id="chat-favorites"></div></details>
     <div id="tg"></div>
     <p id="managed-status" role="status"></p>
     <div id="msgs"></div>
@@ -975,26 +985,103 @@ function projectOrigin(project){
   var label=host==="chatgpt.com"?"ChatGPT":host==="claude.ai"?"Claude":host==="gemini.google.com"?"Gemini":"";
   return {label:label||String(project.platform||project.source_platform||"Origin unrecorded"),url:url?.href};
 }
+function favoriteState(){
+  try{return JSON.parse(ls("gm_chat_favorites:"+me)||"{}")||{}}catch(e){return {}}
+}
+function setFavorite(key,enabled){
+  var items=favoriteState();items[key]=enabled;
+  ls("gm_chat_favorites:"+me,JSON.stringify(items));drawSide();
+}
+function favoriteKey(kind,id){return JSON.stringify([kind,String(id)])}
+function favoriteButton(kind,id,label){
+  var key=favoriteKey(kind,id),pinned=favoriteState()[key]===true;
+  return '<button type="button" class="pill favorite-add" data-pin="'+esc(key)+'" aria-label="'+esc("Add "+label+" to favorites")+'"'+(pinned?' disabled':'')+'>+</button>';
+}
+function personRoutes(person){
+  var name=person.name.toLowerCase();
+  return convs.filter(function(c){return c.id!==DEF&&(String(c.name||"").toLowerCase()===name||
+    (Array.isArray(c.members)&&c.members.length===2&&c.members.some(function(m){return String(m).toLowerCase()===name})))});
+}
+function findPerson(name){
+  $("q").value=name;$("side").classList.add("open");
+  $("q").onkeydown({key:"Enter",preventDefault:function(){}});
+  $("q").focus();
+}
+function drawFavorites(){
+  var root=$("chat-favorites"),prefs=favoriteState(),entries=[];
+  root.replaceChildren();
+  function add(kind,id,label,action,standard){entries.push({key:favoriteKey(kind,id),label:label,action:action,standard:standard})}
+  AG.forEach(function(a){if(a!=="Codex")add("agent",a,a,function(){openConv(DEF,a)},true)});
+  if(me==="Woz")Object.keys(managedChoices).forEach(function(key){add("agent",key,managedChoices[key].label,function(){openConv(DEF,key)},true)});
+  PPL.forEach(function(p){add("person",p.name,p.name,function(){
+    var routes=personRoutes(p);
+    if(routes.length)openConv(routes[0].id,"ALL");
+    else findPerson(p.name);
+  })});
+  PROJ.forEach(function(p){add("project",p.id,p.name,function(){openProj(p.id,p.name)})});
+  root.append(libraryButton("Tina only",function(){openConv(DEF,"Tina");$("chat-picker").open=false}));
+  if(me==="Woz"){
+    var live=document.createElement("a");live.className="pill";live.textContent="View all";
+    live.href="./codex-and-tina/#view-all";root.append(live);
+  }
+  entries.forEach(function(item){
+    var enabled=prefs[item.key]??item.standard;
+    if(!enabled){
+      if(item.standard)root.append(libraryButton("+ "+item.label,function(){setFavorite(item.key,true)}));
+      return;
+    }
+    var chip=document.createElement("span");chip.className="favorite-chip";
+    var btn=libraryButton(item.label,function(){item.action();$("chat-picker").open=false});
+    var remove=libraryButton("×",function(){setFavorite(item.key,false)});
+    remove.dataset.unpin="";remove.setAttribute("aria-label","Remove "+item.label+" from favorites");
+    chip.append(btn,remove);root.append(chip);
+  });
+}
+$("back-chats").onclick=function(){
+  stopTalkForRouteChange();
+  $("chat-picker").open=true;
+  drawFavorites();
+  $("chat-picker").querySelector("summary").focus();
+};
+$("chat-picker").addEventListener("toggle",function(){if(this.open)drawFavorites()});
 function drawSide(){
   var q=$("q").value.trim().toLowerCase(),h="",x;
   var names=["Alexandra","Tutu","Ace","Cath","Sydney","Naomi"];
   var people=names.map(function(name){return PPL.find(function(p){return p.name.toLowerCase()===name.toLowerCase()})}).filter(Boolean);
   x=sec("ppl","People <small>"+people.length+"</small>",true);h+=x.h;
   if(x.o)people.filter(function(p){return !q||p.name.toLowerCase().includes(q)}).forEach(function(p){
-    h+='<button class="it" data-p="'+esc(p.name)+'"><span>'+esc(p.name)+'</span></button>';
+    var key="person:"+p.name,routes=personRoutes(p);
+    h+='<div class="agent-row"><button class="it" data-p="'+esc(p.name)+'"><span>'+esc(p.name)+'</span></button>';
+    h+='<button type="button" class="agent-expand" data-agent-tree="'+esc(key)+'" aria-label="'+esc(p.name+" options")+'" aria-expanded="'+Boolean(OPEN[key])+'"></button>'+favoriteButton("person",p.name,p.name)+'</div>';
+    if(OPEN[key]){
+      h+='<div class="contact-options">';
+      routes.forEach(function(c){h+='<button class="it" data-c="'+esc(c.id)+'">Text</button>'});
+      h+='<button class="it" data-person-search="'+esc(p.name)+'">Find chats and memories</button>';
+      if(/^[+0-9 ()-]{7,24}$/.test(p.phone||""))h+='<a class="pill" href="tel:'+esc(p.phone)+'">Call</a>';
+      h+='</div>';
+    }
   });
   x=sec("ag","Agents <small>"+AG.length+"</small>",true);h+=x.h;
   if(x.o)AG.forEach(function(a){
     var versions=VERS.filter(function(v){return v.agent===(ALIAS[a]||a)}),key="agent:"+a;
     h+='<div class="agent-row"><button class="it'+(conv===DEF&&target===a&&!saved?' sel':'')+'" data-a="'+esc(a)+'"><span>'+esc(a==="Waz"?"Waz (CEO)":a)+'</span></button>';
-    h+='<button type="button" class="agent-expand" data-agent-tree="'+esc(key)+'" aria-label="'+esc(a+" options")+'" aria-expanded="'+Boolean(OPEN[key])+'"></button></div>';
+    h+='<button type="button" class="agent-expand" data-agent-tree="'+esc(key)+'" aria-label="'+esc(a+" options")+'" aria-expanded="'+Boolean(OPEN[key])+'"></button>'+favoriteButton("agent",a,a)+'</div>';
     if(OPEN[key]){
       var agentName=a.toLowerCase().split(/\s+/);
       var recent=chats.filter(function(c){
         var tokens=(c.title||"").toLowerCase().split(/[^\p{L}\p{N}]+/u);
         return tokens.some(function(_,i){return agentName.every(function(word,j){return tokens[i+j]===word})});
       }).slice(0,3);
-      h+='<div class="agent-options"><button class="it" data-a="'+esc(a)+'">Open chat</button>';
+      h+='<div class="agent-options"><button class="it" data-a="'+esc(a)+'">Text</button>';
+      h+='<button class="it" data-person-search="'+esc(a)+'">Find chats and memories</button>';
+      var projects=PROJ.filter(function(p){
+        var owners=[p.owner,p.agent,p.owner_name].concat(Array.isArray(p.agents)?p.agents:[]);
+        return owners.some(function(owner){return typeof owner==="string"&&[a,ALIAS[a]].includes(owner)});
+      });
+      if(projects.length){
+        h+='<div class="agent-group">Projects</div>';
+        projects.forEach(function(p){h+='<button class="it" data-j="'+esc(p.id)+'" data-t="'+esc(p.name)+'">'+esc(p.name)+'</button>'});
+      }
       if(recent.length){
         h+='<div class="agent-group">Recent chats</div>';
         recent.forEach(function(c){
@@ -1019,6 +1106,7 @@ function drawSide(){
     if(q&&p.name.toLowerCase().indexOf(q)<0)return;
     var origin=projectOrigin(p);
     h+='<div class="project-row"><button class="it'+(saved==="proj:"+p.id?' sel':'')+'" data-j="'+esc(p.id)+'" data-t="'+esc(p.name)+'"><span>'+esc(p.name)+'</span><small>'+esc([p.status,origin.label].filter(Boolean).join(" · "))+'</small></button>';
+    h+=favoriteButton('project',p.id,p.name);
     if(origin.url)h+='<a class="project-source" href="'+esc(origin.url)+'" target="_blank" rel="noopener" aria-label="'+esc("Open source for "+p.name)+'">↗</a>';
     h+='</div>';
   });
@@ -1036,7 +1124,8 @@ function drawSide(){
       h+='<button class="it'+(saved===c.ref?' sel':'')+'" data-r="'+esc(c.ref)+'" data-t="'+esc(title)+'"><span>'+esc(title)+'</span><small>'+c.n+' turns · '+ago(c.last)+' ago</small></button>';
     });
   });}
-  $("lists").innerHTML=h
+  $("lists").innerHTML=h;
+  if($("chat-picker").open)drawFavorites()
 }
 function loadNav(){rpc("gm_web_projects").then(function(a){if(Array.isArray(a)){PROJ=a;drawSide()}}).catch(function(){});rpc("gm_web_people").then(function(a){if(Array.isArray(a)){PPL=a;drawSide()}}).catch(function(){})}
 function openProj(id,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();saved="proj:"+id;savedT="Ryan on "+t;SV="";HIST='<div class="m"><div class="w">Project <b>'+esc(t)+'</b>. Ryan has the goal and notes loaded. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
@@ -1072,6 +1161,9 @@ $("q").onkeydown=async function(event){
   }catch(error){if(revision===searchRevision){results.textContent="Message search is unavailable.";results.hidden=false}}
 };
 $("lists").onclick=function(e){
+  var pin=e.target.closest("[data-pin]");if(pin){setFavorite(pin.dataset.pin,true);return}
+  var personSearch=e.target.closest("[data-person-search]");
+  if(personSearch){findPerson(personSearch.dataset.personSearch);return}
   if(e.target.id==="ng"){groupModal();return}
   var branch=e.target.closest("[data-agent-tree]");
   if(branch){

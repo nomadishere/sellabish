@@ -21,7 +21,25 @@ section{min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px
 details{border-top:1px solid var(--line);padding:7px 0}
 summary{cursor:pointer;min-height:44px;padding-top:8px}
 p{margin:0 0 10px}
+#view-all{margin-top:16px} #all-messages{max-height:28rem;overflow:auto;overscroll-behavior:contain} #all-messages article{padding:8px 0;border-top:1px solid var(--line);white-space:pre-wrap} #exchange{max-height:22rem;overflow:auto;overscroll-behavior:contain;margin:8px 0}
+#exchange article{border-top:1px solid var(--line);padding:8px 0;white-space:pre-wrap}
+#exchange article p{margin:3px 0}
+#exchange h3{font-size:15px;color:var(--gold);margin:0}
 #status,.muted{color:var(--muted)}
+.runtime{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0;color:var(--muted)}
+.runtime strong{color:var(--gold);border:1px solid var(--line);padding:4px 12px;border-radius:999px}
+.run{margin:0 0 16px;background:radial-gradient(ellipse at top,#221a0e,var(--panel) 67%)}
+.run-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
+.run-heading span,.manager-root span{color:var(--muted)}
+.manager-root{margin:4px auto 0;padding:10px 16px;display:grid;text-align:center;width:max-content;max-width:100%;border:1px solid var(--gold);border-radius:12px;background:var(--background)}
+.manager-tree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px 0 8px}
+.manager-tree details{position:relative;border:1px solid var(--line);border-radius:12px;padding:0 10px 6px;background:#16120d}
+.manager-tree details::before{content:"";position:absolute;height:20px;border-left:1px solid var(--line);bottom:100%;left:50%;pointer-events:none}
+.manager-tree summary{font-weight:650;color:var(--gold)}
+.manager-tree ul{padding-left:20px;margin:4px 0 8px}
+.manager-tree li{padding:3px 0}
+@media(max-width:850px){.manager-tree{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-tree details:nth-child(n+3)::before{display:none}}
+@media(max-width:430px){.manager-tree{grid-template-columns:1fr;gap:8px}.manager-tree details:nth-child(n+2)::before{display:none}}
 </style>
 <script src="./view.js" defer></script>
 </head>
@@ -30,9 +48,27 @@ p{margin:0 0 10px}
   <nav aria-label="Tina navigation"><a href="../#ryan-room">Ryan and Codex chat</a><a href="../#live-library">Your Library</a></nav>
   <h1>Codex &amp; Tina</h1>
   <p>Project management</p>
-  <p class="muted">Project status comes from the Library. Codex dispatch and usage tracking are awaiting a connection.</p>
+  <div class="runtime"><strong>Automation off</strong><span>Dispatcher awaiting connection</span></div>
+  <section class="run" aria-labelledby="run-title">
+    <div class="run-heading"><h2 id="run-title">Manager tree</h2><span>December 1 closeout audit · Completed</span></div>
+    <div class="manager-root"><strong>Codex</strong><span>4 managers · 16 chats reviewed</span></div>
+    <div id="manager-tree" class="manager-tree"></div>
+    <p class="muted">Three managers overlapped. The fourth started when a slot freed up.</p>
+  </section>
   <p id="status" role="status">Loading projects…</p>
   <p id="signin" hidden><a href="../#codex-and-tina">Sign in to Tina and return here</a></p>
+  <section aria-labelledby="exchange-heading">
+    <h2 id="exchange-heading">Ryan and Codex · Live exchange</h2>
+    <p id="exchange-status" role="status">Waiting for Library sign-in…</p>
+    <div id="exchange" role="log" aria-label="Recent combined conversation"></div>
+    <a href="../#ryan-room">Join the conversation</a>
+  </section>
+  <details id="view-all">
+    <summary>View all connected conversations</summary>
+    <p class="muted">Recent messages from Tina conversations your account can read and the shared Ryan Room.</p>
+    <p id="all-status" role="status"></p>
+    <div id="all-messages"></div>
+  </details>
   <div id="board"></div>
 </main>
 </body>

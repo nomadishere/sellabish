@@ -9,11 +9,11 @@ function storedSession() {
   catch { return null; }
 }
 
-function library(session) {
-  return fetch(U + "/rest/v1/rpc/gm_web_live_library", {
+function rpc(session, name, data = {}) {
+  return fetch(U + "/rest/v1/rpc/" + name, {
     method: "POST",
     headers: {"Content-Type": "application/json", apikey: K, Authorization: "Bearer " + session.a},
-    body: "{}",
+    body: JSON.stringify(data),
     signal: AbortSignal.timeout(10000)
   });
 }
@@ -65,6 +65,10 @@ function draw(items) {
 function clearPrivateView(message) {
   signature = "";
   board.replaceChildren();
+  resetExchange();
+  managerTree.replaceChildren();
+  allMessages.replaceChildren();
+  allStatus.textContent = "";
   statusLine.textContent = message;
   signIn.hidden = false;
 }
@@ -78,7 +82,7 @@ async function refresh() {
   }
   refreshing = true;
   try {
-    const response = await library(session);
+    const response = await rpc(session, "gm_web_live_library");
     if (response.status === 401 || response.status === 403) {
       clearPrivateView("A valid owner session is required.");
       return;
@@ -99,12 +103,157 @@ async function refresh() {
     }
     signIn.hidden = true;
     statusLine.textContent = "Library connected";
+    showCompletedAudit();
+    await refreshExchange(session);
+    if (allView.open) await refreshAll(session);
   } catch {
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
   } finally {
     refreshing = false;
   }
 }
+const exchange = document.getElementById("exchange");
+const exchangeStatus = document.getElementById("exchange-status");
+const roomRows = new Map();
+const names = {justin:"Juicy", "codex-relay":"Codex, on behalf of Juicy", "my-ryan":"Ryan", "codex-ryan":"Codex"};
+let cursor = 0n, exchangeSignature = "";
+
+function resetExchange() {
+  cursor = 0n;
+  exchangeSignature = "";
+  roomRows.clear();
+  exchange.replaceChildren();
+  exchangeStatus.textContent = "Waiting for Library sign-in…";
+}
+
+async function refreshExchange(session) {
+  try {
+    let after = cursor > 32n ? cursor - 32n : 0n;
+    while (true) {
+      const response = await rpc(session, "gm_ryan_room_read", {p_after:after.toString()});
+      if (!response.ok) throw Error("Exchange unavailable");
+      const rows = await response.json();
+      if (!Array.isArray(rows) || storedSession()?.a !== session.a) return;
+      let next = after;
+      for (const row of rows) {
+        const id = String(row.id);
+        if (!/^[1-9][0-9]*$/.test(id)) continue;
+        roomRows.set(id, row);
+        if (BigInt(id) > next) next = BigInt(id);
+      }
+      if (next > cursor) cursor = next;
+      if (rows.length !== 100 || next === after) break;
+      after = next;
+    }
+    const sorted = [...roomRows.values()].sort((a,b) => BigInt(a.id) < BigInt(b.id) ? -1 : 1);
+    const parents = sorted.filter(row => row.reply_to == null && row.recipient === "both" &&
+      (row.author === "justin" || row.author === "codex-relay")).slice(-18);
+    const parentIds = new Set(parents.map(row => String(row.id)));
+    const shown = sorted.filter(row => parentIds.has(String(row.id)) ||
+      (parentIds.has(String(row.reply_to)) && row.recipient === "justin" &&
+        (row.author === "my-ryan" || row.author === "codex-ryan")));
+    const nextSignature = JSON.stringify(shown);
+    if (nextSignature !== exchangeSignature) {
+      const nearBottom = exchange.scrollHeight - exchange.scrollTop - exchange.clientHeight < 48;
+      exchange.replaceChildren();
+      for (const row of shown) {
+        const article = document.createElement("article");
+        appendText(article, "h3", names[row.author]);
+        appendText(article, "p", row.body || "");
+        exchange.append(article);
+      }
+      if (nearBottom) exchange.scrollTop = exchange.scrollHeight;
+      exchangeSignature = nextSignature;
+    }
+    exchangeStatus.textContent = shown.length ? "Watching the combined Tina conversation" : "No combined messages yet.";
+  } catch {
+    exchangeStatus.textContent = "Exchange unavailable. Retrying automatically.";
+  }
+}
+
+const managerTree = document.getElementById("manager-tree");
+const completedAudit = [
+  ["Tina manager", ["Ryan Awakens V3", "Software Engineering", "Agent Collaboration", "Conversation"]],
+  ["Library manager", ["V10 Memory Hunter", "Codex V8", "Indra facilitator", "V7 Manager"]],
+  ["Release manager", ["Ryan Room Relay", "V9 Improver", "Agent Reliability", "End-to-End Execution"]],
+  ["Coordination manager", ["Ryan Awakens 1", "Ryan Awakens 2", "Ryan Awakens 3", "Ryan Awakens 4"]]
+];
+
+function showCompletedAudit() {
+  if (managerTree.childElementCount) return;
+  for (const [manager, chats] of completedAudit) {
+    const branch = document.createElement("details");
+    appendText(branch, "summary", manager + " · " + chats.length);
+    const list = document.createElement("ul");
+    for (const chat of chats) appendText(list, "li", chat);
+    branch.append(list);
+    managerTree.append(branch);
+  }
+}
+
+const allView = document.getElementById("view-all");
+const allMessages = document.getElementById("all-messages");
+const allStatus = document.getElementById("all-status");
+const tinaConversation = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
+if (location.hash === "#view-all") allView.open = true;
+allView.addEventListener("toggle", () => { if (allView.open) refresh(); });
+
+async function getConversationMessages(session, conversation) {
+  const query = new URLSearchParams({
+    conversation_id: "eq." + conversation.id,
+    order: "id.desc", limit: "12", select: "speaker_name,words,created_at"
+  });
+  const reply = await fetch(U + "/rest/v1/messages?" + query, {
+    headers: {apikey:K, Authorization:"Bearer " + session.a}, signal:AbortSignal.timeout(10000)
+  });
+  if (!reply.ok) throw Error("Conversation unavailable");
+  const rows = await reply.json();
+  return rows.filter(row => !String(row.words).startsWith("[[ctx:")).map(row => ({
+    label: conversation.name || "Tina", speaker: row.speaker_name, text: row.words, time: row.created_at
+  }));
+}
+
+async function refreshAll(session) {
+  try {
+    const reply = await rpc(session, "gm_web_convs");
+    if (!reply.ok) throw Error("Conversation list unavailable");
+    const listed = await reply.json();
+    if (!Array.isArray(listed)) throw Error("Conversation list unavailable");
+    const routes = new Map(listed.filter(row => typeof row.id === "string").map(row => [row.id, row]));
+    if (!routes.has(tinaConversation)) routes.set(tinaConversation, {id:tinaConversation,name:"Tina"});
+    const jobs = [...routes.values()];
+    const recent = [];
+    let unavailable = 0;
+    for (let i = 0; i < jobs.length; i += 6) {
+      const results = await Promise.allSettled(jobs.slice(i, i + 6).map(route => getConversationMessages(session, route)));
+      for (const result of results) {
+        if (result.status === "fulfilled") recent.push(...result.value);
+        else unavailable++;
+      }
+    }
+    if (!allView.open || storedSession()?.a !== session.a) return;
+    const room = [...roomRows.values()].slice(-40).map(row => ({
+      label: "Ryan Room", speaker: names[row.author] || row.author, text: row.body, time: row.created_at
+    }));
+    const rows = [...recent, ...room].sort((a,b) => (Date.parse(b.time)||0)-(Date.parse(a.time)||0)).slice(0,50);
+    const tag = JSON.stringify(rows);
+    if (allMessages.dataset.snapshot !== tag || !allMessages.firstChild) {
+      allMessages.replaceChildren();
+      for (const row of rows) {
+        const article = document.createElement("article");
+        appendText(article, "strong", row.label + " · " + row.speaker);
+        appendText(article, "p", row.text || "");
+        allMessages.append(article);
+      }
+      allMessages.dataset.snapshot = tag;
+    }
+    allStatus.textContent = rows.length ? rows.length + " recent messages" : "No messages available.";
+    if (unavailable) allStatus.textContent += " · " + unavailable + " conversations unavailable";
+  } catch {
+    allStatus.textContent = "Connected conversations unavailable. Retrying automatically.";
+  }
+}
+
 refresh();
 setInterval(refresh, 5000);
 window.addEventListener("focus", refresh);
