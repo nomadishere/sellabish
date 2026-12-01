@@ -25,6 +25,43 @@ function appendText(parent, tag, text) {
   return child;
 }
 
+const metricIds = ["count-managers","count-reviewed","count-buckets","count-sub","count-active","count-today","count-done"];
+const closedStates = ["done","completed","closed"];
+const workingStates = ["active","in_progress","running"];
+const localDay = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"});
+
+function writeMetric(id, value) {
+  document.getElementById(id).textContent = value ?? "—";
+}
+
+function drawMetrics(items) {
+  const buckets = items.filter(item => typeof item.key === "string" && item.key.startsWith("bucket-"));
+  const branches = new Set(buckets.flatMap(bucket => Array.isArray(bucket.decisions) ? bucket.decisions : []));
+  const tasks = items.filter(item => item.kind === "task" || item.type === "task");
+  for (const bucket of buckets) {
+    if (Array.isArray(bucket.tasks)) tasks.push(...bucket.tasks.filter(task => task && typeof task === "object"));
+  }
+  const uniqueTasks = [...new Map(tasks.map((task,index) => [task.id ?? task.key ?? Symbol(index),task])).values()];
+  const active = uniqueTasks.filter(task => workingStates.includes(task.status));
+  const dated = uniqueTasks.filter(task => closedStates.includes(task.status) && Number.isFinite(Date.parse(task.closed_at || task.completed_at)));
+  const today = localDay.format(new Date());
+  writeMetric("count-buckets", buckets.length);
+  writeMetric("count-sub", branches.size);
+  writeMetric("count-active", uniqueTasks.some(task => typeof task.status === "string") ? active.length : null);
+  writeMetric("count-today", dated.length ? dated.filter(task => localDay.format(new Date(task.closed_at || task.completed_at)) === today).length : null);
+  writeMetric("count-done", buckets.filter(bucket => closedStates.includes(bucket.status)).length);
+}
+
+function signal(id, connected, label, pulse = false) {
+  const node = document.getElementById(id);
+  node.dataset.state = connected ? "connected" : "offline";
+  node.querySelector("span").textContent = label;
+  if (pulse && !node.hasAttribute("data-pulse")) {
+    node.setAttribute("data-pulse", "");
+    setTimeout(() => node.removeAttribute("data-pulse"), 1900);
+  }
+}
+
 function draw(items) {
   const groups = new Map([
     ["Approval Bucket", []], ["Approved plans", []], ["In Motion", []],
@@ -67,6 +104,9 @@ function clearPrivateView(message) {
   board.replaceChildren();
   resetExchange();
   managerTree.replaceChildren();
+  metricIds.forEach(id => writeMetric(id, null));
+  signal("library-node", false, "Sign-in required");
+  signal("exchange-node", false, "Sign-in required");
   allMessages.replaceChildren();
   allStatus.textContent = "";
   statusLine.textContent = message;
@@ -97,17 +137,21 @@ async function refresh() {
     const items = source ? JSON.parse(source.body) : [];
     if (!Array.isArray(items)) throw Error("Invalid project records");
     const next = JSON.stringify(items);
-    if (next !== signature) {
+    const updated = next !== signature;
+    if (updated) {
       draw(items);
       signature = next;
     }
     signIn.hidden = true;
     statusLine.textContent = "Library connected";
+    drawMetrics(items);
+    signal("library-node", true, updated ? "Records updated" : "Connected", updated);
     showCompletedAudit();
     await refreshExchange(session);
     if (allView.open) await refreshAll(session);
   } catch {
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
+    signal("library-node", false, "Refresh unavailable");
   } finally {
     refreshing = false;
   }
@@ -153,7 +197,8 @@ async function refreshExchange(session) {
       (parentIds.has(String(row.reply_to)) && row.recipient === "justin" &&
         (row.author === "my-ryan" || row.author === "codex-ryan")));
     const nextSignature = JSON.stringify(shown);
-    if (nextSignature !== exchangeSignature) {
+    const changed = nextSignature !== exchangeSignature;
+    if (changed) {
       const nearBottom = exchange.scrollHeight - exchange.scrollTop - exchange.clientHeight < 48;
       exchange.replaceChildren();
       for (const row of shown) {
@@ -165,27 +210,31 @@ async function refreshExchange(session) {
       if (nearBottom) exchange.scrollTop = exchange.scrollHeight;
       exchangeSignature = nextSignature;
     }
+    signal("exchange-node", true, changed && shown.length ? "New exchange records" : "Connected", changed && shown.length > 0);
     exchangeStatus.textContent = shown.length ? "Watching the combined Tina conversation" : "No combined messages yet.";
   } catch {
     exchangeStatus.textContent = "Exchange unavailable. Retrying automatically.";
+    signal("exchange-node", false, "Refresh unavailable");
   }
 }
 
 const managerTree = document.getElementById("manager-tree");
 const completedAudit = [
-  ["Tina manager", ["Ryan Awakens V3", "Software Engineering", "Agent Collaboration", "Conversation"]],
-  ["Library manager", ["V10 Memory Hunter", "Codex V8", "Indra facilitator", "V7 Manager"]],
-  ["Release manager", ["Ryan Room Relay", "V9 Improver", "Agent Reliability", "End-to-End Execution"]],
-  ["Coordination manager", ["Ryan Awakens 1", "Ryan Awakens 2", "Ryan Awakens 3", "Ryan Awakens 4"]]
+  ["Tina manager", ["Ryan Awakens V3","Software Engineering","Agent Collaboration","Conversation"]],
+  ["Library manager", ["V10 Memory Hunter","Codex V8","Indra facilitator","V7 Manager"]],
+  ["Release manager", ["Ryan Room Relay","V9 Improver","Agent Reliability","End-to-End Execution"]],
+  ["Coordination manager", ["Ryan Awakens 1","Ryan Awakens 2","Ryan Awakens 3","Ryan Awakens 4"]]
 ];
 
 function showCompletedAudit() {
   if (managerTree.childElementCount) return;
+  writeMetric("count-managers", completedAudit.length);
+  writeMetric("count-reviewed", completedAudit.reduce((total, entry) => total + entry[1].length, 0));
   for (const [manager, chats] of completedAudit) {
     const branch = document.createElement("details");
     appendText(branch, "summary", manager + " · " + chats.length);
     const list = document.createElement("ul");
-    for (const chat of chats) appendText(list, "li", chat);
+    for (const label of chats) appendText(list, "li", label);
     branch.append(list);
     managerTree.append(branch);
   }

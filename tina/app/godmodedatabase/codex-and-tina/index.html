@@ -40,8 +40,38 @@ p{margin:0 0 10px}
 .manager-tree li{padding:3px 0}
 @media(max-width:850px){.manager-tree{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-tree details:nth-child(n+3)::before{display:none}}
 @media(max-width:430px){.manager-tree{grid-template-columns:1fr;gap:8px}.manager-tree details:nth-child(n+2)::before{display:none}}
+
+:root{--copper:#b88751;--signal:#77edbf;--circuit:#113025}
+main{width:min(1350px,100%)}
+.circuit-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,25%);gap:16px;margin-bottom:16px}
+.run{margin:0;background:radial-gradient(circle at 50% 30%,#17382d,transparent 58%),radial-gradient(circle,#4973655c 1px,transparent 1px) 0 0/15px 15px,#0a1714;position:relative}
+.run-heading h2,.manager-tree summary{color:#dfc598}
+.manager-root,.manager-tree details,.circuit-node{box-shadow:inset 0 0 0 3px #0c1512,0 4px 15px #0005;border:1px solid var(--copper);background:#14241e}
+.manager-root{position:relative;padding:12px 26px;color:#fff1dc;font-family:monospace;letter-spacing:.03em}
+.manager-root::after{content:"";position:absolute;top:100%;left:50%;height:18px;border-left:2px solid var(--copper);pointer-events:none}
+.manager-tree{position:relative;margin-top:18px;padding:16px 0 12px}
+.manager-tree::before{content:"";position:absolute;top:0;left:12.5%;right:12.5%;border-top:2px solid var(--copper);pointer-events:none}
+.manager-tree details::before{border-color:var(--copper);height:17px}
+.manager-tree summary:focus-visible,.circuit-node:focus-visible,.metrics a:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+.manager-tree a{display:inline-block;padding:5px 0}
+.circuit-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 0}
+.circuit-node{padding:9px 12px;border-radius:8px;display:grid;text-decoration:none;color:var(--ink);min-height:48px}
+.circuit-node span{color:var(--muted);font-size:.85rem}
+.circuit-node[data-state=connected]{border-color:var(--signal)}
+.circuit-node[data-state=connected] span{color:var(--signal)}
+.circuit-node[data-pulse]{animation:circuit-signal 1.8s ease-out}
+@keyframes circuit-signal{0%,25%{box-shadow:0 0 24px #77edbf8c,inset 0 0 18px #77edbf52}100%{box-shadow:inset 0 0 0 3px #0c1512}}
+.metrics{background:#101815;border-color:#355447}
+.metrics dl{margin:0;display:grid;gap:0}
+.metrics dl div{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid #284036}
+.metrics dd{margin:0;color:var(--signal);font-variant-numeric:tabular-nums;font-family:monospace}
+.metrics p{font-size:.85rem;margin:10px 0 0}
+@media(max-width:1000px){.manager-tree{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-tree::before{left:25%;right:25%}.manager-tree details:nth-child(n+3)::before{display:none}}
+@media(max-width:680px){.circuit-layout{grid-template-columns:1fr}}
+@media(max-width:430px){.manager-tree{grid-template-columns:1fr}.manager-tree::before{display:none}.manager-tree details:nth-child(n+2)::before{display:none}}
+@media(prefers-reduced-motion:reduce){.circuit-node[data-pulse]{animation:none}}
 </style>
-<script src="./view.js?v=20261201-manager-tree" defer></script>
+<script src="./view.js?v=20261201-circuit" defer></script>
 </head>
 <body>
 <main>
@@ -49,12 +79,34 @@ p{margin:0 0 10px}
   <h1>Codex &amp; Tina</h1>
   <p>Project management</p>
   <div class="runtime"><strong>Automation off</strong><span>Dispatcher awaiting connection</span></div>
+  <div class="circuit-layout">
   <section class="run" aria-labelledby="run-title">
     <div class="run-heading"><h2 id="run-title">Manager tree</h2><span>December 1 closeout audit · Completed</span></div>
     <div class="manager-root"><strong>Codex</strong><span>4 managers · 16 chats reviewed</span></div>
     <div id="manager-tree" class="manager-tree"></div>
+    <div class="circuit-links">
+      <a id="library-node" class="circuit-node" href="#board"><strong>Library</strong><span>Checking connection</span></a>
+      <a id="exchange-node" class="circuit-node" href="#exchange-heading"><strong>Ryan and Codex</strong><span>Checking connection</span></a>
+    </div>
     <p class="muted">Three managers overlapped. The fourth started when a slot freed up.</p>
   </section>
+  <section class="metrics" aria-labelledby="metrics-heading">
+    <h2 id="metrics-heading">Activity counters</h2>
+    <dl>
+      <div><dt>Managers in last audit</dt><dd id="count-managers">—</dd></div>
+      <div><dt>Live sub-managers</dt><dd>—</dd></div>
+      <div><dt>Chats reviewed</dt><dd id="count-reviewed">—</dd></div>
+      <div><dt><a href="#board">Project buckets</a></dt><dd id="count-buckets">—</dd></div>
+      <div><dt>Linked sub-buckets</dt><dd id="count-sub">—</dd></div>
+      <div><dt>Tasks in progress</dt><dd id="count-active">—</dd></div>
+      <div><dt>Tasks closed today</dt><dd id="count-today">—</dd></div>
+      <div><dt>Projects marked done</dt><dd id="count-done">—</dd></div>
+      <div><dt>All-time chat closures</dt><dd>—</dd></div>
+    </dl>
+    <p class="muted">A dash means the connected records lack that count.</p>
+    <p>When automation is on, keep taking approved, ready work while capacity and usage allow.</p>
+  </section>
+  </div>
   <p id="status" role="status">Loading projects…</p>
   <p id="signin" hidden><a href="../#codex-and-tina">Sign in to Tina and return here</a></p>
   <section aria-labelledby="exchange-heading">
