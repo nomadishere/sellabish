@@ -165,7 +165,6 @@ async function refresh() {
     signal("library-node", true, updated ? "Records updated" : "Connected", updated);
     showCompletedAudit();
     await refreshExchange(session);
-    await refreshDispatch(session);
     if (allView.open) await refreshAll(session);
   } catch {
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
@@ -586,9 +585,43 @@ async function changeDispatch(action) {
 startReview.onclick = () => changeDispatch("start");
 stopDispatch.onclick = () => changeDispatch("stop");
 
-refresh();
-setInterval(refresh, 5000);
-window.addEventListener("focus", refresh);
+function refreshLivePage() {
+  const session = storedSession();
+  if (session?.a && !document.hidden) refreshDispatch(session);
+  refresh();
+}
+
+async function checkBoardRelease() {
+  if (document.hidden || dispatchBusy || successorBusy) return;
+  const fieldHasDraft = [...successorForm.querySelectorAll("textarea,input")].some(field => field.value.trim());
+  if (fieldHasDraft || successorForm.contains(document.activeElement)) return;
+  try {
+    const url = new URL(location.href);
+    url.hash = "";
+    url.searchParams.delete("release");
+    const response = await fetch(url, {cache:"no-store"});
+    if (!response.ok) return;
+    const documentSource = new DOMParser().parseFromString(await response.text(),"text/html");
+    const revision = documentSource.querySelector('meta[name="tina-board-release"]')?.content;
+    const current = document.querySelector('meta[name="tina-board-release"]')?.content;
+    const draftNow = [...successorForm.querySelectorAll("textarea,input")].some(field => field.value.trim());
+    if (!revision || revision === current || draftNow || successorForm.contains(document.activeElement)
+        || dispatchBusy || successorBusy || document.hidden) return;
+    const next = new URL(location.href);
+    next.searchParams.set("release",revision);
+    location.replace(next);
+  } catch {
+    // Keep the current page available while the release check retries.
+  }
+}
+
+refreshLivePage();
+setInterval(refreshLivePage, 5000);
+setInterval(checkBoardRelease, 30000);
+window.addEventListener("focus", () => {
+  refreshLivePage();
+  checkBoardRelease();
+});
 window.addEventListener("storage", event => {
   if (event.key !== SK && event.key !== null) return;
   if (!storedSession()?.a) clearPrivateView("Sign in to load the project view.");
