@@ -1,0 +1,55 @@
+:root{color-scheme:light;--paper:#f8edda;--ink:#28291e;--green:#284e38;--cream:#fff9e9;--line:#5d5138;--orange:#ffc764}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:64rem;margin:auto;padding:clamp(1rem,4vw,2.5rem)}
+nav,.actions{display:flex;flex-wrap:wrap;gap:.65rem}
+nav a,button{min-height:44px;padding:.55rem .8rem;border:2px solid var(--line);border-radius:.8rem;background:var(--cream);color:var(--ink);font:inherit;font-weight:650;text-decoration:none}
+nav a{display:inline-flex;align-items:center}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+:focus-visible{outline:3px solid #a6431a;outline-offset:3px}
+h1,h2{font-family:Georgia,serif;line-height:1.06;margin:0 0 .6rem}
+h1{font-size:clamp(3rem,9vw,6.5rem);letter-spacing:-.074em}
+h2{font-size:clamp(1.7rem,5vw,2.6rem)}
+header{padding:1.4rem 0}
+header p,.lesson p{margin:0 0 1rem}
+.stage{display:grid;grid-template-columns:1.05fr 1fr;border:2px solid var(--line);border-radius:1.35rem;overflow:hidden;background:var(--cream)}
+.scene{min-height:21rem;position:relative;isolation:isolate;overflow:hidden;background:#f1a67b;pointer-events:none}
+.sun{position:absolute;left:12%;top:12%;width:22%;aspect-ratio:1;border-radius:50%;background:#fce38e;box-shadow:0 3px #bc754e}
+.ground{position:absolute;inset:69% -10% -18%;background:#839d66;transform:rotate(-8deg);border-top:3px solid #64794f}
+.tree{position:absolute;inset:12% 16% 9%;transform-origin:50% 100%;animation:sway 5s infinite ease-in-out}
+.trunk{position:absolute;inset:40% 39% 4%;background:#8b6049;clip-path:polygon(25% 0,80% 0,70% 80%,100% 100%,0 100%,22% 83%)}
+.canopy{position:absolute;inset:4% 1% 34%;background:#376447;border-radius:38% 56% 42% 48%;transform:rotate(-7deg);border:2px solid #274636;box-shadow:.45rem .5rem #182c2480}
+.leaf{position:absolute;width:25%;height:18%;background:#729c53;border:2px solid #355041;border-radius:75% 12% 75% 20%;transition:background .3s,transform .3s}
+.leaf-one{left:12%;top:19%;transform:rotate(-24deg)}
+.leaf-two{left:42%;top:10%;transform:rotate(29deg)}
+.leaf-three{right:9%;top:28%;transform:rotate(2deg)}
+.tree[data-branch="1"] .leaf-one,.tree[data-branch="2"] .leaf-two,.tree[data-branch="3"] .leaf-three{background:#fbd46f;box-shadow:0 0 1.2rem #ffd36d}
+.face{position:absolute;left:27%;top:39%;width:50%;height:18%;display:flex;justify-content:center;align-items:flex-start;gap:9%;transform:rotate(-6deg)}
+.eye{width:26%;height:55%;border:2px solid #20251c;border-radius:50%;background:#fffce8;display:grid;place-items:center;animation:blink 6s infinite}
+.eye::after{content:"";height:55%;width:37%;border-radius:50%;background:#20251c;transform:translateX(16%)}
+.mouth{position:absolute;top:69%;height:24%;width:23%;border-radius:0 0 100% 100%;background:#25271f;transform-origin:top}
+.tree.speaking .mouth{animation:talk .24s infinite alternate}
+@keyframes sway{50%{transform:rotate(3deg)}}
+@keyframes blink{0%,45%,52%,100%{transform:scaleY(1)}48%,50%{transform:scaleY(.12)}}
+@keyframes talk{to{transform:scaleY(2)}}
+.lesson,.panel{padding:clamp(1rem,3vw,2rem)}
+.lesson{align-self:center}
+.panel{margin-top:1rem;border:2px solid var(--line);border-radius:1.2rem;background:var(--cream)}
+#step,.note{color:#605239}
+label{display:block;font-weight:650;margin-bottom:.35rem}
+textarea{display:block;width:100%;border:2px solid var(--line);border-radius:.75rem;background:white;color:var(--ink);padding:.65rem;font:inherit;resize:vertical;margin-bottom:.65rem}
+#reply:empty,#status:empty,#listen-status:empty{display:none}
+#branch{padding-left:1.3rem;overflow-wrap:anywhere}
+#branch li{padding:.35rem 0}
+details{margin-top:1rem}
+summary{cursor:pointer;padding:.4rem 0}
+[hidden]{display:none!important}
+@media(max-width:42rem){.stage{grid-template-columns:1fr}.scene{min-height:14rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.controls{margin:.75rem 0;align-items:center}
+#music-option{display:flex;align-items:center;gap:.45rem;margin:0;min-height:44px}
+#music{width:1.25rem;height:1.25rem;accent-color:var(--green)}
+#listen[aria-pressed="true"]{border-color:var(--green);background:#dce8cc}

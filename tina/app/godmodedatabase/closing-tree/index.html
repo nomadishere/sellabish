@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f8edda">
+<title>Closing Tree · Tina</title>
+<link rel="stylesheet" href="./lesson.css">
+<script src="./lesson.js" defer></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Tina"><a href="../">← Tina</a><a href="../codex-and-tina/">Codex &amp; Tina</a></nav>
+  <header>
+    <h1>Closing Tree</h1>
+    <p>Learn how to finish a chat and take care of what’s left.</p>
+  </header>
+  <section class="stage" aria-label="Interactive lesson">
+    <div class="scene" aria-hidden="true">
+      <div class="sun"></div><div class="ground"></div>
+      <div class="tree" data-branch="1">
+        <div class="trunk"></div><div class="canopy"></div>
+        <div class="leaf leaf-one"></div><div class="leaf leaf-two"></div><div class="leaf leaf-three"></div>
+        <div class="face"><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div>
+      </div>
+    </div>
+    <div class="lesson">
+      <p id="step"></p>
+      <h2 id="scene-title">Find the promises</h2>
+      <p id="scene-copy" aria-live="polite"></p>
+      <div class="actions">
+        <button id="previous" type="button">Back</button>
+        <button id="narrate" type="button">Read aloud</button>
+        <button id="next" type="button" class="primary">Next</button>
+      </div>
+      <div class="actions controls">
+        <label id="music-option"><input id="music" type="checkbox"> Music with narration</label>
+        <button id="listen" type="button" hidden aria-pressed="false">Listen along</button>
+      </div>
+      <p id="listen-note" class="note" hidden>With your permission, speech pauses narration and fills the question box. Headphones help the mic hear you. Your browser may process speech online.</p>
+      <p id="listen-status" class="note" role="status"></p>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Ask the tree</h2>
+    <form id="ask">
+      <label for="question">What would you like to ask?</label>
+      <textarea id="question" rows="3" maxlength="500" required></textarea>
+      <div class="actions"><button class="primary">Ask</button><button id="dictate" type="button" hidden>Dictate a question</button></div>
+      <p id="mic-note" class="note" hidden>Dictation starts only when you choose it. Your browser may process speech online. Check the words before asking.</p>
+    </form>
+    <p id="reply" aria-live="polite"></p>
+    <div class="actions">
+      <button id="read-reply" type="button" hidden>Read answer aloud</button>
+      <button id="save" type="button" hidden>Save to my lesson branch</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="panel">
+    <h2>Your lesson branch</h2>
+    <p class="note">Each saved question becomes feedback for your review. Saved entries stay in this browser unless you export them.</p>
+    <ul id="branch"></ul>
+    <div class="actions"><button id="export" type="button" disabled>Download branch</button></div>
+    <details id="data-settings" hidden><summary>Remove saved questions</summary><p>This removes the branch saved in this browser.</p><button id="clear" type="button">Clear this browser’s branch</button></details>
+    <details><summary>Lesson script and source</summary><p>Dream Closing Protocol Version Two · December 1, 2026 review draft. Questions from this lesson are proposals for review.</p><ol id="script"></ol></details>
+  </section>
+</main>
+</body>
+</html>
