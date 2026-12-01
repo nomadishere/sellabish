@@ -467,6 +467,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
 </dialog>
 <script src="./sensors.js" defer></script>
 <script src="./listen-light.js?v=1"></script>
+<script src="./live-push.js?v=1" defer></script>
 <script src="./chip-status.js?v=1" defer></script>
 <script>
 (function(){
@@ -1403,6 +1404,7 @@ function threadFor(a,tg){
     return "tina"};
   return a.filter(function(m){return owner(m)===T})
 }
+window.gmPoll=function(f){return poll(f)};
 function poll(force){
   if(saved||managedChoice()||!S||(document.hidden&&!force))return;var id=conv;
   if(firstLoad){var cc=ls("gm_cache_"+id+"_"+(target||""));if(cc&&!$("msgs").childElementCount){$("msgs").innerHTML=cc;$("msgs").scrollTop=$("msgs").scrollHeight}}
