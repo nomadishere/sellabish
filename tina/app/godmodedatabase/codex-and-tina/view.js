@@ -528,7 +528,17 @@ function renderCircuit(data, managers, items, status) {
       number.textContent = shown;
     }
     chip.querySelector("small").textContent = data ? detail : "Status unavailable";
-    chip.toggleAttribute("data-lit", Boolean(data && lit));
+    const newReceipt = chip.dataset.chip === "receipts" && shown !== "—"
+      && Number(shown) > Number(chip.dataset.lastValue);
+    chip.dataset.lastValue = shown;
+    if (newReceipt) {
+      clearTimeout(chip.receiptTimer);
+      chip.setAttribute("data-lit", "");
+      chip.receiptTimer = setTimeout(() => chip.removeAttribute("data-lit"), 1800);
+    } else if (chip.dataset.chip !== "receipts" || !data) {
+      chip.toggleAttribute("data-lit", Boolean(data && lit));
+    }
+    chip.style.setProperty("--load", Math.min(5, Math.max(1, Number(value) || 1)));
   }
 }
 
