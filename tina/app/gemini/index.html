@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini · Tina</title>
+<style>
+:root{--pink:#e0457b;--teal:#00b7b0;--ink:#1d1d22;--bg:#fffafc;--mute:#5d5d68;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f6;--bg:#16161b;--mute:#a6a6b2;--card:#1e1e25}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:18px 14px 70px}
+h1{color:var(--pink);margin:0 0 4px;font-size:28px}
+h2{color:var(--pink);font-size:19px;margin:0 0 8px}
+.card{background:var(--card);border:1.5px solid var(--teal);border-radius:12px;padding:14px;margin:14px 0}
+.chip{display:inline-block;border:1.5px solid var(--teal);color:var(--teal);border-radius:99px;padding:2px 10px;font-size:13px;margin:2px 4px 2px 0}
+.warn{border-left:4px solid var(--pink);padding:6px 12px;background:rgba(224,69,123,.08);margin:10px 0}
+.mute{color:var(--mute);font-size:14px}
+button,.btn{background:var(--pink);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:16px;cursor:pointer}
+button.alt{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+button:disabled{opacity:.5}
+#drop{border:2px dashed var(--teal);border-radius:12px;padding:22px;text-align:center}
+#drop.over{background:rgba(0,183,176,.12)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.it{border:1.5px solid var(--teal);border-radius:10px;padding:8px;background:var(--card)}
+.it img{width:100%;height:150px;object-fit:cover;border-radius:8px;background:rgba(0,183,176,.1)}
+.it .nm{font-size:12px;color:var(--mute);word-break:break-all;margin:4px 0}
+.it textarea{width:100%;min-height:44px;border:1px solid var(--teal);border-radius:8px;padding:6px;font:14px system-ui;background:transparent;color:var(--ink)}
+.it label{font-size:13px;display:block;margin-top:6px}
+ol.br li{margin:3px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Gemini</h1>
+<div>
+<span class="chip">Google model: gemini-3.8-flash</span>
+<span class="chip">Wakes only on "hey Gemini" or her chip</span>
+<span class="chip">Answers through a cloud function, not your Mac</span>
+</div>
+
+<div class="card" id="signin" hidden>
+<h2>Sign in first</h2>
+<p>This page uses your Tina sign-in. Open Tina, sign in, then come back here.</p>
+<p><a class="btn" href="../godmodedatabase/" style="text-decoration:none;display:inline-block">Open Tina</a></p>
+</div>
+
+<div id="app" hidden>
+<div class="card">
+<h2>What Gemini can see today</h2>
+<p>Each time you wake her, the cloud function pastes background into her question: your live rules plus up to 3 old memories that share at least 2 real words with your question. Before that filter, one question carried about 14,800 characters, including up to 6 of your books.</p>
+<div class="warn"><b>Plan:</b> replace that with a short briefing that you approve (draft below). Nothing on this page is connected to Gemini yet. Uploading a screenshot does not show it to her.</div>
+<p class="mute">Numbers come from the last 24 hours of her logged answers (Dec 1 2026).</p>
+</div>
+
+<div class="card">
+<h2>Upload screenshots for Gemini</h2>
+<div id="drop">
+<p style="margin:0 0 10px">Choose pictures from your phone or drop them here</p>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<button id="pick">Choose screenshots</button>
+<p class="mute" id="stat" style="margin:10px 0 0"></p>
+</div>
+<p class="mute">Private: only your sign-in can open these files. Each one starts as "Gemini may NOT see this".</p>
+</div>
+
+<div class="card">
+<h2>Your uploads</h2>
+<div id="grid"></div>
+<p class="mute" id="empty">Nothing uploaded yet.</p>
+</div>
+
+<div class="card">
+<h2>Briefing for Gemini (draft, she has not seen it)</h2>
+<ol class="br">
+<li>You are Gemini, one of several AI agents in Woz's system. Woz is building Tina, an app where he and AI agents work together.</li>
+<li>Tina is the main screen. Behind it are two databases; you do not have access to either unless Woz says so.</li>
+<li>Other agents may ask you for help. Answer only the question asked.</li>
+<li>You wake only when a message starts with "hey Gemini" or comes from your chip.</li>
+<li>Be honest: say you are Gemini on a Google model, you cannot run tools here, and never claim something is done unless you did it.</li>
+<li>Short answers, result first, costs in dollars.</li>
+<li>Today's job: help wire the new brain and wake the agents efficiently.</li>
+</ol>
+<p class="mute">Left out on purpose: anything personal, family, money amounts, spiritual or mission language, private rules, books, moments and turns. Indra or Ryan finalizes this, and you approve it before she sees it.</p>
+</div>
+
+<div class="card">
+<h2>Next</h2>
+<ol class="br">
+<li>You upload the screenshots here.</li>
+<li>We read them together and write a plan to wake the search engine and the meaning engine, wire the brain properly, and get Indra's sweeps running.</li>
+<li>You decide, one line at a time, what Gemini may see.</li>
+</ol>
+</div>
+</div>
+<div id="toast"></div>
+</main>
+<script>
+(function(){
+var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1",BK="gemini-uploads";
+var S=null,uid=null,busy=0;
+function $(i){return document.getElementById(i)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function esc(t){var d=document.createElement("div");d.textContent=t==null?"":t;return d.innerHTML}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("show")},2800)}
+function load(){try{var s=JSON.parse(ls(SK)||"null");if(s&&s.a){S={access_token:s.a,refresh_token:s.r,expires_at:s.e}}}catch(e){}}
+function save(){ls(SK,JSON.stringify({a:S.access_token,r:S.refresh_token,e:S.expires_at}))}
+function jwtSub(t){try{var p=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p)).sub}catch(e){return null}}
+function refresh(){if(!S||!S.refresh_token)return Promise.reject(new Error("none"));
+ return fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.refresh_token})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error("refresh failed");S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};save();uid=jwtSub(S.access_token)})})}
+function call(path,opt){opt=opt||{};var h=Object.assign({apikey:K,Authorization:"Bearer "+S.access_token},opt.headers||{});
+ return fetch(U+path,Object.assign({},opt,{headers:h})).then(function(r){
+  if(r.status===401||(r.status===400&&false)){return refresh().then(function(){h.Authorization="Bearer "+S.access_token;return fetch(U+path,Object.assign({},opt,{headers:h}))})}
+  return r})}
+function clean(n){return String(n||"pic").replace(/[^A-Za-z0-9._-]+/g,"_").slice(-80)}
+function upload(f){
+ var path=uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+clean(f.name);
+ return call("/storage/v1/object/"+BK+"/"+path,{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream","x-upsert":"false"},body:f})
+ .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("upload "+r.status+" "+t.slice(0,120))});
+  return call("/rest/v1/gemini_uploads",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({path:path,filename:f.name,bytes:f.size})})})
+ .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error("row "+r.status+" "+t.slice(0,120))})})}
+function pickFiles(list){
+ var a=Array.prototype.slice.call(list||[]).filter(function(f){return /^image\//.test(f.type)||/\.(heic|heif|png|jpe?g|webp)$/i.test(f.name)});
+ if(!a.length){toast("No pictures chosen");return}
+ var done=0,fail=0;$("stat").textContent="Uploading 0 of "+a.length+"...";
+ // two at a time
+ var i=0;function next(){if(i>=a.length)return Promise.resolve();var f=a[i++];
+  return upload(f).then(function(){done++},function(e){fail++;console.warn(e)}).then(function(){$("stat").textContent="Uploaded "+done+" of "+a.length+(fail?" ("+fail+" failed)":"")+"...";return next()})}
+ Promise.all([next(),next()]).then(function(){$("stat").textContent="Done: "+done+" uploaded"+(fail?", "+fail+" failed (try again)":"");toast(done+" uploaded");list2()})}
+function sign(path){return call("/storage/v1/object/sign/"+BK+"/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:900})})
+ .then(function(r){return r.ok?r.json():null}).then(function(j){return j&&j.signedURL?U+"/storage/v1"+j.signedURL:null})}
+function patch(id,body){return call("/rest/v1/gemini_uploads?id=eq."+id,{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)}).then(function(r){toast(r.ok?"Saved":"Save failed")})}
+function list2(){
+ call("/rest/v1/gemini_uploads?select=id,path,filename,bytes,note,gemini_may_see,created_at&order=id.desc&limit=200").then(function(r){return r.json()}).then(function(rows){
+  var g=$("grid");g.innerHTML="";$("empty").hidden=!!(rows&&rows.length);
+  (rows||[]).forEach(function(x){
+   var d=document.createElement("div");d.className="it";
+   d.innerHTML='<img alt="'+esc(x.filename)+'"><div class="nm">'+esc(x.filename)+" · "+Math.round((x.bytes||0)/1024)+' KB</div><textarea placeholder="Note (what is this?)">'+esc(x.note||"")+'</textarea><label><input type="checkbox"'+(x.gemini_may_see?" checked":"")+'> Gemini may see this (stored only, not connected)</label>';
+   g.appendChild(d);
+   var ta=d.querySelector("textarea");ta.onblur=function(){patch(x.id,{note:ta.value})};
+   d.querySelector("input").onchange=function(e){patch(x.id,{gemini_may_see:e.target.checked})};
+   sign(x.path).then(function(u){if(u)d.querySelector("img").src=u})})
+ }).catch(function(){toast("Could not load uploads")})}
+function start(){
+ load();
+ if(!S){$("signin").hidden=false;return}
+ var now=Math.floor(Date.now()/1000);
+ var go=function(){uid=jwtSub(S.access_token);if(!uid){$("signin").hidden=false;return}$("app").hidden=false;list2()};
+ if(S.expires_at&&S.expires_at-60<now){refresh().then(go,function(){$("signin").hidden=false})}else go();
+ $("pick").onclick=function(){$("file").click()};
+ $("file").onchange=function(e){pickFiles(e.target.files);e.target.value=""};
+ var dr=$("drop");["dragenter","dragover"].forEach(function(n){dr.addEventListener(n,function(e){e.preventDefault();dr.classList.add("over")})});
+ ["dragleave","drop"].forEach(function(n){dr.addEventListener(n,function(e){e.preventDefault();dr.classList.remove("over")})});
+ dr.addEventListener("drop",function(e){pickFiles(e.dataTransfer&&e.dataTransfer.files)})}
+start();
+})();
+</script>
+</body>
+</html>
