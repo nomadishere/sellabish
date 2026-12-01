@@ -25,7 +25,7 @@ function appendText(parent, tag, text) {
   return child;
 }
 
-const metricIds = ["count-managers","count-reviewed","count-buckets","count-sub","count-active","count-today","count-done"];
+const metricIds = ["count-managers","count-reviewed","count-pass-complete","count-buckets","count-sub","count-active","count-today","count-done"];
 const closedStates = ["done","completed","closed"];
 const workingStates = ["active","in_progress","running"];
 const localDay = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -107,6 +107,7 @@ function clearPrivateView(message) {
   reviewStatus.textContent = "Sign in to start execution.";
   dispatchState = null;
   dispatchSummary.textContent = "Sign in to see the queue.";
+  document.getElementById("dispatch-next").textContent = "";
   dispatchJobs.replaceChildren();
   liveManagers.replaceChildren();
   successorList.replaceChildren();
@@ -346,6 +347,7 @@ function renderDispatch(data) {
   dispatchSummary.textContent = jobs.length
     ? active + " active · " + queued + " queued · " + complete + " completed · " + failed + " needs attention · " + stopped + " stopped" + (hosted ? " · " + hosted + " waiting for host" : "")
     : "No pass started. Go queues the connected roster.";
+  writeMetric("count-pass-complete",jobs.length ? complete : null);
   if (jobs.length) writeMetric("count-active", active);
   document.getElementById("count-dispatched").textContent = data.total_completed ?? "—";
   const next = JSON.stringify(jobs);
@@ -448,6 +450,17 @@ function renderSuccessors(data, managers) {
   }
   successorSubmit.disabled = successorBusy || !choices.length || !targets.length;
   const items = data.items || [];
+  const jobs = dispatchState?.jobs || [];
+  const active = jobs.some(j => pendingStates.includes(j.state)) || managers.some(m => pendingStates.includes(m.state)) ||
+    items.some(item => pendingStates.includes(item.state));
+  const waiting = items.filter(item => item.state === "waiting");
+  const hosted = jobs.filter(job => job.state === "host_wait").length;
+  const reason = active ? "Work is moving. Open the live hierarchy for owners and receipts."
+    : waiting.length ? "Approved assignments are waiting for a verified handoff or an available slot."
+    : hosted ? "Local queue is clear. " + hosted + " hosted chats are waiting for a sender."
+    : jobs.length ? "Idle: no approved successor is queued. A completed turn does not close the project."
+    : "Ready: no dispatch pass has started.";
+  document.getElementById("dispatch-next").textContent = reason;
   if (items.some(item => item.state === "waiting" || pendingStates.includes(item.state))) {
     startReview.disabled = true;
     if (!dispatchBusy && items.some(item => item.state === "waiting")) stopDispatch.disabled = false;

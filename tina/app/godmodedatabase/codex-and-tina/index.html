@@ -88,7 +88,7 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<script src="./view.js?v=20261201-successor-dispatch" defer></script>
+<script src="./view.js?v=20261201-queue-reasons" defer></script>
 </head>
 <body>
 <main>
@@ -104,6 +104,7 @@ main{width:min(1350px,100%)}
   <section class="dispatch-panel" aria-labelledby="dispatch-heading">
     <h2 id="dispatch-heading">Live dispatch</h2>
     <p id="dispatch-summary">Waiting for worker status…</p>
+    <p id="dispatch-next" role="status"></p>
     <div id="dispatch-jobs"></div>
     <h3>Live manager hierarchy</h3>
     <p class="muted">A completed turn is a receipt. Managers review the work and identify the next owner.</p>
@@ -136,12 +137,13 @@ main{width:min(1350px,100%)}
   <section class="metrics" aria-labelledby="metrics-heading">
     <h2 id="metrics-heading">Activity counters</h2>
     <dl>
-      <div><dt>Managers in last audit</dt><dd id="count-managers">—</dd></div>
+      <div><dt>Managers in earlier audit</dt><dd id="count-managers">—</dd></div>
       <div><dt>Live workstream managers</dt><dd id="count-live-managers">—</dd></div>
-      <div><dt>Chats reviewed</dt><dd id="count-reviewed">—</dd></div>
+      <div><dt>Chats in earlier audit</dt><dd id="count-reviewed">—</dd></div>
       <div><dt><a href="#board">Project buckets</a></dt><dd id="count-buckets">—</dd></div>
       <div><dt>Linked sub-buckets</dt><dd id="count-sub">—</dd></div>
-      <div><dt>Live Codex turns</dt><dd id="count-active">—</dd></div>
+      <div><dt>Completed chat turns this pass</dt><dd id="count-pass-complete">—</dd></div>
+      <div><dt>Live dispatch turns</dt><dd id="count-active">—</dd></div>
       <div><dt>Tasks closed today</dt><dd id="count-today">—</dd></div>
       <div><dt>Projects marked done</dt><dd id="count-done">—</dd></div>
       <div><dt>Dispatcher turns completed</dt><dd id="count-dispatched">—</dd></div>
