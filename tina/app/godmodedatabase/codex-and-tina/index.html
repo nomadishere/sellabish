@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Codex &amp; Tina · God Mode</title>
+<style>
+:root{color-scheme:dark;--background:#090909;--panel:#12100d;--ink:#eee5d3;--gold:#e3c06a;--line:#493d2a;--muted:#bcad92}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{width:min(1100px,100%);margin:auto;padding:clamp(16px,4vw,44px)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+a{color:var(--gold)}
+h1,h2{font-family:Georgia,serif;color:var(--gold)}
+h1{font-size:clamp(32px,6vw,56px);line-height:1.1;margin:24px 0 8px}
+h2{font-size:23px;margin:0 0 10px}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px;margin-top:18px}
+section{min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding:7px 0}
+summary{cursor:pointer;min-height:44px;padding-top:8px}
+p{margin:0 0 10px}
+#status,.muted{color:var(--muted)}
+</style>
+<script src="./view.js" defer></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Tina navigation"><a href="../#ryan-room">Ryan and Codex chat</a><a href="../#live-library">Your Library</a></nav>
+  <h1>Codex &amp; Tina</h1>
+  <p>Project management</p>
+  <p class="muted">Project status comes from the Library. Codex dispatch and usage tracking are awaiting a connection.</p>
+  <p id="status" role="status">Loading projects…</p>
+  <p id="signin" hidden><a href="../#codex-and-tina">Sign in to Tina and return here</a></p>
+  <div id="board"></div>
+</main>
+</body>
+</html>

@@ -195,10 +195,6 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library h3{font:600 22px Georgia,serif;color:var(--gold)}
 #live-library .library-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
 #live-library article,#live-library aside{padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:16px;background:#12100d;min-width:0}
-#project-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;white-space:normal}
-#project-board section{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
-#project-board h4{color:var(--gold);margin:0 0 8px}
-#project-board p{margin:0 0 8px}
 #library-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 #live-library details{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
 #live-library summary{cursor:pointer;color:var(--gold)}
@@ -357,6 +353,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
     </div></div>
   <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button>
     <button id="blib" type="button" hidden>Library</button>
+    <a id="codex-tina-link" class="pill" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
@@ -461,6 +458,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
 <script src="./sensors.js" defer></script>
 <script>
 (function(){
+if(location.hash==="#project-board"){location.replace("./codex-and-tina/");return}
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
 var DEF="da93f4e2-21d9-4044-89fc-a80b279c6a36",AG=["Tina","Ryan","Izzy","Waz"];
 var S=null,me=null,conv=DEF,convs=[],chats=[],saved=null,target="Tina",lastId=0,firstLoad=true;
@@ -589,7 +587,9 @@ function enter(){
     return api("/rest/v1/members?user_id=eq."+u.id+"&select=member&limit=1").then(function(r){return r.json()})
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
-    me=a[0].member;$("login").classList.add("hide");$("app").classList.remove("hide");
+    me=a[0].member;
+    if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
+    $("login").classList.add("hide");$("app").classList.remove("hide");
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
@@ -605,7 +605,8 @@ async function checkAgentChatsAccess(){
   try{
     $("agent-chats-link").hidden=!Array.isArray(await getAgentChats());
     $("blib").hidden=$("agent-chats-link").hidden;
-    if(!$("blib").hidden && ["#live-library","#project-board"].includes(location.hash))openLibrary(location.hash==="#project-board");
+    $("codex-tina-link").hidden=$("blib").hidden;
+    if(!$("blib").hidden && location.hash==="#live-library")openLibrary();
     if(!$("agent-chats-link").hidden && location.hash==="#agent-chats"){
       history.replaceState(null,"",location.pathname+location.search);
       $("agent-chats-link").click();
@@ -648,7 +649,6 @@ function closeLibrary(){
   $("library-books").replaceChildren();
   $("library-decisions").replaceChildren();
   bucketView=false;
-  projectBoardView=false;
   delete $("library-content").dataset.bucketSignature;
   $("library-content").textContent="";
 }
@@ -661,7 +661,6 @@ function showLibraryBook(id,level){
   var book=libraryBooks.find(function(item){return item.id===id});
   if(!book)return;
   bucketView=false;
-  projectBoardView=false;
   delete $("library-content").dataset.bucketSignature;
   librarySelected=id;
   libraryLevel=level||"";
@@ -714,7 +713,7 @@ function decisionCard(item){
   card.append(summary,question,explanation,form);
   return card;
 }
-var bucketView=false,projectBoardView=false,bucketItems=[];
+var bucketView=false,bucketItems=[];
 function isProjectBucket(item){return typeof item.key==="string"&&item.key.startsWith("bucket-")}
 function buildBucketFeedback(item){
   var form=document.createElement("form"),label=document.createElement("label"),
@@ -762,7 +761,6 @@ function buildBucketFeedback(item){
   return form;
 }
 function showBucketList(){
-  projectBoardView=false;
   bucketView=true;
   librarySelected=null;
   $("library-title").textContent="Current Bucket List";
@@ -814,60 +812,6 @@ function showBucketList(){
     panel.append(branch);
   });
 }
-function showProjectBoard(){
-  projectBoardView=true;
-  bucketView=false;
-  librarySelected=null;
-  $("library-title").textContent="Project Board";
-  $("library-levels").replaceChildren();
-  var panel=$("library-content"),signature=JSON.stringify(bucketItems);
-  if(panel.querySelector("#project-board")&&panel.dataset.projectSignature===signature)return;
-  panel.dataset.projectSignature=signature;
-  panel.replaceChildren();
-  var board=document.createElement("div");
-  board.id="project-board";
-  var proposals=[],queued=[],active=[],decisions=[],done=[];
-  bucketItems.forEach(function(item){
-    if(isProjectBucket(item)){
-      if(["done","completed","closed"].includes(item.status))done.push(item);
-      else if(["active","in_progress","running","blocked"].includes(item.status))active.push(item);
-      else if(item.plan_status==="approved")queued.push(item);
-      else proposals.push(item);
-    }else if(item.status==="open")decisions.push(item);
-  });
-  [
-    ["Approval Bucket",proposals,"No proposals recorded.",showBucketList,"Open Bucket List"],
-    ["Approved plans",queued,"No approved plans waiting."],
-    ["In Motion",active,"No active projects recorded in the Library."],
-    ["Justin Needs to Do",decisions,"No open decisions.",function(){
-      var first=$("library-decisions").querySelector("summary");
-      if(first)first.focus();
-    },"Open decisions"],
-    ["Done",done,"No project closeouts recorded in the Library."]
-  ].forEach(function(group){
-    var section=document.createElement("section"),heading=document.createElement("h4");
-    heading.textContent=group[0]+" · "+group[1].length;
-    section.append(heading);
-    if(!group[1].length){
-      var empty=document.createElement("p");empty.textContent=group[2];section.append(empty);
-    }
-    group[1].forEach(function(item){
-      var record=document.createElement("details"),summary=document.createElement("summary"),description=document.createElement("p");
-      summary.textContent=item.title||"Decision "+item.number;
-      description.textContent=item.text||"";
-      record.append(summary,description);
-      if(item.owner){
-        var owner=document.createElement("p");owner.textContent="Owner · "+item.owner;record.append(owner);
-      }
-      section.append(record);
-    });
-    if(group[3]&&(group[1].length||group[0]==="Approval Bucket"))section.append(libraryButton(group[4],group[3]));
-    board.append(section);
-  });
-  var source=document.createElement("p");
-  source.textContent="Status comes from the live Library. Codex chat activity and usage are awaiting a connection.";
-  panel.append(source,board);
-}
 function drawLibrary(rows){
   var log=rows.find(function(b){return b.title==="Ryan Awakens Decision Log"});
   bucketItems=log?JSON.parse(log.body):[];
@@ -892,7 +836,7 @@ function drawLibrary(rows){
   if(tree.dataset.signature!==signature||!tree.childElementCount){
     tree.dataset.signature=signature;
     tree.replaceChildren();$("library-references").replaceChildren();$("library-topics").replaceChildren();
-    $("library-references").append(libraryButton("Project Board",showProjectBoard),libraryButton("Current Bucket List",showBucketList));
+    $("library-references").append(libraryButton("Current Bucket List",showBucketList));
     ["Tina Runtime Inventory","Ryan Awakens Prime Directive"].forEach(function(title){
       var book=libraryBooks.find(function(b){return b.title===title});
       if(book)$("library-references").append(libraryButton(title.replace("Ryan Awakens ",""),function(){showLibraryBook(book.id)}));
@@ -908,8 +852,7 @@ function drawLibrary(rows){
   }
   var current=libraryBooks.find(function(b){return b.id===librarySelected});
   var latest=libraryBooks.filter(function(b){return b.title.startsWith("Codex Day Book")}).sort(function(a,b){return b.id-a.id})[0];
-  if(projectBoardView)showProjectBoard();
-  else if(bucketView)showBucketList();
+  if(bucketView)showBucketList();
   else if(current)showLibraryBook(current.id,libraryLevel);
   else if(latest)showLibraryBook(latest.id,"Full book");
   else if(libraryBooks.length)showLibraryBook(libraryBooks[0].id);
@@ -946,8 +889,7 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("focus",function(){
   if(!$("live-library").hidden)refreshLibrary();
 });
-function openLibrary(projects){
-  projectBoardView=projects===true;
+function openLibrary(){
   stopTalk();
   closeAgentChats();
   $("side").classList.remove("open");
