@@ -71,8 +71,16 @@ main{width:min(1350px,100%)}
 @media(max-width:680px){.circuit-layout{grid-template-columns:1fr}}
 @media(max-width:430px){.manager-tree{grid-template-columns:1fr}.manager-tree::before{display:none}.manager-tree details:nth-child(n+2)::before{display:none}}
 @media(prefers-reduced-motion:reduce){.circuit-node[data-pulse]{animation:none}}
+
+.dispatch-panel{margin-bottom:16px}
+#dispatch-jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:9px}
+#dispatch-jobs details{border:1px solid var(--line);border-radius:9px;padding:0 10px 5px}
+#dispatch-jobs ul{list-style:none;padding:0;margin:0}
+#dispatch-jobs li{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+#dispatch-jobs li[data-state=running]{color:var(--signal);border-color:var(--signal)}
+#dispatch-jobs li span{font-size:.83rem;color:var(--muted)}
 </style>
-<script src="./view.js?v=20261201-start-execution" defer></script>
+<script src="./view.js?v=20261201-live-dispatch" defer></script>
 </head>
 <body>
 <main>
@@ -81,9 +89,15 @@ main{width:min(1350px,100%)}
   <p>Project management</p>
   <div class="runtime">
     <button id="start-review" type="button" disabled>Go · start execution</button>
+    <button id="stop-dispatch" type="button" disabled>Stop queued work</button>
     <span id="review-status" role="status">Checking the Codex connection…</span>
   </div>
-  <p class="muted">Starts one Codex execution pass on already-approved work. The receipt and reply appear in View All below.</p>
+  <p class="muted">Runs one pass across the connected local Codex roster, up to three turns at once. Stop prevents queued chats from starting.</p>
+  <section class="dispatch-panel" aria-labelledby="dispatch-heading">
+    <h2 id="dispatch-heading">Live dispatch</h2>
+    <p id="dispatch-summary">Waiting for worker status…</p>
+    <div id="dispatch-jobs"></div>
+  </section>
   <div class="circuit-layout">
   <section class="run" aria-labelledby="run-title">
     <div class="run-heading"><h2 id="run-title">Manager tree</h2><span>December 1 closeout audit · Completed</span></div>
@@ -103,9 +117,10 @@ main{width:min(1350px,100%)}
       <div><dt>Chats reviewed</dt><dd id="count-reviewed">—</dd></div>
       <div><dt><a href="#board">Project buckets</a></dt><dd id="count-buckets">—</dd></div>
       <div><dt>Linked sub-buckets</dt><dd id="count-sub">—</dd></div>
-      <div><dt>Tasks in progress</dt><dd id="count-active">—</dd></div>
+      <div><dt>Live Codex turns</dt><dd id="count-active">—</dd></div>
       <div><dt>Tasks closed today</dt><dd id="count-today">—</dd></div>
       <div><dt>Projects marked done</dt><dd id="count-done">—</dd></div>
+      <div><dt>Dispatcher turns completed</dt><dd id="count-dispatched">—</dd></div>
       <div><dt>All-time chat closures</dt><dd>—</dd></div>
     </dl>
     <p class="muted">A dash means the connected records lack that count.</p>

@@ -105,7 +105,12 @@ function clearPrivateView(message) {
   resetExchange();
   startReview.disabled = true;
   reviewStatus.textContent = "Sign in to start execution.";
-  reviewAvailable = false;
+  dispatchState = null;
+  dispatchSummary.textContent = "Sign in to see the queue.";
+  dispatchJobs.replaceChildren();
+  dispatchSignature = "";
+  stopDispatch.disabled = true;
+  document.getElementById("count-dispatched").textContent = "—";
   managerTree.replaceChildren();
   metricIds.forEach(id => writeMetric(id, null));
   signal("library-node", false, "Sign-in required");
@@ -151,7 +156,7 @@ async function refresh() {
     signal("library-node", true, updated ? "Records updated" : "Connected", updated);
     showCompletedAudit();
     await refreshExchange(session);
-    await refreshReviewState(session);
+    await refreshDispatch(session);
     if (allView.open) await refreshAll(session);
   } catch {
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
@@ -307,73 +312,94 @@ async function refreshAll(session) {
   }
 }
 
+
 const startReview = document.getElementById("start-review");
+const stopDispatch = document.getElementById("stop-dispatch");
 const reviewStatus = document.getElementById("review-status");
-const reviewKey = "tina_codex_project_execution_v1";
-const reviewBody = "Codex, Justin clicked Go on Tina to start one project management execution pass. Identify the highest-priority already-approved task that is ready and within your access. Carry it through concrete action and verification, then advance another independent approved item if capacity allows. Respect the paused Identity/Reborn rollout and the existing boundaries on spend, deletion, private data, retirement and external communications. Do not treat permission to manage projects as approval for a new task. If an item is blocked or lacks approval, record the blocker or proposal and its owner, and pick another eligible item. Return actual completed changes, evidence, and the next owner. If you have no execution access, say exactly what is missing.";
-let reviewSending = false;
-let reviewAvailable = false;
+const dispatchSummary = document.getElementById("dispatch-summary");
+const dispatchJobs = document.getElementById("dispatch-jobs");
+let dispatchState = null, dispatchBusy = false, dispatchSignature = "";
+const pendingStates = ["queued","claimed","running"];
+const labels = {queued:"Queued",claimed:"Starting",running:"Running",completed:"Turn completed",failed:"Needs attention",stopped:"Stopped"};
 
-function readReview() {
-  try { return JSON.parse(sessionStorage.getItem(reviewKey)); }
-  catch { return null; }
+function renderDispatch(data) {
+  dispatchState = data;
+  const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+  const pending = jobs.filter(job => pendingStates.includes(job.state));
+  const queued = jobs.filter(job => job.state === "queued").length;
+  const active = jobs.filter(job => job.state === "running" || job.state === "claimed").length;
+  const complete = jobs.filter(job => job.state === "completed").length;
+  const failed = jobs.filter(job => job.state === "failed").length;
+  const stopped = jobs.filter(job => job.state === "stopped").length;
+  startReview.disabled = dispatchBusy || !data.online || pending.length > 0;
+  stopDispatch.disabled = dispatchBusy || !queued;
+  reviewStatus.textContent = data.online ? "Mac worker connected" : "Mac worker offline";
+  dispatchSummary.textContent = jobs.length
+    ? active + " active · " + queued + " queued · " + complete + " completed · " + failed + " needs attention · " + stopped + " stopped"
+    : "No pass started. Go queues the connected roster.";
+  if (jobs.length) writeMetric("count-active", active);
+  document.getElementById("count-dispatched").textContent = data.total_completed ?? "—";
+  const next = JSON.stringify(jobs);
+  if (next === dispatchSignature) return;
+  dispatchSignature = next;
+  const expanded = new Set([...dispatchJobs.querySelectorAll("details[open]")].map(el => el.dataset.group));
+  dispatchJobs.replaceChildren();
+  for (let index = 0; index < jobs.length; index += 4) {
+    const group = jobs.slice(index,index + 4);
+    const details = document.createElement("details");
+    const groupId = String(index / 4 + 1);
+    details.dataset.group = groupId;
+    details.open = expanded.has(groupId) || group.some(job => job.state === "running");
+    appendText(details,"summary","Dispatch group " + groupId + " · " + group.filter(job => pendingStates.includes(job.state)).length + " pending");
+    const list = document.createElement("ul");
+    for (const job of group) {
+      const item = document.createElement("li");
+      item.dataset.state = job.state;
+      const link = appendText(item,"a",job.title);
+      if (/^[0-9a-f-]{36}$/i.test(job.thread_id)) link.href = "codex://threads/" + job.thread_id;
+      appendText(item,"span",labels[job.state] || job.state);
+      if (job.outcome) appendText(item,"span",job.outcome);
+      list.append(item);
+    }
+    details.append(list);
+    dispatchJobs.append(details);
+  }
 }
 
-function showReview(receipt) {
-  reviewStatus.textContent = receipt?.roomId
-    ? "Execution request sent to Codex. Open View All to watch for its reply."
-    : receipt?.clientId
-      ? "Send not confirmed. Retry uses the same request."
-      : reviewAvailable ? "Codex connected · ready for one execution pass" : "Codex route unavailable";
-  startReview.disabled = reviewSending || !reviewAvailable || Boolean(receipt?.roomId);
-}
-
-async function refreshReviewState(session) {
+async function refreshDispatch(session) {
+  if (dispatchBusy) return;
   try {
-    const response = await rpc(session, "gm_tina_target_capabilities");
-    const data = response.ok ? await response.json() : null;
-    reviewAvailable = data?.codex === true;
+    const response = await rpc(session,"gm_project_dispatch",{p_action:"status"});
+    if (!response.ok) throw Error("Unavailable");
+    const data = await response.json();
+    if (!dispatchBusy && storedSession()?.a === session.a) renderDispatch(data);
   } catch {
-    reviewAvailable = false;
+    if (dispatchBusy) return;
+    startReview.disabled = true;
+    stopDispatch.disabled = true;
+    reviewStatus.textContent = "Dispatcher status unavailable";
   }
-  if (reviewSending) return;
-  const receipt = readReview();
-  const completed = receipt?.roomId && [...roomRows.values()].some(row =>
-    String(row.reply_to) === receipt.roomId && row.author === "codex-ryan" && row.recipient === "justin");
-  if (completed) {
-    sessionStorage.removeItem(reviewKey);
-    showReview(null);
-    reviewStatus.textContent = "Codex execution replied. Open View All to read it.";
-    return;
-  }
-  showReview(receipt);
 }
 
-startReview.onclick = async () => {
+async function changeDispatch(action) {
   const session = storedSession();
-  if (!session?.a || !reviewAvailable || reviewSending) return;
-  const receipt = readReview() || {clientId:crypto.randomUUID()};
-  if (receipt.roomId) return;
-  reviewSending = true;
+  if (!session?.a || dispatchBusy || (action === "start" && !dispatchState?.online)) return;
+  dispatchBusy = true;
   startReview.disabled = true;
-  reviewStatus.textContent = "Sending the execution request to Codex…";
+  stopDispatch.disabled = true;
   try {
-    sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
-    const response = await rpc(session, "gm_ryan_room_post", {
-      p_client_id:receipt.clientId, p_recipient:"codex-ryan", p_body:reviewBody
-    });
-    if (!response.ok) throw Error("Execution request not confirmed");
-    const roomId = String(await response.json());
-    if (!/^[1-9][0-9]*$/.test(roomId)) throw Error("Execution receipt missing");
-    receipt.roomId = roomId;
-    sessionStorage.setItem(reviewKey, JSON.stringify(receipt));
+    const response = await rpc(session,"gm_project_dispatch",{p_action:action});
+    if (!response.ok) throw Error("Request rejected");
+    const data = await response.json();
+    dispatchBusy = false;
+    if (storedSession()?.a === session.a) renderDispatch(data);
   } catch {
-    reviewStatus.textContent = "Send not confirmed. Retry uses the same request.";
-  } finally {
-    reviewSending = false;
-    showReview(receipt);
+    dispatchBusy = false;
+    reviewStatus.textContent = "Request not confirmed. Refresh the queue before retrying.";
   }
-};
+}
+startReview.onclick = () => changeDispatch("start");
+stopDispatch.onclick = () => changeDispatch("stop");
 
 refresh();
 setInterval(refresh, 5000);
