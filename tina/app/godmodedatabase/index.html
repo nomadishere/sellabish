@@ -60,6 +60,10 @@ html[data-mode=day] #tina-brand small{color:#125d9a}
 #menu{display:none}
 #tg{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:.5px solid var(--line)}
 #tg:empty{display:none}
+#tg button{max-width:100%;white-space:normal}
+#managed-status:empty,#managed-messages:empty{display:none}
+#managed-messages .m{margin-bottom:8px}
+#managed-status{margin:0 12px;color:var(--mut);overflow-wrap:anywhere}
 #msgs{flex:1;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;overscroll-behavior:contain}
 .m{max-width:min(720px,92%);padding:9px 12px;border-radius:14px;border:.5px solid var(--line);background:var(--card);flex:none}
 .m.me{align-self:flex-end;background:var(--me)}
@@ -425,11 +429,12 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
       <button class="pill" id="out">Sign out</button>
     </div>
     <div id="tg"></div>
+    <p id="managed-status" role="status"></p>
     <div id="msgs"></div>
     <div class="ro hide" id="ro"></div>
     <div id="ryan-files" hidden></div>
     <div id="comp">
-      <input type="file" id="ryan-file-picker" accept=".jpg,.jpeg,.png,.webp,.txt,.csv,.md,.json" hidden>
+      <input type="file" id="ryan-file-picker" multiple accept=".jpg,.jpeg,.png,.webp,.txt,.csv,.md,.json" hidden>
       <button type="button" class="pill" id="attach" hidden>Attach</button>
       <div id="compose-message"><input id="tx" placeholder="Talk to Tina" autocomplete="off" enterkeyhint="send"><button type="button" class="pill gold" id="send">Send</button></div>
       <button class="pill" id="dict" title="Dictate into the box">Dictate</button>
@@ -571,7 +576,7 @@ function enter(){
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;$("login").classList.add("hide");$("app").classList.remove("hide");
-    openConv(DEF,"Tina");loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
+    openConv(DEF,"Tina");loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
@@ -1065,14 +1070,148 @@ $("lists").onclick=function(e){
   if(b.dataset.a)openConv(DEF,b.dataset.a);else if(b.dataset.c)openConv(b.dataset.c,"ALL");else if(b.dataset.r)openSaved(b.dataset.r,b.dataset.t)
 };
 $("xs").onclick=function(){$("side").classList.remove("open")};$("menu").onclick=function(){$("side").classList.add("open")};
+var managedChoices={
+  codex:{label:"Codex",recipient:"codex-ryan",senders:["codex-ryan"]},
+  "ryan-and-codex":{label:"Ryan and Codex",recipient:"both",senders:["my-ryan","codex-ryan"]}
+};
+var managedNames={"codex-ryan":"Hosted Codex","my-ryan":"My Digital Ryan"};
+var managedStates={pending:"Queued",claimed:"Working",replied:"Replied",failed:"Failed",unavailable:"Unavailable"};
+var managedCapabilities={},managedMessages=new Map(),managedRetry=null,managedStatusBusy=false;
+function managedRoute(){return me==="Woz"&&conv===DEF&&!saved}
+function managedChoice(){return managedRoute()&&Object.hasOwn(managedChoices,target)?managedChoices[target]:null}
+async function managedRpc(name,data){
+  var response=await composerRequest("/rest/v1/rpc/"+name,{method:"POST",body:JSON.stringify(data||{})});
+  if(!response.ok)throw Object.assign(Error("HTTP "+response.status),{status:response.status});
+  return response.json();
+}
+async function loadManagedCapabilities(){
+  if(me!=="Woz")return;
+  try{managedCapabilities=await managedRpc("gm_tina_target_capabilities")||{}}
+  catch(error){managedCapabilities={}}
+  chips()
+}
+function renderManagedMessages(){
+  if(!managedRoute())return;
+  var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+  var panel=$("managed-messages");
+  if(!panel){panel=document.createElement("div");panel.id="managed-messages";box.append(panel)}
+  panel.replaceChildren();
+  managedMessages.forEach(function(message){
+    var card=document.createElement("div"),caption=document.createElement("div"),body=document.createElement("div");
+    card.className="m me";
+    caption.className="who";caption.textContent=me+" → "+managedChoices[message.selection].label;
+    body.className="w";body.textContent=message.body;
+    card.append(caption,body);panel.append(card);
+    message.participants.forEach(function(participant){
+      var reply=document.createElement("div"),name=document.createElement("div"),content=document.createElement("div");
+      reply.className="m";name.className="who";
+      name.textContent=managedNames[participant.sender]+" · "+managedStates[participant.state];
+      content.className="w";
+      content.textContent=participant.state==="replied"?participant.reply||"":
+        participant.state==="failed"?"This target could not answer.":
+        participant.state==="unavailable"?"This target is unavailable.":"";
+      reply.append(name,content);panel.append(reply)
+    });
+  });
+  if(near)box.scrollTop=box.scrollHeight
+}
+function acceptManagedStatus(message,data){
+  var expected=managedChoices[message.selection].senders;
+  if(data?.message_id!==message.id||!Array.isArray(data.participants)||
+     data.participants.length!==expected.length||
+     !expected.every(function(sender){
+       return data.participants.filter(function(p){return p.sender===sender&&Object.hasOwn(managedStates,p.state)}).length===1;
+     }))throw Error("Invalid target receipt");
+  message.participants=data.participants.map(function(participant){
+    return message.participants.find(function(known){return known.sender===participant.sender&&known.state==="replied"})||participant;
+  });
+  $("managed-status").textContent="";
+  managedMessages.set(message.id,message);
+  renderManagedMessages()
+}
+async function refreshManagedStatus(){
+  if(!managedRoute()||document.hidden||managedStatusBusy)return;
+  managedStatusBusy=true;
+  try{
+    var active=Array.from(managedMessages.values()).filter(function(message){
+      return message.participants.some(function(p){return p.state==="pending"||p.state==="claimed"});
+    });
+    for(var message of active){
+      if(!managedRoute())break;
+      try{
+          var cursor=(BigInt(message.roomId)-1n).toString(),rows;
+          do{
+            rows=await managedRpc("gm_ryan_room_read",{p_after:cursor});
+            if(!Array.isArray(rows))throw Error("Room read failed");
+            var replies=rows.filter(function(row){return String(row.reply_to)===message.roomId&&row.recipient==="justin"});
+            message.participants=message.participants.map(function(participant){
+              var reply=replies.find(function(row){return row.author===participant.sender});
+              return reply?{sender:participant.sender,state:"replied",reply:reply.body}:participant;
+            });
+            var last=String(rows.at(-1)?.id||cursor);
+            if(!/^[0-9]+$/.test(last)||BigInt(last)<=BigInt(cursor))break;
+            cursor=last;
+          }while(rows.length===100&&managedRoute());
+          renderManagedMessages();
+        if(message.participants.some(function(p){return p.state==="pending"||p.state==="claimed"})){
+          acceptManagedStatus(message,await managedRpc("gm_tina_target_status",{p_message_id:message.id}));
+        }
+        $("managed-status").textContent="";
+      }
+      catch(error){if(managedRoute())$("managed-status").textContent=managedChoices[message.selection].label+" status could not refresh. Retrying automatically."}
+    }
+  }finally{managedStatusBusy=false}
+}
+async function sendManaged(selection,body,draft){
+  var choice=managedChoices[selection],input=$("tx");
+  if(managedCapabilities[selection]!==true){
+    $("err2").textContent=choice.label+" is unavailable.";
+    return;
+  }
+  if(body.length>2000){$("err2").textContent=choice.label+" accepts up to 2,000 characters.";return}
+  if(managedRetry&&(managedRetry.selection!==selection||managedRetry.body!==body)){
+    $("err2").textContent="Confirm the earlier "+managedChoices[managedRetry.selection].label+" send by retrying its original message.";
+    return;
+  }
+  var message=managedRetry||{id:crypto.randomUUID(),selection:selection,body:body,participants:[]};
+  managedRetry=message;
+  messageSending=true;$("send").disabled=true;$("err2").textContent="";
+  try{
+    var roomId=String(await managedRpc("gm_ryan_room_post",{p_client_id:message.id,p_recipient:choice.recipient,p_body:body}));
+    if(!/^[1-9][0-9]*$/.test(roomId))throw Error("Invalid Room receipt");
+    message.roomId=roomId;
+    acceptManagedStatus(message,{message_id:message.id,participants:choice.senders.map(function(sender){
+      return {sender:sender,state:"pending"};
+    })});
+    refreshManagedStatus();
+    managedRetry=null;
+    if(managedRoute()&&target===selection&&input.value===draft)input.value="";
+  }catch(error){
+    var rejected=[400,401,403,404,409,422].includes(error.status);
+    if(rejected)managedRetry=null;
+    if(managedRoute())$("err2").textContent=choice.label+(rejected?
+      " send was rejected ("+error.status+"). Your draft is still here.":
+      " send could not be confirmed. Retry the same message to keep its ID.");
+  }finally{messageSending=false;$("send").disabled=false;rearmTalk()}
+}
+
 function chips(){
   var c=convs.filter(function(x){return x.id===conv})[0],mem=conv===DEF?AG:(c?(c.members||[]).filter(function(m){return AG.indexOf(m)>=0}):[]);
+  $("managed-status").textContent="";
   if(saved||!mem.length){$("tg").innerHTML="";return}
+  if(managedRoute())mem=mem.filter(function(a){return a!=="Codex"});
   var h=conv===DEF?"":'<button class="pill'+(target==="ALL"?' on':'')+'" data-t="ALL">Everyone in group</button>';
-  mem.forEach(function(a){h+='<button class="pill'+(target===a?' on':'')+'" data-t="'+a+'">'+a+'</button>'});$("tg").innerHTML=h
+  mem.forEach(function(a){h+='<button class="pill'+(target===a?' on':'')+'" data-t="'+a+'">'+a+'</button>'});
+  if(managedRoute())Object.keys(managedChoices).forEach(function(key){
+    var label=managedChoices[key].label,pressed=target===key;
+    h+='<button type="button" class="pill'+(pressed?' on':'')+'" aria-pressed="'+pressed+'" data-t="'+key+'">'+label+'</button>';
+  });
+  $("tg").innerHTML=h;
+  var choice=managedChoice();
+  if(choice&&managedCapabilities[target]!==true)$("managed-status").textContent=choice.label+" is unavailable.";
 }
-$("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(target!==b.dataset.t)stopTalkForRouteChange();target=b.dataset.t;if(conv===DEF&&target==="Ryan"){openConv(conv,target);return}if(conv===DEF)$("title").textContent=target;ph();chips();drawSide()};
-function ph(){updateRyanAttachment();if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+target}
+$("tg").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(target!==b.dataset.t)stopTalkForRouteChange();target=b.dataset.t;if(conv===DEF&&target==="Ryan"){openConv(conv,target);return}if(conv===DEF)$("title").textContent=managedChoice()?.label||target;ph();chips();if(managedChoice())$("tg").querySelector('[data-t="'+target+'"]')?.focus();drawSide()};
+function ph(){updateRyanAttachment();if(saved){$("tx").placeholder="Talk to "+agentOf(savedT)+" in this chat";return}$("tx").placeholder=target==="ALL"?"Message the group":"Talk to "+(managedChoice()?.label||target)}
 function openConv(id,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();
   if(id===DEF&&t==="Ryan"){
     var version=VERS.find(function(v){return Number(v.id)===51&&v.agent==="Dream Developer"});
@@ -1096,14 +1235,15 @@ function openSaved(ref,t){document.body.classList.remove("nochat");$("bchat").cl
 function poll(force){
   if(saved||!S||(document.hidden&&!force))return;var id=conv;
   api("/rest/v1/messages?conversation_id=eq."+id+"&order=id.desc&limit=80&select=id,speaker_name,words,created_at").then(function(r){return r.json()}).then(function(a){
-    if(id!==conv||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
+    if(id!==conv||saved||!Array.isArray(a))return;a=a.filter(function(m){return (m.words||"").indexOf("[[ctx:")!==0});a.reverse();var tail=a.length?a[a.length-1].id:0;if(tail===lastId&&!force&&!firstLoad)return;
     var prev=lastId,fresh=a.filter(function(m){return m.id>prev&&m.speaker_name!==me});lastId=tail;
     var h="";a.forEach(function(m){var mine=m.speaker_name===me;h+='<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>'});
     var box=$("msgs"),near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML=h||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';if(near||firstLoad)box.scrollTop=box.scrollHeight;
+    renderManagedMessages();
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
 }
-var ryanAuthUser="",ryanQueuedFile=null,ryanUploading=false;
+var ryanAuthUser="",ryanQueue=[],ryanUploading=false,ryanPendingBatch=null,ryanQueueOwner=null;
 var ryanAttachmentMarker="\n[[ryan-attachments:";
 var ryanBucket="tina-ryan-attachments";
 var ryanMimeByExtension={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
@@ -1114,22 +1254,28 @@ function ryanAttachmentActive(){
 function updateRyanAttachment(){
   var active=ryanAttachmentActive();
   $("attach").hidden=!active;
-  if(!active)ryanQueuedFile=null;
-  $("ryan-files").hidden=!ryanQueuedFile;
-  $("ryan-files").textContent=ryanQueuedFile?"Attached: "+ryanQueuedFile.name:"";
-  $("attach").textContent=ryanQueuedFile?"Remove file":"Attach"
+  var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser;
+  $("ryan-files").hidden=!active||!ownsQueue;
+  $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded":"";
+  $("attach").textContent=ownsQueue?"Add files":"Attach";
+  $("attach").disabled=ryanUploading;
 }
 $("attach").onclick=function(){
-  if(ryanUploading)return;
-  if(ryanQueuedFile){ryanQueuedFile=null;updateRyanAttachment()}
-  else if(ryanAttachmentActive())$("ryan-file-picker").click()
+  if(!ryanUploading&&ryanAttachmentActive())$("ryan-file-picker").click()
 };
 $("ryan-file-picker").onchange=function(){
-  var file=this.files[0];this.value="";
-  if(!file||!ryanAttachmentActive())return;
-  var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
-  if(!mime||!file.size||file.size>5*1024*1024){toast("Use an image or text file up to 5 MB.");return}
-  ryanQueuedFile=file;updateRyanAttachment()
+  var files=Array.from(this.files);this.value="";
+  if(!ryanAttachmentActive()||ryanUploading)return;
+  if(ryanQueue.length&&ryanQueueOwner!==ryanAuthUser){toast("Sign back in to resume the existing upload queue.");return}
+  ryanQueueOwner=ryanAuthUser;
+  var rejected=0;
+  files.forEach(function(file){
+    var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
+    if(!mime||!file.size||file.size>5*1024*1024){rejected++;return}
+    ryanQueue.push({file:file,mime:mime,path:null,uploaded:false})
+  });
+  if(rejected)toast(rejected+" skipped: use image or text files up to 5 MB.");
+  updateRyanAttachment()
 };
 function ryanAttachmentDisplay(words){
   var at=words.lastIndexOf(ryanAttachmentMarker);
@@ -1145,33 +1291,58 @@ function composerRequest(path,options){
   return api(path,Object.assign({},options,{signal:controller.signal})).finally(function(){clearTimeout(timer)});
 }
 async function sendRyanAttachment(text){
-  var file=ryanQueuedFile,key=saved;
-  var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
-  var path=ryanBucket+"/"+ryanAuthUser+"/"+crypto.randomUUID();
-  ryanUploading=true;$("send").disabled=true;
+  var key=saved,user=ryanAuthUser,speaker=me,completed=0;
+  if(!user||ryanQueueOwner!==user){$("err2").textContent="Sign back in to resume the existing upload queue.";return}
+  ryanUploading=true;$("send").disabled=true;updateRyanAttachment();
   try{
-    var upload=await composerRequest("/storage/v1/object/"+path,{method:"POST",headers:{"Content-Type":mime},body:file});
-    if(!upload.ok)throw new Error("Could not upload the file.");
-    var signing=await composerRequest("/storage/v1/object/sign/"+path,{method:"POST",body:JSON.stringify({expiresIn:3600})});
-    if(!signing.ok)throw new Error("Could not grant Ryan access to the file.");
-    var signed=(await signing.json()).signedURL;
-    if(typeof signed!=="string"||!signed.startsWith("/object/sign/"+path+"?"))throw new Error("Unexpected file link.");
-    if(saved!==key)throw new Error("Chat changed. Select the file again in Ryan’s chat.");
-    var metadata=JSON.stringify([{name:file.name.slice(0,120),mime:mime,url:U+"/storage/v1"+signed}]);
-    var sent=await composerRequest("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},
-      body:JSON.stringify({conversation_id:DEF,speaker_name:me,words:"[[ctx:-|a:Ryan|v:51]] "+
-        (text||"Analyze this attachment.")+ryanAttachmentMarker+metadata+"]]"})});
-    if(!sent.ok)throw new Error("Could not send the attachment to Ryan.");
-    ryanQueuedFile=null;$("tx").value="";$("err2").textContent="";pollCtx(true)
-  }catch(e){$("err2").textContent=e.name==="AbortError"?"Attachment request timed out. Your draft is still here.":e.message||"Could not send the attachment."}
+    while(ryanQueue.length){
+      if(saved!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to Ryan’s chat to continue.");
+      var batch=ryanQueue.slice(0,2);
+      if(!ryanPendingBatch){
+        var metadata=[];
+        for(var i=0;i<batch.length;i++){
+          var item=batch[i];
+          if(!item.path)item.path=ryanBucket+"/"+user+"/"+crypto.randomUUID();
+          if(!item.uploaded){
+            var upload=await composerRequest("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file});
+            if(!upload.ok&&upload.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.");
+            item.uploaded=true;updateRyanAttachment()
+          }
+          var signing=await composerRequest("/storage/v1/object/sign/"+item.path,{method:"POST",body:JSON.stringify({expiresIn:3600})});
+          if(!signing.ok)throw new Error("Could not sign "+item.file.name+". Press Send to retry.");
+          var signed=(await signing.json()).signedURL;
+          if(typeof signed!=="string"||!signed.startsWith("/object/sign/"+item.path+"?"))throw new Error("Unexpected file link.");
+          metadata.push({name:item.file.name.slice(0,120),mime:item.mime,url:U+"/storage/v1"+signed})
+        }
+        var words="[[ctx:-|a:Ryan|v:51]] "+(text||"Analyze these attachments.")+ryanAttachmentMarker+JSON.stringify(metadata)+"]]";
+        ryanPendingBatch={body:JSON.stringify({conversation_id:DEF,speaker_name:speaker,words:words}),words:words,uncertain:false}
+      }
+      if(saved!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to Ryan’s chat to continue.");
+      if(ryanPendingBatch.uncertain){
+        var check=await composerRequest("/rest/v1/messages?select=id&conversation_id=eq."+encodeURIComponent(DEF)+"&words=eq."+encodeURIComponent(ryanPendingBatch.words)+"&limit=1",{method:"GET"});
+        if(!check.ok||!(await check.json()).length)throw new Error("Delivery is unconfirmed. The files are still queued. Check Ryan’s chat, then press Send to verify again.")
+      }else{
+        ryanPendingBatch.uncertain=true;
+        var sent=await composerRequest("/rest/v1/messages",{method:"POST",headers:{Prefer:"return=minimal"},body:ryanPendingBatch.body});
+        if(!sent.ok){
+          if(sent.status<500)ryanPendingBatch.uncertain=false;
+          throw new Error("Could not confirm this batch. Press Send to retry or verify delivery.")
+        }
+      }
+      ryanPendingBatch=null;ryanQueue.splice(0,batch.length);completed+=batch.length;
+      $("err2").textContent=completed+" sent · "+ryanQueue.length+" left";updateRyanAttachment();pollCtx(true)
+    }
+    if(saved===key&&$("tx").value.trim()===text)$("tx").value="";
+  }catch(e){$("err2").textContent=e.name==="AbortError"?"Attachment request timed out. Your queue is still here.":e.message||"Could not send the attachments."}
   finally{ryanUploading=false;$("send").disabled=false;updateRyanAttachment();rearmTalk()}
 }
 var messageSending=false;
 async function send(text){
   if(ryanUploading||messageSending)return;
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
-  if(ryanQueuedFile&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
+  if(ryanQueue.length&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
   if(!value){$("err2").textContent="Type a message first.";input.focus();return}
+  if(managedChoice()){await sendManaged(target,value,draft);return}
   var context=saved,conversation=conv,recipient=target;
   if(context){
     var ref=context.indexOf("ver:")===0?"-":context;
