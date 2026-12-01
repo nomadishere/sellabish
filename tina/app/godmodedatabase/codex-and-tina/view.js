@@ -109,6 +109,9 @@ function clearPrivateView(message) {
   dispatchSummary.textContent = "Sign in to see the queue.";
   dispatchJobs.replaceChildren();
   liveManagers.replaceChildren();
+  successorList.replaceChildren();
+  successorSubmit.disabled = true;
+  successorSignature = "";
   managerSignature = "";
   writeMetric("count-live-managers",null);
   dispatchSignature = "";
@@ -325,7 +328,7 @@ const liveManagers = document.getElementById("live-managers");
 let managerSignature = "";
 let dispatchState = null, dispatchBusy = false, dispatchSignature = "";
 const pendingStates = ["queued","claimed","running"];
-const labels = {queued:"Queued",claimed:"Starting",running:"Running",completed:"Turn completed",failed:"Needs attention",stopped:"Stopped"};
+const labels = {queued:"Queued",claimed:"Starting",running:"Running",completed:"Turn completed",failed:"Needs attention",stopped:"Stopped",host_wait:"Waiting for host connection",waiting:"Approved · waiting for handoff"};
 
 function renderDispatch(data) {
   dispatchState = data;
@@ -336,11 +339,12 @@ function renderDispatch(data) {
   const complete = jobs.filter(job => job.state === "completed").length;
   const failed = jobs.filter(job => job.state === "failed").length;
   const stopped = jobs.filter(job => job.state === "stopped").length;
+  const hosted = jobs.filter(job => job.state === "host_wait").length;
   startReview.disabled = dispatchBusy || !data.online || pending.length > 0;
-  stopDispatch.disabled = dispatchBusy || !queued;
+  stopDispatch.disabled = dispatchBusy || (!queued && !hosted);
   reviewStatus.textContent = data.online ? "Mac worker connected" : "Mac worker offline";
   dispatchSummary.textContent = jobs.length
-    ? active + " active · " + queued + " queued · " + complete + " completed · " + failed + " needs attention · " + stopped + " stopped"
+    ? active + " active · " + queued + " queued · " + complete + " completed · " + failed + " needs attention · " + stopped + " stopped" + (hosted ? " · " + hosted + " waiting for host" : "")
     : "No pass started. Go queues the connected roster.";
   if (jobs.length) writeMetric("count-active", active);
   document.getElementById("count-dispatched").textContent = data.total_completed ?? "—";
@@ -411,6 +415,85 @@ function renderManagers(managers) {
   }
 }
 
+const successorForm = document.getElementById("successor-form");
+const successorList = document.getElementById("successor-list");
+const successorManager = document.getElementById("successor-manager");
+const successorTarget = document.getElementById("successor-target");
+const successorSubmit = document.getElementById("successor-submit");
+const successorStatus = document.getElementById("successor-status");
+let successorSignature = "", optionSignature = "", successorBusy = false;
+
+function setOptions(select, values) {
+  const current = select.value;
+  select.replaceChildren();
+  for (const [value, label] of values) {
+    const option = appendText(select,"option",label);
+    option.value = value;
+  }
+  if (values.some(([value]) => value === current)) select.value = current;
+}
+
+function renderSuccessors(data, managers) {
+  const eligibleManagers = managers.filter(m => !["failed","stopped"].includes(m.state));
+  const choices = eligibleManagers.map(m => [
+    [m.run_id,m.layer,m.slot].join(":"),
+    (m.layer === 1 ? "Workstream " : "Branch ") + m.slot + " · " + (labels[m.state] || m.state)
+  ]);
+  const targets = (data.targets || []).map(t => [t.id,t.title]);
+  const nextOptions = JSON.stringify([choices,targets]);
+  if (nextOptions !== optionSignature) {
+    optionSignature = nextOptions;
+    setOptions(successorManager,choices);
+    setOptions(successorTarget,targets);
+  }
+  successorSubmit.disabled = successorBusy || !choices.length || !targets.length;
+  const items = data.items || [];
+  if (items.some(item => item.state === "waiting" || pendingStates.includes(item.state))) {
+    startReview.disabled = true;
+    if (!dispatchBusy && items.some(item => item.state === "waiting")) stopDispatch.disabled = false;
+  }
+  const next = JSON.stringify(items);
+  if (next === successorSignature) return;
+  successorSignature = next;
+  successorList.replaceChildren();
+  if (!items.length) appendText(successorList,"p","No approved successor queued in this pass.");
+  for (const item of items) {
+    const row = document.createElement("article");
+    row.dataset.state = item.state;
+    const title = appendText(row,"a",item.title);
+    if (/^[0-9a-f-]{36}$/i.test(item.thread_id)) title.href = "codex://threads/" + item.thread_id;
+    appendText(row,"p",(labels[item.state] || item.state) + " · after " + (item.layer === 1 ? "workstream " : "branch ") + item.slot);
+    appendText(row,"p",item.scope);
+    if (item.outcome) appendText(row,"p",item.outcome);
+    successorList.append(row);
+  }
+}
+
+successorForm.onsubmit = async event => {
+  event.preventDefault();
+  const session = storedSession();
+  if (!session?.a || successorBusy) return;
+  const [run,layer,slot] = successorManager.value.split(":").map(Number);
+  if (!run || !layer || !slot || !successorTarget.value) return;
+  const scope = document.getElementById("successor-scope");
+  const approval = document.getElementById("successor-approval");
+  successorBusy = true;
+  successorSubmit.disabled = true;
+  try {
+    const response = await rpc(session,"gm_project_successors",{p_run:run,p_layer:layer,p_slot:slot,
+      p_thread:successorTarget.value,p_scope:scope.value.trim(),p_approval:approval.value.trim()});
+    if (!response.ok) throw Error("Approval not recorded");
+    scope.value = "";
+    approval.value = "";
+    successorStatus.textContent = "Approval recorded. The worker will start it after the handoff.";
+  } catch {
+    successorStatus.textContent = "Approval was not confirmed. Your scope is still here.";
+  } finally {
+    successorBusy = false;
+    refreshDispatch(session);
+  }
+};
+
 async function refreshDispatch(session) {
   if (dispatchBusy) return;
   try {
@@ -419,8 +502,13 @@ async function refreshDispatch(session) {
     const data = await response.json();
     if (dispatchBusy || storedSession()?.a !== session.a) return;
     renderDispatch(data);
-    const managerResponse = await rpc(session,"gm_project_dispatch_managers");
-    if (managerResponse.ok && storedSession()?.a === session.a) renderManagers(await managerResponse.json());
+    const [managerResponse, successorResponse] = await Promise.all([
+      rpc(session,"gm_project_dispatch_managers"),rpc(session,"gm_project_successors")
+    ]);
+    if (!managerResponse.ok || !successorResponse.ok || storedSession()?.a !== session.a) return;
+    const managers = await managerResponse.json();
+    renderManagers(managers);
+    renderSuccessors(await successorResponse.json(), managers);
   } catch {
     if (dispatchBusy) return;
     startReview.disabled = true;

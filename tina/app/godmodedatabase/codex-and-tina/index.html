@@ -80,8 +80,15 @@ main{width:min(1350px,100%)}
 #dispatch-jobs li[data-state=running]{color:var(--signal);border-color:var(--signal)}
 #dispatch-jobs li span{font-size:.83rem;color:var(--muted)}
 #live-managers{display:grid;gap:8px;margin-top:12px} #live-managers details{border:1px solid var(--line);border-radius:8px;padding:0 10px 8px} #live-managers li{padding:5px 0} #live-managers li span{color:var(--muted)}
+
+#successor-form{display:grid;gap:10px;max-width:48rem}
+#successor-form label{display:grid;gap:4px}
+#successor-form input,#successor-form select,#successor-form textarea{min-width:0;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+#successor-form button{min-height:44px;justify-self:start}
+#successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+#successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<script src="./view.js?v=20261201-manager-dispatch" defer></script>
+<script src="./view.js?v=20261201-successor-dispatch" defer></script>
 </head>
 <body>
 <main>
@@ -101,6 +108,19 @@ main{width:min(1350px,100%)}
     <h3>Live manager hierarchy</h3>
     <p class="muted">A completed turn is a receipt. Managers review the work and identify the next owner.</p>
     <div id="live-managers" aria-label="Live manager hierarchy"></div>
+    <h3 id="successors-heading">Next approved assignments</h3>
+    <p class="muted">An approved assignment starts once its manager handoff is verified and a slot opens.</p>
+    <div id="successor-list" aria-labelledby="successors-heading"></div>
+    <details><summary>Approve a next assignment</summary>
+      <form id="successor-form">
+        <label>After manager handoff <select id="successor-manager" required></select></label>
+        <label>Destination chat <select id="successor-target" required></select></label>
+        <label>Exact scope <textarea id="successor-scope" minlength="10" maxlength="3000" rows="3" required></textarea></label>
+        <label>Approval reference, if applicable <input id="successor-approval" maxlength="400"></label>
+        <button id="successor-submit" type="submit" disabled>Approve and queue</button>
+        <span id="successor-status" role="status"></span>
+      </form>
+    </details>
   </section>
   <div class="circuit-layout">
   <section class="run" aria-labelledby="run-title">
