@@ -1193,12 +1193,12 @@ async function send(text){
   }finally{messageSending=false;$("send").disabled=false;rearmTalk()}
 }
 $("send").onclick=function(){send()};$("tx").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send()}});
+var aq=[],aplay=false,cur=null;
 function snd(){$("snd").textContent=sound?"Sound on":"Sound off";$("snd").classList.toggle("on",sound);ls("gm_snd",sound?"1":"0");if(!sound){cancelPlayback();rearmTalk()}}
 $("snd").onclick=function(){sound=!sound;snd()};snd();
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return /en[-_]US/i.test(x.lang)&&/(samantha|ava|allison|zoe|google us english)/i.test(x.name)})[0]||v.filter(function(x){return /^en/i.test(x.lang)})[0]}
-var aq=[],aplay=false,cur=null;
 function cancelPlayback(){
-  aq.length=0;aplay=false;
+  if(aq)aq.length=0;aplay=false;
   var audio=cur;cur=null;
   if(audio){audio.onended=null;audio.onerror=null;audio.pause()}
 }
