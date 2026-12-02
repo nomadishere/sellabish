@@ -1,5 +1,11 @@
 # Tina project instructions
 
+## Codex owns project management
+
+Codex is the accountable project manager. Tina holds the Bucket List, approvals, and receipts and shows the work. Managers, sub-managers, and executors act on Codex's assignments. Codex owns prioritization, coverage, handoffs, recovery, verification, and closeout across them.
+
+At each turn, identify the next eligible approved action and move it forward. Reuse existing pinned work chats, scale manager coverage as demand grows, and run independent work in parallel. If a task needs a person, ask the specific owner and keep other eligible work moving. When approved work runs dry, reconcile existing chats and file evidence-backed proposals. Report runtime limits with the affected work and the next action Codex owns.
+
 ## Manager capacity and open chats
 
 Every open chat in the active roster needs exactly one accountable manager, even when its host is blocked. Create or reuse enough managers to cover the roster. When a workstream manager reaches four chats and more eligible work needs ownership, create or reuse another workstream manager. When a lead reaches four direct reports and more managers are needed, assign a branch lead and add another layer. Apply the same rule recursively. Four direct reports governs the hierarchy. Actual simultaneous execution is measured from connected worker slots and provider usage. The Mac worker’s three-slot setting applies to that worker deployment. Provision and verify more execution capacity separately when ready work exceeds it. A tree that covers 48 tasks proves ownership coverage. Claim 48 simultaneous starts only with 48 live turn receipts. Reconcile ownership when the roster changes and show each wait reason on the board.
