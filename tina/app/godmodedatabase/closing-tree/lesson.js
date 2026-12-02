@@ -407,4 +407,12 @@ for (const [title, text] of scenes) {
 showScene();
 renderBranch();
 
+window.lessonSaveAnswer = (question, answer) => {
+  const entry = {question: String(question).slice(0, 500), reply: String(answer).slice(0, 1000), proposal: "Spoken answer recorded in the cartoon lesson.", scene: "Cartoon lesson", sessionStartedAt, clientId: (crypto.randomUUID ? crypto.randomUUID() : null), savedAt: new Date().toISOString(), status: "Answer", cloudPending: true};
+  entries.push(entry);
+  retain();
+  renderBranch();
+  return cloudSaveEntry(entry).then(r => { if (r.ok) { entry.cloudPending = false; retain(); renderBranch(); } return r; });
+};
+
 cloudLoad();
