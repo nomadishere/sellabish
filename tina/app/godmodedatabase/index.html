@@ -603,7 +603,7 @@ function enter(){
     me=a[0].member;
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");
-    openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
+    openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
