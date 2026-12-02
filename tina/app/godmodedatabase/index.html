@@ -531,7 +531,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
       <button type="button" class="pill" id="attach" hidden>Attach</button>
       <div id="compose-message"><input id="tx" placeholder="Talk to Tina" autocomplete="off" enterkeyhint="send"><button type="button" class="pill gold" id="send">Send</button></div>
       <button class="pill" id="dict" title="Dictate into the box">Dictate</button>
-      <button class="pill" id="talk" title="Hands-free: you speak, they answer out loud">Talk</button>
+      <button class="pill" id="talk" aria-pressed="false" title="Hands-free: you speak, they answer out loud">Talk</button>
       <button class="pill" id="rec" title="Record a voice memo and save it">Record</button>
     </div>
     <div class="err" id="err2" role="status" style="padding:0 14px"></div>
@@ -1781,7 +1781,7 @@ function abortTalkRecognition(){
 }
 function stopTalk(){
   if(!talking)return;
-  talking=false;talkEpoch++;abortTalkRecognition();ui()
+  talking=false;talkEpoch++;abortTalkRecognition();$("err2").textContent="";ui()
 }
 function stopTalkForRouteChange(){
   stopTalk();
@@ -1798,14 +1798,15 @@ function rearmTalk(){
 }
 function listen(){
   function fail(message){
-    talking=false;dictating=false;ui();toast(message)
+    talking=false;dictating=false;ui();$("err2").textContent=message
   }
-  if(!SR){fail("Speech recognition is unavailable in this browser.");return}
+  if(!SR){fail("This browser cannot transcribe live speech. Open Tina in Chrome and allow microphone access.");return}
   var previous=recog,current,finalTranscript="";
   recog=null;
   if(previous){try{previous.abort()}catch(e){}}
   try{
     current=recog=new SR();
+    current.onstart=function(){if(recog===current)$("err2").textContent="Listening…"};
     current.lang="en-US";current.interimResults=true;current.continuous=dictating&&!talking;
     current.onresult=function(e){
       if(recog!==current)return;
@@ -1817,7 +1818,7 @@ function listen(){
     current.onend=function(){
       if(recog!==current)return;
       recog=null;
-      if(talking){var text=finalTranscript.trim();if(text)send(text).finally(rearmTalk);else rearmTalk()}
+      if(talking){$("err2").textContent="";var text=finalTranscript.trim();if(text)send(text).finally(rearmTalk);else rearmTalk()}
       else if(dictating){setTimeout(function(){if(dictating&&!recog)listen()},250)}
     };
     current.onerror=function(e){
@@ -1828,12 +1829,22 @@ function listen(){
         :"Dictation stopped ("+(e.error||"microphone error")+"). Try again.";
       fail(message)
     };
+    $("err2").textContent="Starting microphone…";
     current.start()
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
-function ui(){$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
+function ui(){$("talk").setAttribute("aria-pressed",String(talking));$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
 $("dict").onclick=function(){if(dictating){dictating=false;stopRec()}else{stopTalk();dictating=true;listen()}ui()};
-$("talk").onclick=function(){if(talking){stopTalk();cancelPlayback();if(window.speechSynthesis)speechSynthesis.cancel()}else{dictating=false;talking=true;if(!sound){sound=true;snd()}if(!cur)listen()}ui()};
+$("talk").onclick=function(){
+  cancelPlayback();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(talking){stopTalk();return}
+  dictating=false;
+  talking=true;
+  if(!sound){sound=true;snd()}
+  listen();
+  ui();
+};
 $("rec").onclick=function(){
   if(mr&&mr.state==="recording"){mr.stop();return}
   if(!navigator.mediaDevices){toast("No microphone access in this browser.");return}
