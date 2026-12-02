@@ -432,6 +432,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <button id="closing-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Closing with Indra</button>
     <button id="behavior-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader</button>
     <button id="behavior2-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader v2</button>
+    <button id="pointers-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Pointers, moments &amp; books</button>
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
@@ -487,7 +488,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <div id="search-results" hidden aria-live="polite"></div>
     <button type="button" class="pill" id="agent-chats-link" aria-controls="agent-chats" hidden>Agent Chats</button>
     <button type="button" class="pill" id="closing-side">Closing with Indra</button>
-    <button type="button" class="pill" id="behavior-side">Behavior loader</button><button type="button" class="pill" id="behavior2-side">Behavior loader v2</button>
+    <button type="button" class="pill" id="behavior-side">Behavior loader</button><button type="button" class="pill" id="behavior2-side">Behavior loader v2</button><button type="button" class="pill" id="pointers-side">Pointers, moments &amp; books</button>
     <div id="lists"></div>
   </aside>
 
@@ -2160,8 +2161,9 @@ $("bchat").classList.add("on");
   var lib=$("live-library"),ac=$("agent-chats");if(!lib.hidden)$("live-library-back").click();if(!ac.hidden)$("agent-chats-back").click();
   frame.setAttribute("data-view","behavior");frame.src=u;panel.hidden=false;btn.classList.remove("on");btn.setAttribute("aria-expanded","false");bl.classList.add("on");bl.setAttribute("aria-expanded","true");
   var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}}
- var BL2="/indra/behavior-loader-v2/?embed=1&v=3";bl.onclick=function(){openBL(BL)};$("behavior-side").onclick=function(){openBL(BL)};$("behavior2-link").onclick=function(){openBL(BL2)};$("behavior2-side").onclick=function(){openBL(BL2)};
+ var BL2="/indra/behavior-loader-v2/?embed=1&v=3";bl.onclick=function(){openBL(BL)};$("behavior-side").onclick=function(){openBL(BL)};$("behavior2-link").onclick=function(){openBL(BL2)};$("behavior2-side").onclick=function(){openBL(BL2)}; var PB="/indra/pointers-books/?embed=1&v=2";$("pointers-link").onclick=function(){openBL(PB)};$("pointers-side").onclick=function(){openBL(PB)};
  var hh=decodeURIComponent(location.hash||"").toLowerCase().replace(/[^a-z]/g,"");
+ if(hh==="pointersmomentsbooks"||hh==="pointersbooks"){var t3=0,iv3=setInterval(function(){if(!$("app").classList.contains("hide")||++t3>60){clearInterval(iv3);if(!$("app").classList.contains("hide"))openBL(PB)}},500)}
  if(hh==="behaviorloader"||hh==="behaviorloaderv"){var t2=0,iv2=setInterval(function(){if(!$("app").classList.contains("hide")||++t2>60){clearInterval(iv2);if(!$("app").classList.contains("hide"))openBL(hh==="behaviorloaderv"?BL2:BL)}},500)}
  if(location.hash==="#closing"){var tries=0,iv=setInterval(function(){if(!$("app").classList.contains("hide")||++tries>60){clearInterval(iv);if(!$("app").classList.contains("hide"))btn.click()}},500)}
  var ct=$("codex-tina-link");if(ct)ct.addEventListener("click",function(){if(frame.getAttribute("data-view")==="closing"||frame.getAttribute("data-view")==="behavior"){frame.removeAttribute("src");panel.hidden=true}bl.classList.remove("on");frame.setAttribute("data-view","codex");btn.classList.remove("on");btn.setAttribute("aria-expanded","false")},true);
