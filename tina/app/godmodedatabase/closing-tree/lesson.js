@@ -23,6 +23,7 @@ try {
 } catch { entries = []; }
 let step = 0;
 let pending = null;
+let cloudSaving = false;
 let speech = null;
 const sessionStartedAt = new Date().toISOString();
 const Audio = window.AudioContext || window.webkitAudioContext;
@@ -255,6 +256,14 @@ function renderBranch() {
     const proposal = document.createElement("p");
     proposal.textContent = String(entry.proposal);
     item.append(question, proposal);
+    if (entry.cloudPending && entry.clientId) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Retry God Mode save";
+      retry.disabled = cloudSaving;
+      retry.onclick = () => saveToGodMode(entry);
+      item.append(retry);
+    }
     list.append(item);
   }
 }
@@ -263,16 +272,28 @@ function renderBranch() {
 const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
 const SBK = "sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
 async function cloudToken() {
+  async function getToken() {
+    const session = JSON.parse(localStorage.getItem("godmode_session_v1") || "null");
+    if (session?.a && session.e > Math.floor(Date.now() / 1000) + 30) return session.a;
+    if (!session?.r) return null;
+    const response = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: {apikey: SBK, "Content-Type": "application/json"},
+      body: JSON.stringify({refresh_token: session.r})
+    });
+    if (!response.ok) return null;
+    const updated = await response.json();
+    const current = JSON.parse(localStorage.getItem("godmode_session_v1") || "null");
+    if (current?.r !== session.r) return current?.a || null;
+    localStorage.setItem("godmode_session_v1", JSON.stringify({
+      a: updated.access_token, r: updated.refresh_token,
+      e: updated.expires_at || Math.floor(Date.now() / 1000) + (updated.expires_in || 3600)
+    }));
+    return updated.access_token;
+  }
   try {
-    const s = JSON.parse(localStorage.getItem("godmode_session_v1") || "null");
-    if (!s) return null;
-    if (s.e && s.e > Math.floor(Date.now() / 1000) + 30) return s.a;
-    if (!s.r) return null;
-    const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", {method: "POST", headers: {apikey: SBK, "Content-Type": "application/json"}, body: JSON.stringify({refresh_token: s.r})});
-    const j = await r.json();
-    if (!r.ok || !j.access_token) return null;
-    localStorage.setItem("godmode_session_v1", JSON.stringify({a: j.access_token, r: j.refresh_token, e: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600)}));
-    return j.access_token;
+    if (navigator.locks) return await navigator.locks.request("tina-auth-refresh", getToken);
+    return await getToken();
   } catch { return null; }
 }
 async function cloud(fn, body) {
@@ -290,9 +311,13 @@ async function cloudSaveEntry(e) {
 async function cloudLoad() {
   const r = await cloud("gm_lesson_read", {p_lesson: source.title});
   if (!r.ok || !Array.isArray(r.data)) return;
-  const have = new Set(entries.map(x => x.clientId).filter(Boolean));
+  const have = new Map(entries.map(entry => [entry.clientId, entry]));
   for (const row of r.data) {
-    if (have.has(row.client_id)) continue;
+    const existing = have.get(row.client_id);
+    if (existing) {
+      existing.cloudPending = false;
+      continue;
+    }
     entries.push({question: row.question, reply: row.reply, proposal: row.proposal, scene: row.scene, sessionStartedAt: row.session_started_at, savedAt: row.saved_at, status: row.status, clientId: row.client_id});
   }
   renderBranch();
@@ -305,18 +330,35 @@ function retain() {
   } catch { return false; }
 }
 
+async function saveToGodMode(entry) {
+  if (cloudSaving) return;
+  cloudSaving = true;
+  byId("status").textContent = "Saving to God Mode…";
+  byId("save").disabled = true;
+  renderBranch();
+  try {
+    const result = await cloudSaveEntry(entry);
+    if (result.ok) entry.cloudPending = false;
+    const local = retain();
+    byId("status").textContent = result.ok ? "Saved to God Mode."
+      : result.why === "signin" ? "Sign in to God Mode, then retry this question."
+      : local ? "God Mode could not save this question. You can retry from your lesson branch."
+      : "God Mode could not save this question. Download your branch to keep a copy.";
+  } finally {
+    cloudSaving = false;
+    byId("save").disabled = false;
+    renderBranch();
+  }
+}
+
 byId("save").onclick = () => {
-  if (!pending) return;
-  const entry = {...pending, savedAt: new Date().toISOString(), status: "Proposed"};
+  if (!pending || cloudSaving) return;
+  const entry = {...pending, savedAt: new Date().toISOString(), status: "Proposed", cloudPending: true};
   entries.push(entry);
   pending = null;
   byId("save").hidden = true;
-  const local = retain();
-  byId("status").textContent = local ? "Saved to this browser. Saving to the God DB…" : "Saved for this session. Saving to the God DB…";
-  renderBranch();
-  cloudSaveEntry(entry).then(r => {
-    byId("status").textContent = r.ok ? "Saved to the God DB and this browser." : (r.why === "signin" ? "Saved on this device only. Open the God mode database page and sign in, then save again." : "Saved on this device only. The God DB did not accept it.");
-  });
+  retain();
+  void saveToGodMode(entry);
 };
 
 byId("clear").onclick = () => {
@@ -331,7 +373,8 @@ byId("export").onclick = () => {
   for (const entry of entries) {
     const start = entry.sessionStartedAt || entry.savedAt;
     if (!sessions.has(start)) sessions.set(start, []);
-    sessions.get(start).push(entry);
+    const {cloudPending, ...question} = entry;
+    sessions.get(start).push(question);
   }
   const experiences = [...sessions].map(([startedAt, questions]) => ({
     title: "Watching Closing Tree", parent: "Dream Closing Protocol Version Two",
