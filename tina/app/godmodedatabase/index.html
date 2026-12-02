@@ -1172,9 +1172,11 @@ function findPerson(name){
 function drawFavorites(){
   var root=$("chat-favorites"),prefs=favoriteState(),entries=[];
   root.replaceChildren();
-  function add(kind,id,label,action,standard){entries.push({key:favoriteKey(kind,id),label:label,action:action,standard:standard})}
+  function add(kind,id,label,action,standard,restoreInPicker){
+    entries.push({key:favoriteKey(kind,id),label:label,action:action,standard:standard,restoreInPicker:restoreInPicker});
+  }
   AG.forEach(function(a){if(a!=="Codex")add("agent",a,a,function(){openConv(DEF,a)},true)});
-  if(me==="Woz")Object.keys(managedChoices).forEach(function(key){add("agent",key,managedChoices[key].label,function(){openConv(DEF,key)},true)});
+  if(me==="Woz")Object.keys(managedChoices).forEach(function(key){add("agent",key,managedChoices[key].label,function(){openConv(DEF,key)},true,true)});
   PPL.forEach(function(p){add("person",p.name,p.name,function(){
     var routes=personRoutes(p);
     if(routes.length)openConv(routes[0].id,"ALL");
@@ -1182,9 +1184,21 @@ function drawFavorites(){
   })});
   PROJ.forEach(function(p){add("project",p.id,p.name,function(){openProj(p.id,p.name)})});
   entries.forEach(function(item){
-    if(!(prefs[item.key]??item.standard))return;
+    if(!(prefs[item.key]??item.standard)){
+      if(item.restoreInPicker)root.append(libraryButton("+ "+item.label,function(){
+        setFavorite(item.key,true);
+        Array.from(root.querySelectorAll(".favorite-chip button:first-child"))
+          .find(function(button){return button.textContent===item.label})?.focus();
+      }));
+      return;
+    }
     var chip=document.createElement("span");chip.className="favorite-chip";
-    var btn=libraryButton(item.label,function(){item.action();showFavorites(false)});
+    var btn=libraryButton(item.label,function(){
+      item.action();
+      showFavorites(false);
+      if(root.contains(document.activeElement)||document.activeElement===document.body)
+        $("favorite-toggle").focus();
+    });
     var remove=libraryButton("×",function(){setFavorite(item.key,false);$("favorite-toggle").focus()});
     remove.dataset.unpin="";remove.setAttribute("aria-label","Remove "+item.label+" from favorites");
     if(!saved&&item.key===favoriteKey("agent",target)&&conv===DEF)btn.setAttribute("aria-current","true");
