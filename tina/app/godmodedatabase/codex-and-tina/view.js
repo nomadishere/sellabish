@@ -516,9 +516,12 @@ successorForm.onsubmit = async event => {
     if (bucket) payload.p_bucket = bucket;
     const response = await rpc(session,bucket ? "gm_project_pin_approved_bucket" : "gm_project_successors",payload);
     if (!response.ok) throw Error("Approval not recorded");
+    const receipt = bucket ? await response.json() : null;
     scope.value = "";
     approval.value = "";
-    successorStatus.textContent = bucket ? "Approved. Waiting for the Codex sidebar pin before the worker can start." : "Approval recorded. The worker will start it after the handoff.";
+    successorStatus.textContent = receipt?.reused ? "Reused existing handoff #" + receipt.id + "."
+      : bucket ? "Approved. Waiting for the Codex sidebar pin before the worker can start."
+      : "Approval recorded. The worker will start it after the handoff.";
   } catch {
     successorStatus.textContent = "Approval was not confirmed. Your scope is still here.";
   } finally {
