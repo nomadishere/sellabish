@@ -26,7 +26,7 @@ let pending = null;
 let cloudSaving = false;
 let speech = null;
 const sessionStartedAt = new Date().toISOString();
-const Audio = window.AudioContext || window.webkitAudioContext;
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audio;
 let volume;
 let melodyTimer;
@@ -40,9 +40,9 @@ function silenceMusic() {
 }
 
 function playMusic() {
-  if (!Audio || !byId("music").checked || melodyTimer || !speech || pausedForVoice) return;
+  if (!AudioCtx || !byId("music").checked || melodyTimer || !speech || pausedForVoice) return;
   try {
-    audio ||= new Audio();
+    audio ||= new AudioCtx();
     if (!volume) {
       volume = audio.createGain();
       volume.connect(audio.destination);
@@ -69,7 +69,7 @@ function playMusic() {
   melodyTimer = setInterval(pluck, 330);
 }
 
-byId("music-option").hidden = !Audio;
+byId("music-option").hidden = !AudioCtx;
 byId("music").onchange = () => byId("music").checked ? playMusic() : silenceMusic();
 
 const canNarrate = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
