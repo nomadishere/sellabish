@@ -471,10 +471,13 @@ function renderSuccessors(data, managers) {
     appendText(row,"p",item.scope);
     if (item.depends_on) appendText(row,"p","After manager verifies handoff #" + item.depends_on);
     if (item.turn_id) appendText(row,"p","Codex turn receipt · " + item.turn_id);
-    if (item.verification_turn) {
-      appendText(row,"p","Manager verification receipt · " + item.verification_turn);
-      if (item.verification_result) appendText(row,"p",item.verification_result);
+    if (item.verification_state === "running") {
+      row.dataset.state = "running";
+      appendText(row,"p","Manager verification in progress");
     }
+    if (item.verification_state === "blocked") appendText(row,"p","Manager verification needs attention");
+    if (item.verification_turn) appendText(row,"p","Manager verification receipt · " + item.verification_turn);
+    if (item.verification_result) appendText(row,"p",item.verification_result);
     if (item.outcome) appendText(row,"p",item.outcome);
     successorList.append(row);
   }
