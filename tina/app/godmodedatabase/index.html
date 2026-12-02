@@ -1798,7 +1798,7 @@ function get(it){if(!sound||aq[0]!==it)return
   }).catch(function(){if(++it.tries<14)setTimeout(function(){get(it)},1500);else done(it)})}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function stopRec(){try{recog&&recog.stop()}catch(e){}}
-var talkTimer=null,talkEpoch=0;
+var talkTimer=null,talkEpoch=0,speechLocal=false;
 function abortTalkRecognition(){
   clearTimeout(talkTimer);talkTimer=null;
   var active=recog;recog=null;
@@ -1810,6 +1810,7 @@ function stopTalk(){
 }
 function stopTalkForRouteChange(){
   stopTalk();
+  if(dictating){dictating=false;talkEpoch++;abortTalkRecognition();ui()}
   cancelPlayback()
 }
 function rearmTalk(){
@@ -1832,7 +1833,9 @@ function listen(){
   try{
     current=recog=new SR();
     current.onstart=function(){if(recog===current)$("err2").textContent="Listening…"};
-    current.lang="en-US";current.interimResults=true;current.continuous=dictating&&!talking;
+    current.lang="en-US";
+    if(speechLocal)current.processLocally=true;
+    current.interimResults=true;current.continuous=dictating&&!talking;
     current.onresult=function(e){
       if(recog!==current)return;
       var text="";for(var i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;
@@ -1849,6 +1852,26 @@ function listen(){
     current.onerror=function(e){
       if(recog!==current||e.error==="no-speech"||e.error==="aborted")return;
       recog=null;
+      if(e.error==="network"&&!speechLocal&&typeof SR.available==="function"&&"processLocally" in current){
+        var epoch=talkEpoch,options={langs:[current.lang],processLocally:true};
+        $("err2").textContent="Checking on-device speech…";
+        Promise.resolve().then(function(){return SR.available(options)}).then(function(status){
+          if(epoch!==talkEpoch||(!talking&&!dictating))return;
+          if(status==="available"){speechLocal=true;listen();return}
+          if((status==="downloadable"||status==="downloading")&&typeof SR.install==="function"){
+            $("err2").textContent="Setting up on-device speech…";
+            return SR.install(options).then(function(ready){
+              if(epoch!==talkEpoch||(!talking&&!dictating))return;
+              if(!ready)throw new Error("On-device model unavailable");
+              speechLocal=true;listen();
+            });
+          }
+          throw new Error("On-device speech unavailable");
+        }).catch(function(){
+          if(epoch===talkEpoch&&(talking||dictating))fail("Browser speech is unavailable here. Use your computer’s dictation in the message box.");
+        });
+        return;
+      }
       var message=e.error==="not-allowed"||e.error==="service-not-allowed"
         ?"Allow microphone access for this site and try again."
         :e.error==="network"
@@ -1861,12 +1884,13 @@ function listen(){
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
 function ui(){$("talk").setAttribute("aria-pressed",String(talking));$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
-$("dict").onclick=function(){if(dictating){dictating=false;stopRec()}else{stopTalk();dictating=true;listen()}ui()};
+$("dict").onclick=function(){if(dictating){dictating=false;talkEpoch++;abortTalkRecognition();$("err2").textContent=""}else{stopTalk();talkEpoch++;dictating=true;listen()}ui()};
 $("talk").onclick=function(){
   cancelPlayback();
   if(window.speechSynthesis)speechSynthesis.cancel();
   if(talking){stopTalk();return}
   dictating=false;
+  talkEpoch++;
   talking=true;
   if(!sound){sound=true;snd()}
   listen();
