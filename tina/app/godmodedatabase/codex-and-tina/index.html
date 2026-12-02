@@ -88,8 +88,8 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<meta name="tina-board-release" content="pcb-console-1">
-<link rel="stylesheet" href="./dispatch-circuit.css?v=5">
+<meta name="tina-board-release" content="pcb-console-2">
+<link rel="stylesheet" href="./dispatch-circuit.css?v=6">
 <script src="./view.js?v=20261201-pcb" defer></script>
 </head>
 <body>
@@ -98,8 +98,8 @@ main{width:min(1350px,100%)}
   <header class="dispatch-masthead">
     <div class="dispatch-brand"><img src="/img/tina-face-nomakeup.jpg" alt=""><div><h1>Tina</h1><p>Codex project management</p></div></div>
     <div class="runtime">
-      <button id="start-review" type="button" disabled><strong>Go</strong><span>Start execution</span></button>
-      <button id="stop-dispatch" type="button" disabled><strong>Stop</strong><span>Hold queue</span></button>
+      <button id="start-review" aria-label="Start execution" type="button" disabled><strong>GO</strong></button>
+      <button id="stop-dispatch" aria-label="Stop queued work" type="button" disabled><strong>STOP</strong></button>
     </div>
     <span id="review-status" role="status">Checking the Codex connection…</span>
   </header>
