@@ -86,6 +86,21 @@ document.getElementById("talk").onclick=function(){var SR=window.SpeechRecogniti
  rec.onend=function(){if(rec)try{rec.start()}catch(e){}};rec.start()};
 document.getElementById("next").onclick=function(){qi++;ask()};
 document.getElementById("copy").onclick=function(){try{navigator.clipboard.writeText(JSON.stringify({moment:"Instant behavior change",answers:answers},null,1));st.textContent="Copied."}catch(e){st.textContent="Copy blocked."}};
+
+// LIVE: poll this chat's saved turns from the God DB and grow the web as we talk
+var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",CHAT="claude-2026-12-01-gemini-evolve",lastId=0,liveN=0;
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
+function poll(){var se=sess();if(!se||!se.a){st.textContent="Sign in on the God mode page to go live.";return}
+ fetch(SB+"/rest/v1/rpc/gm_closing_live",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+se.a,"Content-Type":"application/json"},body:JSON.stringify({p_chat:CHAT,p_after:lastId})}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(rows){
+  if(!rows.length){return}
+  var first=lastId===0;rows.forEach(function(r){lastId=Math.max(lastId,r.id);if(first&&liveN>=0&&rows.length>12&&rows.indexOf(r)<rows.length-12)return;
+   var w=(r.words||"").toLowerCase().replace(/[^a-z' ]/g,"").split(/\s+/).filter(function(x){return x.length>3&&!stop.has(x)});
+   var rootName=null;w.forEach(function(x){if(!rootName&&map[x])rootName=map[x]});var parent=rootIdx[rootName]||rootIdx.BEHAVIOR,p=N[parent],a=liveN*2.39+2,R=90+rnd(liveN+3)*70;liveN++;
+   var who=r.speaker==="woz"?"u":"s";
+   var id=add({t:who,lab:(w.slice(0,2).join(" "))||"…",fresh:1,x:p.x+Math.cos(a)*R,y:p.y+(rnd(liveN+5)-.5)*R,z:p.z+Math.sin(a)*R,s:5,txt:r.words});E.push([id,parent,.7]);
+   if(map[w[0]]===undefined&&w[0]){var k=add({t:who,lab:w[0],x:N[id].x+30,y:N[id].y-20,z:N[id].z+25,s:3,txt:r.words});E.push([k,id,.5])}});
+  pulse=1.2;st.textContent="Live: "+liveN+" turns in the web"}).catch(function(e){st.textContent="Live paused ("+e+")"})}
+setInterval(poll,3000);poll();
 var M=[["Instant behavior change","discovery","6:54 PM"],["Claude learns to pause, think, respond","experience","4:49 PM"],["Justin remembers he was here to change the world","experience","8:29 AM"],["Child safety always on","experience","3:30 PM"],["Claude learns proper conversations","experience","4:53 PM"],["Magic conversation: file uploads","miracle","3:39 PM"],["Onion layers (private)","rule","3:55 PM"],["How to check the right version","technical","7:19 PM"],["Claude explained mulling","special moment","9:40 PM"],["Woz was right: check all chats first","lesson","8:43 PM"],["Joke: how many AIs to pause and think","joke","6:05 PM"],["Huge mistake: only 1 of 3 chats saved","mistake","6:19 PM"]];
 document.getElementById("list").innerHTML=M.map(function(m,i){return '<div class="'+(i?'':'on')+'">'+m[0]+'<small>'+m[1]+' · '+m[2]+'</small></div>'}).join("");
 })();
