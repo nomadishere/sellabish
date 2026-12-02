@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Behavior loader v2: the gestalt web</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0c14;overflow:hidden;font-family:Georgia,serif;color:#e8dcb8}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#top{position:fixed;left:12px;top:10px;right:292px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#q{padding:8px 12px;border:1px solid #827041;background:#111321e8;border-radius:10px;font-size:14px;pointer-events:auto;max-width:640px}
+#side{position:fixed;right:0;top:0;bottom:0;width:272px;background:#0b0c14ee;border-left:1px solid #6d5d35;overflow:auto;padding:10px;box-sizing:border-box;font-size:12px}
+#side b{color:#d9b45a;letter-spacing:.08em}#side div{padding:5px 2px;border-bottom:1px solid #22222e}#side small{display:block;color:#8a8470}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#dock{position:fixed;left:12px;bottom:10px;right:292px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}#dock>*{pointer-events:auto}
+button{font:500 13px system-ui,-apple-system,sans-serif;color:#f3ead2;height:34px;padding:0 14px;border-radius:999px;border:.5px solid rgba(227,192,106,.28);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap}
+button.on{border-color:#40E0D0;color:#40E0D0}
+#st{font-size:12px;color:#b9a56a}
+@media(max-width:800px){#side{display:none}#top,#dock{right:12px}}
+html.embed #side{display:none}html.embed #top,html.embed #dock{right:12px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><div id="q">Behavior loader v2. Gestalts at the center. Click any node to see what really connects to it.</div></div>
+<div id="dock"><button id="fly">🧭</button><button id="words" class="on">Words</button><button id="ghosts" class="on">Not built yet</button><span id="st"></span></div>
+<div id="side"><b>BEHAVIOR LOADER v2 · GESTALT WEB</b><div id="legend"></div><div id="info"><small>Click a node.</small></div></div>
+<script>
+(function(){
+var EMB=/[?&]embed=1/.test(location.search);if(EMB)document.documentElement.classList.add("embed");
+var c=document.getElementById("c"),g=c.getContext("2d"),W,H,st=document.getElementById("st"),info=document.getElementById("info");
+function rs(){W=innerWidth;H=innerHeight;var d=Math.min(1.5,devicePixelRatio||1);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}rs();addEventListener("resize",rs);
+function rnd(s){var x=Math.sin(s*12.9898)*43758.5453;return x-Math.floor(x)}
+function rgbOf(t){return t==="loader"?[255,70,150]:t==="wired"?[255,200,60]:t==="table"?[60,214,196]:t==="column"?[169,139,255]:t==="eng"?[255,154,74]:[120,120,140]}
+function sprite(rgb){var s=document.createElement("canvas");s.width=s.height=64;var x=s.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba("+rgb+",1)");gr.addColorStop(.18,"rgba("+rgb+",.85)");gr.addColorStop(.5,"rgba("+rgb+",.16)");gr.addColorStop(1,"rgba("+rgb+",0)");x.fillStyle=gr;x.fillRect(0,0,64,64);return s}
+var SP={};["loader","wired","table","column","eng","ghost"].forEach(function(t){SP[t]=sprite(rgbOf(t).join(","))});
+// Skeleton so the page is never blank. Numbers are null until live data arrives.
+var SK=[["behavior loader","table",1],["rules","table",1],["triggers","table",1],["engines","table",1],["abilities","table",0],["gestalts","table",0],["kinds","table",0],["moments","table",0],["moment links","table",0],["turns","table",0],["facts","table",0],["version ledger","table",0],["truth now","table",0],["belief versions","table",0],["vectors","table",0],["books","table",0],["feelings","column",0],["qualities","column",0],["roots","column",0],["belief evidence","column",0],["sentences","column",0],["core words","missing",0],["branches","missing",0],["identity","missing",0],["teachings","missing",0],["pieces","missing",0]];
+var N=[],E=[],byK={},yaw=.3,pitch=-.2,zoom=1.1,panX=0,panY=0,sel=-1,wordsOn=true,ghostsOn=true,pulse=0,DATA=null,maxN=1,maxE=1;
+function add(n){N.push(n);return N.length-1}
+function build(data){
+ N=[];E=[];byK={};var shell={wired:300,table:470,column:600,missing:700};
+ var b=add({k:"gestalts",lab:"GESTALT",t:"loader",x:0,y:0,z:0,s:17,big:1,n:data?data.center_n:null,isCenter:1});byK.gestalts=b;
+ var nodes=data?data.nodes:SK.map(function(s){return{k:s[0],n:null,src:s[1],loader:!!s[2]}});nodes=nodes.filter(function(d){return d.k!=="gestalts"});
+ var ORDER=["behavior loader","experiences","day books","library books","teachings","moments","moment links","turns","turn weights","facts","kinds","vectors","hot warm cold","sentences","core words","roots","branches","trigger forms","feelings","qualities","belief versions","belief evidence","identity","version ledger","truth now","rules","triggers","engines","branches","trigger forms","abilities","pieces","turns","facts","books","moments","moment links","kinds","gestalts","sentences","vectors","feelings","qualities","core words","roots","subjects","belief versions","belief evidence","identity","teachings","version ledger","truth now"];
+ nodes=nodes.slice().sort(function(a,b){var x=ORDER.indexOf(a.k),y=ORDER.indexOf(b.k);return (x<0?99:x)-(y<0?99:y)});
+ nodes.forEach(function(d,i){var grp=d.loader?"wired":d.src==="table"?"table":d.src==="column"?"column":"missing";var a=i/nodes.length*6.283-1.4,R=shell[grp]+(i%2?40:-20);
+  var id=add({k:d.k,lab:d.k,t:grp==="missing"?"ghost":grp,grp:grp,n:d.n,src:d.src,loader:d.loader,note:d.note,x:Math.cos(a)*R,y:Math.sin(i*1.7)*130,z:Math.sin(a)*R,s:grp==="missing"?7:11,big:1,ghost:grp==="missing"});byK[d.k]=id});
+ var me=0;
+ if(data){data.links.forEach(function(l){if(byK[l.a]!=null&&byK[l.b]!=null){E.push({a:byK[l.a],b:byK[l.b],n:l.n,why:l.why});me=Math.max(me,l.n)}});maxE=Math.max(1,me)}
+ // loader reaches everything: real (wired) or only intended (dashed)
+ N.forEach(function(n,i){if(!i)return;var real=n.loader;if(!E.some(function(e){return e.a===b&&e.b===i||e.a===i&&e.b===b})){E.push({a:b,b:i,n:0,why:n.ghost?"not built, so nothing to tie to":"not tied to a gestalt yet",dash:1})}});
+ // engines orbit + engine links with weight
+ if(data&&data.engine_links){var names={};data.engine_links.forEach(function(l){[l.a,l.b].forEach(function(nm){if(nm&&names[nm]==null){var p=N[byK.engines]||N[0],a=Object.keys(names).length*1.9,id=add({k:nm,lab:nm,t:"eng",x:p.x+Math.cos(a)*150,y:p.y+(rnd(a)-.5)*150,z:p.z+Math.sin(a)*150,s:5});names[nm]=id;byK["eng:"+nm]=id;E.push({a:id,b:byK.engines,n:0,why:"engine",thin:1})}})});
+  data.engine_links.forEach(function(l){if(names[l.a]!=null&&names[l.b]!=null)E.push({a:names[l.a],b:names[l.b],w:l.w,hits:l.hits,good:l.good,why:l.why,eng:1})})}
+ for(var d=0;d<200;d++){var u=rnd(d)*6.283,v=rnd(d+500)*2-1,rr=Math.sqrt(1-v*v),R2=60+rnd(d+900)*330;add({t:["table","eng","column","wired"][d%4],dust:1,x:Math.cos(u)*rr*R2,y:v*R2,z:Math.sin(u)*rr*R2,s:2+rnd(d+3)*2.5})}
+ maxN=Math.max.apply(null,N.map(function(n){return n.n||0}).concat([1]));
+ legend();}
+function lg(n){return Math.log10((n||0)+1)}
+function legend(){var el=document.getElementById("legend"),w=N.filter(function(n){return n.grp==="wired"}).length,t=N.filter(function(n){return n.grp==="table"}).length,co=N.filter(function(n){return n.grp==="column"}).length,m=N.filter(function(n){return n.grp==="missing"}).length;
+ el.innerHTML='<div><span class="dot" style="background:#ffc83c"></span>Loaded each turn by the loader: '+w+'<small>loader, rules, trigger words, engines</small></div><div><span class="dot" style="background:#3cd6c4"></span>Table exists, not tied to gestalts: '+t+'</div><div><span class="dot" style="background:#a98bff"></span>Only a column, no table: '+co+'</div><div><span class="dot" style="background:#78788c"></span>Not built yet: '+m+'<small>'+N.filter(function(n){return n.grp==="missing"}).map(function(n){return n.lab}).join(', ')+'</small></div><div><small>Glow and thickness = how many real rows connect (log scale). Orange lines between engines glow by their weight; a green tick means a recorded success.</small></div>'}
+build(null);
+var P,PX,PY,PS,LT=0,down=false,resume=0;
+function frame(ts){requestAnimationFrame(frame);var dt=Math.min(.05,(ts-LT)/1000||.016);LT=ts;if(!down&&ts>resume)yaw+=dt*.1;pulse=Math.max(0,pulse-dt*.7);
+ var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),F=900,L=N.length,cx=(innerWidth>800&&!EMB?W-272:W)/2;
+ if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L)}
+ for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+720/zoom);PX[i]=cx+panX+x*d*zoom;PY[i]=H/2+panY+y*d*zoom;PS[i]=d}
+ g.globalCompositeOperation="source-over";g.fillStyle="#0b0c14";g.fillRect(0,0,W,H);g.globalCompositeOperation="lighter";
+ E.forEach(function(e){var a=N[e.a],b=N[e.b];if(!ghostsOn&&(a.ghost||b.ghost))return;
+  var f=e.eng?Math.min(1,(e.w||0)):e.thin?.15:lg(e.n)/lg(maxE),col=e.eng?"255,154,74":e.dash?"140,140,160":"230,200,120";
+  var on=sel>=0&&(e.a===sel||e.b===sel);
+  g.setLineDash(e.dash?[4,7]:[]);g.lineWidth=e.dash?.6:.6+f*3.2+(on?1.2:0);g.strokeStyle="rgba("+col+","+(e.dash?(on?.5:.13):Math.min(.95,.1+f*.75+(on?.3:0)+pulse*.05))+")";
+  g.beginPath();g.moveTo(PX[e.a],PY[e.a]);g.lineTo(PX[e.b],PY[e.b]);g.stroke();
+  if(e.eng&&e.good>0){g.setLineDash([]);g.strokeStyle="rgba(120,255,160,.9)";g.lineWidth=2;g.beginPath();g.moveTo((PX[e.a]+PX[e.b])/2-4,(PY[e.a]+PY[e.b])/2);g.lineTo((PX[e.a]+PX[e.b])/2+4,(PY[e.a]+PY[e.b])/2);g.stroke()}});
+ g.setLineDash([]);
+ for(var i=0;i<L;i++){var n=N[i],d=PS[i];if(d<=0)continue;if(!ghostsOn&&n.ghost)continue;var base=n.dust?.55:n.ghost?.35:Math.max(.55,Math.min(1,d*1.2));var r=Math.max(.6,n.s*d*zoom*(n.dust?1.3:1.1)*(i===0?1+pulse*.4:1))*(n.n?1+lg(n.n)/lg(maxN)*.7:1);
+  g.globalAlpha=base;g.drawImage(SP[n.t]||SP.table,PX[i]-r*2,PY[i]-r*2,r*4,r*4)}
+ g.globalAlpha=1;g.globalCompositeOperation="source-over";
+ var t=ts/1000,bx=PX[0],by=PY[0],base=Math.min(W,H)*.1*zoom;g.beginPath();
+ for(var k=0;k<=120;k++){var a=k/120*6.283,rr=base*(1+.2*Math.sin(a*3+t*.7)+.1*Math.sin(a*5-t*.9)+.05*pulse);var x=bx+Math.cos(a)*rr*1.25,y=by+Math.sin(a)*rr*.9;k?g.lineTo(x,y):g.moveTo(x,y)}
+ var gr=g.createLinearGradient(bx-base,by,bx+base,by);gr.addColorStop(0,"#e6c9e8");gr.addColorStop(.5,"#a98bff");gr.addColorStop(1,"#9fc0ff");g.strokeStyle=gr;g.lineWidth=2.2;g.shadowColor="#a98bff";g.shadowBlur=10;g.stroke();g.shadowBlur=0;
+ if(wordsOn){g.textAlign="center";for(var i=0;i<L;i++){var n=N[i];if(!n.lab||PS[i]<=0)continue;if(!ghostsOn&&n.ghost)continue;
+  if(i===0){g.font="bold "+Math.round(26*Math.min(1.25,PS[i]*zoom))+"px Georgia";g.fillStyle="#f1e6cf";g.fillText(n.lab,PX[i],PY[i]+9);continue}
+  g.font=(n.t==="eng"?"11px":"14px")+" Georgia";g.fillStyle=n.ghost?"rgba(150,150,170,.55)":n.t==="eng"?"rgba(255,190,130,.85)":(i===sel?"#fff":"rgba(240,228,190,.92)");
+  g.fillText(n.lab+(n.n!=null&&n.t!=="eng"?" "+n.n:""),PX[i],PY[i]-10)}}
+}
+requestAnimationFrame(frame);
+var pts=new Map(),pd=0,mid=null,moved=0,sx=0,sy2=0,shiftDown=false;
+addEventListener("keydown",function(e){if(e.key==="Shift")shiftDown=true});addEventListener("keyup",function(e){if(e.key==="Shift")shiftDown=false});
+function mp(){var a=[...pts.values()];return [(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]}function dist(){var a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}
+c.addEventListener("pointerdown",function(e){try{c.setPointerCapture(e.pointerId)}catch(x){}pts.set(e.pointerId,[e.clientX,e.clientY]);down=true;moved=0;sx=e.clientX;sy2=e.clientY;if(pts.size===2){pd=dist();mid=mp()}});
+c.addEventListener("pointermove",function(e){var last=pts.get(e.pointerId);if(!last)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){var d=dist(),n=mp();if(pd)zoom=Math.max(.4,Math.min(4,zoom*d/pd));if(mid){panX+=n[0]-mid[0];panY+=n[1]-mid[1]}pd=d;mid=n;return}
+ var dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);if(e.shiftKey||shiftDown){panX+=dx;panY+=dy;return}yaw+=dx*.006;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.006))});
+function up(e){if(!pts.delete(e.pointerId))return;
+ if(moved<6&&pts.size===0){var best=-1,bd=40;for(var i=0;i<N.length;i++){if(N[i].dust||!N[i].lab)continue;if(!ghostsOn&&N[i].ghost)continue;var dd=Math.hypot(PX[i]-e.clientX,PY[i]-e.clientY);if(dd<bd){bd=dd;best=i}}pick(best)}
+ pd=pts.size===2?dist():0;mid=pts.size===2?mp():null;down=pts.size>0;if(!down)resume=performance.now()+1700}
+c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+c.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.max(.4,Math.min(4,zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+function pick(i){sel=i;pulse=1;if(i<0){info.innerHTML="<small>Click a node.</small>";return}
+ var n=N[i],ls=E.filter(function(e){return e.a===i||e.b===i}).map(function(e){var o=N[e.a===i?e.b:e.a];return '<small>→ '+o.lab+(e.eng?' · weight '+e.w+' · '+e.hits+' tries · '+e.good+' wins':e.n?' · '+e.n+' rows':'')+' · '+(e.why||'')+'</small>'}).join("");
+ var kind=i===0?"A gestalt is any string of words whose meaning is bigger than its parts. It has a kind, a weight, a feeling, a vector. Phrases and sentences are small gestalts. Moments, experiences and books are the big ones. Solid lines are real links with real counts; dashed lines are links that should exist and do not yet.":n.ghost?"NOT BUILT. No table or column exists yet.":n.loader?"Loaded every turn.":n.t==="eng"?"Engine.":n.src==="column"?"Only a column inside gestalts or beliefs, no table of its own.":"Table exists. It is not tied to gestalts yet.";
+ info.innerHTML="<b>"+n.lab+"</b>"+(n.n!=null&&n.t!=="eng"?" · "+n.n+" rows":"")+"<small>"+kind+"</small>"+(n.note?"<small>"+n.note+"</small>":"")+ls}
+document.getElementById("fly").onclick=function(){panX=0;panY=0;zoom=1.1;yaw=.3;pitch=-.2;pick(-1)};
+document.getElementById("words").onclick=function(){wordsOn=!wordsOn;this.classList.toggle("on",wordsOn)};
+document.getElementById("ghosts").onclick=function(){ghostsOn=!ghostsOn;this.classList.toggle("on",ghostsOn)};
+// LIVE numbers from the God DB. Needs the God mode sign-in (same as Closing page).
+var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
+function poll(){var se=sess();if(!se||!se.a){st.textContent="Sign in on the God mode page for live numbers.";return}
+ fetch(SB+"/rest/v1/rpc/gm_behavior_web_v2",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+se.a,"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){
+  var sig=JSON.stringify(d.nodes)+JSON.stringify(d.links)+JSON.stringify(d.engine_links);if(poll.sig===sig){st.textContent="Live, unchanged "+new Date().toLocaleTimeString();return}
+  var keep=sel>=0?N[sel].lab:null;poll.sig=sig;DATA=d;build(d);pulse=1.2;if(keep&&byK[keep]!=null)pick(byK[keep]);st.textContent="Live "+new Date().toLocaleTimeString()}).catch(function(e){st.textContent="Live paused ("+e+")"})}
+setInterval(poll,5000);poll();
+})();
+</script></body></html>
