@@ -1669,8 +1669,10 @@ $("attach").onclick=function(){
   if(!ryanUploading&&ryanAttachmentActive())$("ryan-file-picker").click()
 };
 $("ryan-file-picker").onchange=function(){
-  var files=Array.from(this.files);this.value="";
-  if(!ryanAttachmentActive()||ryanUploading)return;
+  var picker=this,files=Array.from(picker.files||[]);
+  setTimeout(function(){try{picker.value=""}catch(e){}},0);
+  if(!files.length){toast("No file came back from the picker. Try again.");return}
+  if(!ryanAttachmentActive()||ryanUploading){toast(ryanUploading?"Upload in progress. Wait or pause it.":"Open a chat and sign in first, then Attach.");return}
   if(ryanQueue.length&&ryanQueueOwner!==ryanAuthUser){toast("Sign back in to resume the existing upload queue.");return}
   if(ryanQueue.length&&ryanQueueRoute!==attachKey()){
     $("err2").textContent="Files are already queued in another chat. Return there to send them.";
@@ -1680,11 +1682,13 @@ $("ryan-file-picker").onchange=function(){
   ryanQueueRoute=attachKey();
   var rejected=0;
   files.forEach(function(file){
-    var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
+    var ext=(file.name.indexOf(".")>=0?file.name.split(".").pop():"").toLowerCase();
+    var mime=ryanMimeByExtension[ext]||(/^(image|video|audio)\//.test(file.type||"")?file.type:"");
     if(!mime||!file.size||file.size>50*1073741824){rejected++;return}
     ryanQueue.push({file:file,mime:mime,path:null,uploaded:false})
   });
   if(rejected)toast(rejected+" skipped: use image, video, audio, PDF or text files up to 50 GB.");
+  else toast(files.length+" file"+(files.length===1?"":"s")+" queued. Type a message and press Send.");
   updateRyanAttachment()
 };
 function ryanAttachmentDisplay(words){
@@ -1801,6 +1805,18 @@ function speak(who,text,id){
 }
 function pump(){if(aplay||!aq.length)return;var it=aq[0];aplay=true;get(it)}
 function done(it){if(aq[0]!==it)return;aq.shift();aplay=false;pump();rearmTalk()}
+function tapToHear(clip,id){
+  var old=document.getElementById("tap-to-hear");if(old)old.remove();
+  var b=document.createElement("button");b.id="tap-to-hear";b.type="button";
+  b.textContent="Tap to hear Tina";
+  b.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;padding:14px 22px;border-radius:999px;border:0;background:#ff4fa3;color:#fff;font:600 17px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+  b.onclick=function(){
+    var a=new Audio("data:"+(clip.mime||"audio/mpeg")+";base64,"+clip.b64);
+    a.play().then(function(){b.remove();try{spokenReplies.add(id)}catch(e){}}).catch(function(){b.textContent="Sound is blocked. Check the silent switch and volume."});
+  };
+  document.body.appendChild(b);
+  setTimeout(function(){if(b.parentNode)b.remove()},60000);
+}
 async function playReply(it,clip){
   function play(lock){
     if(!lock||!sound||aq[0]!==it)return;
@@ -1829,7 +1845,10 @@ async function playReply(it,clip){
         ls("tina_recent_audio",JSON.stringify(recent.concat([[String(it.id),Date.now()]]).slice(-80)));
         spokenReplies.add(it.id);
         if(spokenReplies.size>150)spokenReplies.delete(spokenReplies.values().next().value);
-      }).catch(finish);
+      }).catch(function(error){
+        if(error&&error.name==="NotAllowedError"&&cur===audio)tapToHear(clip,String(it.id));
+        finish();
+      });
     });
   }
   try{
