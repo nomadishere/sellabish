@@ -506,11 +506,14 @@ function renderCircuit(data, managers, items, status) {
   const live = count(jobs, "claimed", "running");
   const managerLive = count(managers, "claimed", "running");
   const successorLive = count(items, "claimed", "running");
-  const queued = count(jobs, "queued") + count(managers, "queued") + count(items, "waiting");
+  const queuedChats = count(jobs, "queued");
+  const queuedManagers = count(managers, "queued");
+  const queuedSuccessors = count(items, "waiting");
+  const queued = queuedChats + queuedManagers + queuedSuccessors;
   const hostWait = count(jobs, "host_wait");
   const failed = count([...jobs, ...managers, ...items], "failed");
   const metrics = {
-    queue: [queued, "Waiting to start", queued > 0],
+    queue: [queued, queuedChats + " chats · " + queuedManagers + " manager reviews · " + queuedSuccessors + " handoffs", queued > 0],
     work: [live, "Starting or running", live > 0],
     managers: [managerLive, count(managers, "queued") + " queued", managerLive > 0],
     handoffs: [successorLive, count(items, "waiting") + " waiting", successorLive > 0],
