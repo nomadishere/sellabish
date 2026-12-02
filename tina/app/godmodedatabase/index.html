@@ -390,6 +390,17 @@ body.in.chat-expanded #main{width:calc(100% - 24px);margin-inline:12px}
   body.in #bar{grid-template-columns:minmax(0,1fr) auto auto}
   body.in #bar #out{grid-column:3;padding-inline:7px;font-size:11px}
 }
+
+#tina-dispatch-view {flex:1;min-width:0;margin:var(--tina-header-bottom) 8px 12px;height:calc(100% - var(--tina-header-bottom) - 12px);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);pointer-events:auto}
+#tina-dispatch-view[hidden] {display:none}
+#tina-dispatch-frame {display:block;width:100%;height:100%;border:0;background:var(--bg)}
+body.in:has(#tina-dispatch-view:not([hidden])) #main {margin-left:0}
+@media(max-width:800px) {
+  body.in:has(#tina-dispatch-view:not([hidden])) #app {flex-direction:column}
+  body.in:has(#tina-dispatch-view:not([hidden])) #tina-dispatch-view {height:auto;min-height:0}
+  body.in:has(#tina-dispatch-view:not([hidden])) #main {width:auto;height:min(42%,380px);margin:0 8px 8px}
+  body.in:has(#side.open) #tina-dispatch-view {visibility:hidden}
+}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -474,6 +485,7 @@ body.in.chat-expanded #main{width:calc(100% - 24px);margin-inline:12px}
     <p id="agent-chats-status" role="status"></p>
     <div id="agent-chats-list"></div>
   </section>
+  <section id="tina-dispatch-view" aria-label="Project management" hidden><iframe id="tina-dispatch-frame" title="Codex and Tina project management"></iframe></section>
   <section id="main">
     <div id="mbar">
       <button class="pill" id="menu" aria-label="Open navigation">☰</button>
@@ -666,6 +678,26 @@ async function checkAgentChatsAccess(){
     $("agent-chats-link").hidden=!Array.isArray(await getAgentChats());
     $("blib").hidden=$("agent-chats-link").hidden;
     $("codex-tina-link").hidden=$("blib").hidden;
+    $("codex-tina-link").setAttribute("aria-controls","tina-dispatch-view");
+    function toggleDispatchView(open){
+      var panel=$("tina-dispatch-view"),frame=$("tina-dispatch-frame");
+      if(open){
+        if(!$("live-library").hidden)closeLibrary();
+        if(!$("agent-chats").hidden)closeAgentChats();
+        if(!frame.hasAttribute("src"))frame.src="./codex-and-tina/?embed=1";
+      }
+      panel.hidden=!open;
+      $("codex-tina-link").setAttribute("aria-expanded",String(open));
+      $("codex-tina-link").classList.toggle("on",open);
+    }
+    $("codex-tina-link").onclick=function(event){
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();toggleDispatchView($("tina-dispatch-view").hidden);
+    };
+    $("blib").addEventListener("click",function(){toggleDispatchView(false)});
+    $("agent-chats-link").addEventListener("click",function(){toggleDispatchView(false)});
+    if(location.hash==="#dispatch-view"&&!$("codex-tina-link").hidden)toggleDispatchView(true);
+
     if(!$("blib").hidden && location.hash==="#live-library")openLibrary();
     if(!$("agent-chats-link").hidden && location.hash==="#agent-chats"){
       history.replaceState(null,"",location.pathname+location.search);

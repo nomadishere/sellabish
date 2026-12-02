@@ -180,3 +180,33 @@
   .runtime {grid-template-columns:repeat(2,minmax(0,8rem))}
   .runtime #review-status {grid-column:1 / -1}
 }
+
+.dispatch-masthead {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:16px 0}
+.dispatch-brand {display:flex;align-items:center;gap:10px;min-width:0}
+.dispatch-brand img {width:42px;height:42px;object-fit:cover;border:1px solid #b8a275;border-radius:50%}
+.dispatch-brand h1 {font:700 1.25rem/1.1 system-ui,sans-serif;margin:0;letter-spacing:.14em;text-transform:uppercase}
+.dispatch-brand p {font-size:.78rem;margin:4px 0 0}
+.dispatch-masthead #review-status {grid-column:1/-1;color:var(--muted);font-size:.86rem}
+.dispatch-masthead .runtime {display:flex;gap:6px;flex-wrap:nowrap;margin:0}
+.dispatch-masthead .runtime #start-review,.dispatch-masthead .runtime #stop-dispatch {
+  min-height:44px;padding:4px 10px;border:1px solid #748575;border-radius:8px;
+  box-shadow:inset 0 1px #fff6,0 2px #101b16;
+  background:linear-gradient(#284937,#13271d);color:#ccf4da;
+}
+.dispatch-masthead .runtime #stop-dispatch {background:linear-gradient(#593531,#291b1a);color:#ffded7;border-color:#885854}
+.dispatch-masthead .runtime button strong {font-size:.88rem;line-height:1.3}
+.dispatch-masthead .runtime button span {font-size:.65rem}
+.dispatch-circuit {
+  border:2px solid #7b8c56;
+  background:
+    radial-gradient(ellipse at 25% 5%,#4c985948,transparent 50%),
+    radial-gradient(circle,#d9b067 0 1px,#082618 1.5px 2px,transparent 3px) 1px 1px / 19px 19px,
+    repeating-linear-gradient(135deg,#9caa3d1e 0 1px,transparent 1px 13px),
+    linear-gradient(150deg,#245a35,#0b3223 58%,#14482e);
+  box-shadow:inset 0 -9px #062316,inset 0 2px #c4d3a078,0 12px 25px #0008;
+}
+.circuit-chip {
+  background:
+    repeating-linear-gradient(90deg,#d7b36b 0 3px,#16241b 3px 7px) 8px bottom / calc(100% - 16px) 5px no-repeat,
+    linear-gradient(155deg,#404944,#18231e 52%,#111914);
+}

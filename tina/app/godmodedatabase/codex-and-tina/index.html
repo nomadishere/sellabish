@@ -88,20 +88,21 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<meta name="tina-board-release" content="circuit-console-4">
-<link rel="stylesheet" href="./dispatch-circuit.css?v=4">
-<script src="./view.js?v=20261201-console" defer></script>
+<meta name="tina-board-release" content="pcb-console-1">
+<link rel="stylesheet" href="./dispatch-circuit.css?v=5">
+<script src="./view.js?v=20261201-pcb" defer></script>
 </head>
 <body>
 <main>
   <nav aria-label="Tina navigation"><a href="../#ryan-room">Ryan and Codex chat</a><a href="../#live-library">Your Library</a><a href="../#tina-chat" target="_blank" rel="noopener">Talk to Tina ↗</a><a href="../closing-tree/">Closing Tree lesson</a></nav>
-  <h1>Codex &amp; Tina</h1>
-  <p>Project management</p>
-  <div class="runtime">
-    <button id="start-review" type="button" disabled><strong>GO</strong><span>Start execution</span></button>
-    <button id="stop-dispatch" type="button" disabled><strong>STOP</strong><span>Hold queue</span></button>
+  <header class="dispatch-masthead">
+    <div class="dispatch-brand"><img src="/img/tina-face-nomakeup.jpg" alt=""><div><h1>Tina</h1><p>Codex project management</p></div></div>
+    <div class="runtime">
+      <button id="start-review" type="button" disabled><strong>Go</strong><span>Start execution</span></button>
+      <button id="stop-dispatch" type="button" disabled><strong>Stop</strong><span>Hold queue</span></button>
+    </div>
     <span id="review-status" role="status">Checking the Codex connection…</span>
-  </div>
+  </header>
   <p class="muted">Runs the connected local roster up to three turns at a time. Workstream managers review the results, then branch managers consolidate the handoffs. Stop prevents queued work from starting.</p>
   <section class="dispatch-panel" aria-labelledby="dispatch-heading">
     <h2 id="dispatch-heading">Live dispatch</h2>

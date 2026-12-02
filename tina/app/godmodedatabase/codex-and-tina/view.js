@@ -453,7 +453,7 @@ function renderSuccessors(data, managers) {
   const hosted = jobs.filter(job => job.state === "host_wait").length;
   const reason = active ? "Work is moving. Open the live hierarchy for owners and receipts."
     : waiting.length ? "Approved assignments are waiting for a verified handoff or an available slot."
-    : hosted ? "Local queue is clear. " + hosted + " hosted chats are waiting for a sender."
+    : hosted ? "Local queue is clear. " + hosted + " remote chats need an authenticated sender. Go does not connect those hosts."
     : jobs.length ? "Idle: no approved successor is queued. A completed turn does not close the project."
     : "Ready: no dispatch pass has started.";
   document.getElementById("dispatch-next").textContent = reason;
