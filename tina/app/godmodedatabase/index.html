@@ -434,7 +434,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
     <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
-    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="sensor-open" type="button" hidden>Sensor preview</button><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
+    <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="sensor-open" type="button" hidden>Sensor preview</button><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bview" type="button">View: Last 3 days</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
   </div>
   <div id="ryan-budget" hidden>
     <div id="tina-stop-meter">
@@ -2085,9 +2085,11 @@ for(var id of ["side","main","agent-chats","live-library"]){
   new MutationObserver(syncWebLayout).observe($(id),{attributes:true,attributeFilter:["class","hidden"]});
 }
 if(window.ResizeObserver)new ResizeObserver(syncWebLayout).observe($("side"));
+var webViews={web4:["Last 3 days","/indra/web4/?v=10"],closing:["Closing with Indra","/indra/closing/?v=1"],roots:["Old roots","/indra/roots/"]},webView="web4";
+try{var wv=localStorage.getItem("gm_indra_view");if(webViews[wv])webView=wv}catch(e){}
 function showWeb(enabled){
   var frame=$("web");
-  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src","/indra/web4/?v=10");
+  if(enabled&&!frame.hasAttribute("src"))frame.setAttribute("src",webViews[webView][1]);
   if(!enabled)frame.removeAttribute("src");
   $("bweb").setAttribute("aria-pressed",String(enabled));
   $("bweb").classList.toggle("on",enabled)
@@ -2096,6 +2098,8 @@ function on(){B.classList.add("in");showWeb(webPreference)}
 function off(){B.classList.remove("in");showWeb(false)}
 new MutationObserver(function(){$("app").classList.contains("hide")?off():on()}).observe($("app"),{attributes:true,attributeFilter:["class"]});
 if(!$("app").classList.contains("hide"))on();
+function labelView(){$("bview").textContent="View: "+webViews[webView][0]}labelView();
+$("bview").onclick=function(){var k=Object.keys(webViews);webView=k[(k.indexOf(webView)+1)%k.length];try{localStorage.setItem("gm_indra_view",webView)}catch(e){}labelView();var f=$("web");f.removeAttribute("src");showWeb(true);tst("View: "+webViews[webView][0])};
 $("bweb").onclick=function(){
   webPreference=!$("web").hasAttribute("src");
   try{localStorage.setItem("gm_indra_web",webPreference?"on":"off")}catch(e){}
