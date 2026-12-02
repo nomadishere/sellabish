@@ -88,9 +88,9 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<meta name="tina-board-release" content="approval-continuity-1">
+<meta name="tina-board-release" content="continuous-go-1">
 <link rel="stylesheet" href="./dispatch-circuit.css?v=6">
-<script src="./view.js?v=20261202-approval-continuity" defer></script>
+<script src="./view.js?v=20261202-continuous-go" defer></script>
 </head>
 <body>
 <main>
@@ -103,7 +103,7 @@ main{width:min(1350px,100%)}
     </div>
     <span id="review-status" role="status">Checking the Codex connection…</span>
   </header>
-  <p class="muted">Runs the connected local roster up to three turns at a time. Workstream managers review the results, then branch managers consolidate the handoffs. Stop prevents queued work from starting.</p>
+  <p class="muted">Go enables approved work. Stop holds the queue and lets in-flight turns finish. New approvals and verified handoffs start as eligible slots free up.</p>
   <section class="dispatch-panel" aria-labelledby="dispatch-heading">
     <h2 id="dispatch-heading">Live dispatch</h2>
     <div class="dispatch-circuit" id="dispatch-circuit" aria-label="Dispatcher circuit">

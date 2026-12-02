@@ -599,10 +599,12 @@ async function refreshDispatch(session, action = "status") {
     const running = rows.some(row => ["claimed","running"].includes(row.state));
     const localWaiting = rows.some(row => ["queued","waiting"].includes(row.state));
     const hostWaiting = rows.some(row => row.state === "host_wait");
-    const state = !data.online ? "Mac worker offline" : running ? "Work in progress"
-      : localWaiting ? "Waiting to start" : hostWaiting ? "Waiting for host connection" : "Ready for Go";
-    startReview.disabled = !data.online || running || localWaiting;
-    stopDispatch.disabled = !localWaiting && !hostWaiting;
+    const state = !data.enabled ? "Dispatch paused"
+      : !data.online ? "Dispatch enabled · waiting for local worker" : running ? "Work in progress"
+      : localWaiting ? "Enabled · approved work waiting" : hostWaiting ? "Enabled · remote hosts waiting"
+      : "Enabled · ready for the next approval";
+    startReview.disabled = Boolean(data.enabled);
+    stopDispatch.disabled = !data.enabled;
     reviewStatus.textContent = action === "stop"
       ? "Stop received. In-flight turns can finish. · " + state : state;
     renderCircuit(data, managers, items, state + " · Updated " + new Date().toLocaleTimeString());
