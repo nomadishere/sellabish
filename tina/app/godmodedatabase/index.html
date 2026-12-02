@@ -484,6 +484,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <input id="q" type="search" aria-label="Search God Mode" placeholder="Search chats, texts, people" title="Press Enter to search message contents" maxlength="100">
     <div id="search-results" hidden aria-live="polite"></div>
     <button type="button" class="pill" id="agent-chats-link" aria-controls="agent-chats" hidden>Agent Chats</button>
+    <button type="button" class="pill" id="closing-side">Closing with Indra</button>
     <div id="lists"></div>
   </aside>
 
@@ -2149,6 +2150,8 @@ $("bchat").classList.add("on");
   var lib=$("live-library"),ac=$("agent-chats");if(!lib.hidden)$("live-library-back").click();if(!ac.hidden)$("agent-chats-back").click();
   frame.setAttribute("data-view","closing");frame.src=CL;panel.hidden=false;btn.classList.add("on");btn.setAttribute("aria-expanded","true");
   var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}};
+ $("closing-side").onclick=function(){btn.click()};
+ if(location.hash==="#closing"){var tries=0,iv=setInterval(function(){if(!$("app").classList.contains("hide")||++tries>60){clearInterval(iv);if(!$("app").classList.contains("hide"))btn.click()}},500)}
  var ct=$("codex-tina-link");if(ct)ct.addEventListener("click",function(){if(frame.getAttribute("data-view")==="closing"){frame.removeAttribute("src");panel.hidden=true}frame.setAttribute("data-view","codex");btn.classList.remove("on");btn.setAttribute("aria-expanded","false")},true);
 })();
 var L=[["Kira game world on this Mac","http://127.0.0.1:60913/kira"],["Last 3 days web (God DB)","/indra/web4/?v=10"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:60913/app"]];
