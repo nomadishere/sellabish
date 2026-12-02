@@ -941,6 +941,11 @@ function showBucketList(){
     if(item.plan_status==="approved")description.textContent+=" Overall plan approved.";
     item.tasks.forEach(function(task){var entry=document.createElement("li");entry.textContent=task;tasks.append(entry)});
     branch.append(name,description,tasks);
+    var assign=document.createElement("a");
+    assign.className="pill";
+    assign.textContent="Approve and pin task";
+    assign.href="./codex-and-tina/?bucket="+encodeURIComponent(item.key)+"#successors-heading";
+    branch.append(assign);
     var linked=bucketItems.filter(function(task){return (item.decisions||[]).includes(task.number)});
     var more=document.createElement("details"),moreLabel=document.createElement("summary"),
       state=document.createElement("p"),decisionState=document.createElement("ul");

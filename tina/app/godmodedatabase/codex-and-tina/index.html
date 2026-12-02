@@ -88,9 +88,9 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<meta name="tina-board-release" content="verified-handoffs-2">
+<meta name="tina-board-release" content="bucket-pins-1">
 <link rel="stylesheet" href="./dispatch-circuit.css?v=6">
-<script src="./view.js?v=20261201-verifier" defer></script>
+<script src="./view.js?v=20261201-bucket-pins" defer></script>
 </head>
 <body>
 <main>
@@ -130,6 +130,7 @@ main{width:min(1350px,100%)}
       <form id="successor-form">
         <label>After manager handoff <select id="successor-manager" required></select></label>
         <label>Destination chat <select id="successor-target" required></select></label>
+        <label id="successor-bucket-label" hidden>Bucket List key <input id="successor-bucket" pattern="bucket-[a-z0-9-]{1,64}" maxlength="71"></label>
         <label>Exact scope <textarea id="successor-scope" minlength="10" maxlength="3000" rows="3" required></textarea></label>
         <label>Approval reference, if applicable <input id="successor-approval" maxlength="400"></label>
         <button id="successor-submit" type="submit" disabled>Approve and queue</button>

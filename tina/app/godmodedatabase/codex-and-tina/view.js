@@ -419,6 +419,15 @@ const successorManager = document.getElementById("successor-manager");
 const successorTarget = document.getElementById("successor-target");
 const successorSubmit = document.getElementById("successor-submit");
 const successorStatus = document.getElementById("successor-status");
+const successorBucket = document.getElementById("successor-bucket");
+const bucketFromLibrary = new URL(location.href).searchParams.get("bucket");
+if (/^bucket-[a-z0-9-]{1,64}$/.test(bucketFromLibrary || "")) {
+  successorBucket.value = bucketFromLibrary;
+  successorBucket.required = true;
+  document.getElementById("successor-bucket-label").hidden = false;
+  successorForm.closest("details").open = true;
+  successorSubmit.textContent = "Approve, pin on board and queue";
+}
 let successorSignature = "", optionSignature = "", successorBusy = false;
 
 function setOptions(select, values) {
@@ -467,6 +476,10 @@ function renderSuccessors(data, managers) {
     row.dataset.state = item.state;
     const title = appendText(row,"a",item.title);
     if (/^[0-9a-f-]{36}$/i.test(item.thread_id)) title.href = "codex://threads/" + item.thread_id;
+    if (item.bucket_key) {
+      row.dataset.pinned = "true";
+      appendText(row,"p","Pinned work · " + item.bucket_key + " · retained through closeout");
+    }
     appendText(row,"p",(labels[item.state] || item.state) + " · after " + (item.layer === 1 ? "workstream " : "branch ") + item.slot);
     appendText(row,"p",item.scope);
     if (item.depends_on) appendText(row,"p","After manager verifies handoff #" + item.depends_on);
@@ -494,12 +507,15 @@ successorForm.onsubmit = async event => {
   successorBusy = true;
   successorSubmit.disabled = true;
   try {
-    const response = await rpc(session,"gm_project_successors",{p_run:run,p_layer:layer,p_slot:slot,
-      p_thread:successorTarget.value,p_scope:scope.value.trim(),p_approval:approval.value.trim()});
+    const bucket = successorBucket.value.trim();
+    const payload = {p_run:run,p_layer:layer,p_slot:slot,
+      p_thread:successorTarget.value,p_scope:scope.value.trim(),p_approval:approval.value.trim()};
+    if (bucket) payload.p_bucket = bucket;
+    const response = await rpc(session,bucket ? "gm_project_pin_approved_bucket" : "gm_project_successors",payload);
     if (!response.ok) throw Error("Approval not recorded");
     scope.value = "";
     approval.value = "";
-    successorStatus.textContent = "Approval recorded. The worker will start it after the handoff.";
+    successorStatus.textContent = bucket ? "Approved and pinned on the board. The worker will start it after the handoff." : "Approval recorded. The worker will start it after the handoff.";
   } catch {
     successorStatus.textContent = "Approval was not confirmed. Your scope is still here.";
   } finally {
