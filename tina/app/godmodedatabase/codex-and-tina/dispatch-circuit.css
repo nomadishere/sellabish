@@ -125,3 +125,58 @@
 .circuit-chip[data-chip="receipts"][data-lit] {--trace:#91ff9c}
 .runtime #stop-dispatch {border-radius:19px;min-width:12rem}
 .circuit-chip:focus-visible {outline:2px solid white}
+
+/* Raised switches and a blue solder-mask board. */
+.runtime {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,9rem)) minmax(0,1fr);
+  gap:16px;
+  align-items:center;
+}
+.runtime #start-review,.runtime #stop-dispatch {
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:0;
+  min-width:0;
+  min-height:104px;
+  padding:8px;
+  border:3px solid #0c1017;
+  border-radius:50%;
+  color:#061711;
+  background:
+    radial-gradient(ellipse at 50% 10%,#ffffffd9 0%,transparent 36%),
+    linear-gradient(165deg,#8effc4,#34dd84 56%,#107653);
+  box-shadow:inset 0 0 0 2px #ffffff90,inset 0 -11px 12px #00181355,0 6px 0 #123c34,0 8px 0 #02060b,0 12px 18px #0009;
+}
+.runtime #stop-dispatch {
+  border-radius:26px;
+  color:#300606;
+  background:radial-gradient(ellipse at 50% 5%,#ffffffdb,transparent 38%),linear-gradient(165deg,#ffbcaa,#f56552 52%,#a82731);
+  box-shadow:inset 0 0 0 2px #ffffff85,inset 0 -11px 12px #38000755,0 6px 0 #61212e,0 8px 0 #02060b,0 12px 18px #0009;
+}
+.runtime button strong {font-size:clamp(1.35rem,4vw,2rem);line-height:1}
+.runtime button span {font-size:.75rem}
+.runtime button:disabled {filter:saturate(.45);opacity:.8}
+.dispatch-circuit {
+  --copper:#bd8246;
+  border:2px solid #668d9d;
+  background:
+    radial-gradient(ellipse at 16% 0%,#35719b77,transparent 60%),
+    radial-gradient(circle,#bf8f51 0 1px,#080e1d 1.5px 2px,transparent 2.5px) 0 0 / 20px 20px,
+    repeating-linear-gradient(135deg,#456f9e25 0 1px,transparent 1px 14px),
+    linear-gradient(145deg,#172d51,#0a152b 63%,#14254a);
+  box-shadow:inset 0 -10px #060c1b,inset 0 0 30px #060a1b98,0 13px 24px #000b;
+}
+.circuit-chip {
+  background:
+    repeating-linear-gradient(90deg,#dab979 0 3px,#262e3e 3px 7px) 8px bottom / calc(100% - 16px) 5px no-repeat,
+    radial-gradient(circle at top right,#425574,#202c44 50%,#101a2d);
+  border-color:#8998aa;
+  box-shadow:inset 0 2px #bfced9a8,0 6px #030a14,0 11px 14px #02040daa;
+}
+.circuit-chip::after,.circuit-chip::before {filter:drop-shadow(0 0 2px #ffbb685e)}
+@media(max-width:620px) {
+  .runtime {grid-template-columns:repeat(2,minmax(0,8rem))}
+  .runtime #review-status {grid-column:1 / -1}
+}

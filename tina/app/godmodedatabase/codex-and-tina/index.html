@@ -88,8 +88,8 @@ main{width:min(1350px,100%)}
 #successor-list article{padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
 #successor-list article[data-state=running]{border-color:var(--signal);box-shadow:0 0 15px color-mix(in srgb,var(--signal) 25%,transparent)}
 </style>
-<meta name="tina-board-release" content="circuit-console-3">
-<link rel="stylesheet" href="./dispatch-circuit.css?v=2">
+<meta name="tina-board-release" content="circuit-console-4">
+<link rel="stylesheet" href="./dispatch-circuit.css?v=4">
 <script src="./view.js?v=20261201-console" defer></script>
 </head>
 <body>
@@ -98,8 +98,8 @@ main{width:min(1350px,100%)}
   <h1>Codex &amp; Tina</h1>
   <p>Project management</p>
   <div class="runtime">
-    <button id="start-review" type="button" disabled>GO · Start execution</button>
-    <button id="stop-dispatch" type="button" disabled>STOP · Hold queue</button>
+    <button id="start-review" type="button" disabled><strong>GO</strong><span>Start execution</span></button>
+    <button id="stop-dispatch" type="button" disabled><strong>STOP</strong><span>Hold queue</span></button>
     <span id="review-status" role="status">Checking the Codex connection…</span>
   </div>
   <p class="muted">Runs the connected local roster up to three turns at a time. Workstream managers review the results, then branch managers consolidate the handoffs. Stop prevents queued work from starting.</p>
