@@ -1575,7 +1575,7 @@ var pollRevision=0,pollSequence=0,appliedPoll=0;
 function renderChatRows(rows){
   return rows.map(function(m){
     var mine=m.speaker_name===me;
-    return '<div class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(m.words)+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';
+    return '<div data-message-id="'+esc(String(m.id))+'" class="m'+(mine?' me':'')+'"><div class="who">'+esc(m.speaker_name==="Waz"?"CEO Waz":m.speaker_name)+'</div><div class="w">'+esc(ryanAttachmentDisplay(m.words))+'</div><div class="t">'+new Date(m.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</div></div>';
   }).join("");
 }
 window.gmPoll=function(f){return poll(f)};
@@ -1609,7 +1609,7 @@ function poll(force){
     try{sessionStorage.setItem(cacheKey,JSON.stringify(a.slice(-30)))}catch(error){}
     var near=box.scrollHeight-box.scrollTop-box.clientHeight<120;
     box.innerHTML=renderChatRows(a)||'<div class="m"><div class="w">Say something. Pick who to talk to on the left.</div></div>';
-    if(near||firstLoad)box.scrollTop=box.scrollHeight;
+    if(near||firstLoad||talking)box.scrollTop=box.scrollHeight;
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
 }
@@ -1810,7 +1810,13 @@ async function playReply(it,clip){
     return new Promise(function(resolve){
       var audio=new Audio("data:"+(clip.mime||"audio/mpeg")+";base64,"+clip.b64);
       cur=audio;audio.volume=WH?0.25:1;
-      if(talking){abortTalkRecognition();$("err2").textContent="Playing reply…"}
+      if(talking){
+        abortTalkRecognition();
+        $("err2").textContent="Playing reply…";
+        var transcript=$("msgs");
+        var row=transcript&&Array.from(transcript.querySelectorAll("[data-message-id]")).find(function(message){return message.dataset.messageId===String(it.id)});
+        if(row)row.scrollIntoView({block:"nearest"});
+      }
       var timer=setTimeout(finish,90000);
       function finish(){
         if(cur!==audio)return;
