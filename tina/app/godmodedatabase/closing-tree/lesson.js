@@ -132,6 +132,7 @@ function stopListening() {
 
 function pauseForVoice() {
   clearTimeout(resumeTimer);
+  window.cartoon?.hold();
   if (!speech || pausedForVoice) return;
   pausedForVoice = true;
   window.speechSynthesis.pause();
@@ -142,6 +143,7 @@ function pauseForVoice() {
 function resumeAfterVoice() {
   clearTimeout(resumeTimer);
   resumeTimer = setTimeout(() => {
+    window.cartoon?.release();
     if (!speech || !pausedForVoice) return;
     pausedForVoice = false;
     window.speechSynthesis.resume();
