@@ -1760,6 +1760,7 @@ async function sendRyanAttachment(text){
 var messageSending=false;
 async function send(text){
   if(ryanUploading||messageSending)return;
+  if(dictating||(!talking&&recog))stopDictation(false);
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
   if(!text&&ryanQueue.length&&ryanQueueRoute===attachKey()&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
   if(!value){$("err2").textContent="Type a message first.";input.focus();return}
@@ -1875,7 +1876,6 @@ async function get(it){
   else done(it);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function stopRec(){try{recog&&recog.stop()}catch(e){}}
 var talkTimer=null,talkEpoch=0,speechLocal=false,micTimer=null,phraseTimer=null;
 function abortTalkRecognition(){
   clearTimeout(talkTimer);talkTimer=null;
@@ -1887,9 +1887,17 @@ function stopTalk(){
   if(!talking)return;
   talking=false;talkEpoch++;abortTalkRecognition();$("err2").textContent="";ui()
 }
+function stopDictation(finish){
+  dictating=false;talkEpoch++;ui();$("err2").textContent="";
+  var active=recog;
+  if(!finish||!active){abortTalkRecognition();return}
+  clearTimeout(micTimer);
+  micTimer=setTimeout(function(){if(recog===active)abortTalkRecognition()},2000);
+  try{active.stop()}catch(e){abortTalkRecognition()}
+}
 function stopTalkForRouteChange(){
   stopTalk();
-  if(dictating){dictating=false;talkEpoch++;abortTalkRecognition();ui()}
+  if(dictating||recog)stopDictation(false);
   cancelPlayback()
 }
 function rearmTalk(){
@@ -1909,6 +1917,7 @@ function listen(){
   }
   if(!SR){fail("This browser cannot transcribe live speech. Open Tina in Chrome and allow microphone access.");return}
   var previous=recog,current,finalTranscript="";
+  var epoch=talkEpoch,draft=$("tx").value,draftMode=dictating;
   recog=null;
   if(previous){try{previous.abort()}catch(e){}}
   try{
@@ -1920,10 +1929,24 @@ function listen(){
         if(talking&&finalTranscript.trim()){submitSpeech();return}
         recog=null;try{current.abort()}catch(error){}
         if(talking){$("err2").textContent="Reconnecting microphone…";rearmTalk()}
-        else fail("The microphone stopped responding. Press Dictate to reconnect.");
+        else if(dictating){
+          $("err2").textContent="Reconnecting microphone…";
+          restartDictation();
+        }
       },delay);
     }
-    current.onstart=function(){if(recog===current){$("err2").textContent="Microphone active. Waiting for speech…";watchMic(15000)}};
+    function restartDictation(){
+      talkTimer=setTimeout(function(){
+        talkTimer=null;
+        if(dictating&&talkEpoch===epoch&&!recog)listen()
+      },250)
+    }
+    current.onstart=function(){
+      if(recog!==current)return;
+      clearTimeout(micTimer);
+      $("err2").textContent="Microphone active. Waiting for speech…";
+      if(talking)watchMic(15000)
+    };
     current.onspeechstart=function(){if(recog===current){$("err2").textContent="Hearing you…";watchMic(25000)}};
     current.lang="en-US";
     if(speechLocal)current.processLocally=true;
@@ -1939,10 +1962,11 @@ function listen(){
     current.onresult=function(e){
       if(recog!==current)return;
       var text="";for(var i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;
-      $("tx").value=text;
+      var separator=draft&&text&&!/\s$/.test(draft)&&!/^\s/.test(text)?" ":"";
+      $("tx").value=draftMode?draft+separator+text:text;
       finalTranscript="";
       for(var j=0;j<e.results.length;j++)if(e.results[j].isFinal)finalTranscript+=e.results[j][0].transcript;
-      watchMic(25000);
+      if(talking||dictating)watchMic(25000);
       clearTimeout(phraseTimer);
       if(talking&&finalTranscript.trim()&&Array.from(e.results).every(function(result){return result.isFinal}))phraseTimer=setTimeout(submitSpeech,1150);
     };
@@ -1952,13 +1976,14 @@ function listen(){
       if(talking&&finalTranscript.trim()){submitSpeech();return}
       recog=null;
       if(talking){$("err2").textContent="";rearmTalk()}
-      else if(dictating){setTimeout(function(){if(dictating&&!recog)listen()},250)}
+      else if(dictating)restartDictation()
     };
     current.onerror=function(e){
       if(recog!==current)return;
       clearTimeout(micTimer);clearTimeout(phraseTimer);
       if(e.error==="no-speech"||e.error==="aborted"){current.onend();return}
       recog=null;
+      if(!talking&&!dictating)return;
       if(e.error==="network"&&!speechLocal&&typeof SR.available==="function"&&"processLocally" in current){
         var epoch=talkEpoch,options={langs:[current.lang],processLocally:true};
         $("err2").textContent="Checking on-device speech…";
@@ -1995,7 +2020,7 @@ function listen(){
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
 function ui(){$("talk").setAttribute("aria-pressed",String(talking));$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
-$("dict").onclick=function(){if(dictating){dictating=false;talkEpoch++;abortTalkRecognition();$("err2").textContent=""}else{stopTalk();talkEpoch++;dictating=true;listen()}ui()};
+$("dict").onclick=function(){if(dictating){stopDictation(true);return}stopTalk();abortTalkRecognition();talkEpoch++;dictating=true;listen();ui()};
 $("talk").onclick=function(){
   cancelPlayback();
   if(window.speechSynthesis)speechSynthesis.cancel();
