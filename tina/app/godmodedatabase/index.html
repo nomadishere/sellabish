@@ -418,6 +418,7 @@ body.in:has(#tina-dispatch-view:not([hidden])) #main {margin-left:0}
   body.in #right-chat-divider:hover,body.in #right-chat-divider:focus-visible {background:#665423}
 }
 body.in.chat-expanded #tina-dispatch-view {display:none}
+#attach-photos:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -529,6 +530,8 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <div id="comp">
       <input type="file" id="ryan-file-picker" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.md,.json" hidden>
       <button type="button" class="pill" id="attach" hidden>Attach</button>
+      <label class="pill" id="attach-photos" for="ryan-photo-picker" hidden>Photos</label>
+      <input type="file" id="ryan-photo-picker" multiple accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none">
       <div id="compose-message"><input id="tx" placeholder="Talk to Tina" autocomplete="off" enterkeyhint="send"><button type="button" class="pill gold" id="send">Send</button></div>
       <button class="pill" id="dict" title="Dictate into the box">Dictate</button>
       <button class="pill" id="talk" aria-pressed="false" title="Hands-free: you speak, they answer out loud">Talk</button>
@@ -1655,20 +1658,24 @@ function attachPrefix(){
 function attachKey(){return conv+"|"+(saved||"")+"|"+target}
 function updateRyanAttachment(){
   var active=ryanAttachmentActive();
-  $("attach").hidden=!active;
+  $("attach").hidden=!active;$("attach-photos").hidden=!active;
   var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser&&ryanQueueRoute===attachKey();
   $("ryan-files").hidden=!active||!ownsQueue;
   var tot=0,done=0;ryanQueue.forEach(function(i){tot+=i.file.size;done+=i.uploaded?i.file.size:(i.sent||0)});
   $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded · "+gb(done)+" of "+gb(tot)+(upSpeed?" · ~"+upSpeed.toFixed(1)+" MB/s · "+upParallel()+" at a time":"")+(ryanPaused?" · PAUSED":""):"";
   $("ryan-pause").hidden=!active||!ownsQueue||!ryanUploading;$("ryan-pause").textContent=ryanPaused?"Resume":"Pause";
   $("attach").textContent=ownsQueue?"Add files":"Attach";
-  $("attach").disabled=ryanUploading;
+  $("attach").disabled=ryanUploading;$("ryan-photo-picker").disabled=ryanUploading;
 }
 $("ryan-pause").onclick=function(){ryanPaused=!ryanPaused;ryanActiveTus.forEach(function(u){ryanPaused?u.abort():u.start()});updateRyanAttachment()};
 $("attach").onclick=function(){
   if(!ryanUploading&&ryanAttachmentActive())$("ryan-file-picker").click()
 };
-$("ryan-file-picker").onchange=function(){
+["ryan-file-picker","ryan-photo-picker"].forEach(function(id){
+  $(id).addEventListener("cancel",function(){toast("No photo chosen. In the picker, tap a photo, then tap Add.")});
+  $(id).addEventListener("click",function(){$("err2").textContent=""})
+});
+$("ryan-photo-picker").onchange=$("ryan-file-picker").onchange=function(){
   var picker=this,files=Array.from(picker.files||[]);
   setTimeout(function(){try{picker.value=""}catch(e){}},0);
   if(!files.length){toast("No file came back from the picker. Try again.");return}
