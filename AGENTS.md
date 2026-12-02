@@ -7,3 +7,9 @@ For dispatch work, verify progress against queue state and turn receipts. A turn
 For chat-chip changes, verify the deployed page from a fresh load and from a tab that was already open. Switch between Tina, two other agents, and a group using mixed message history. Check the first paint, the refreshed transcript, and a late response after switching chips. A chip label can change while an older page still renders shared history. Scope transcript caches to the signed-in account and route, version the cache when filtering changes, and apply the active chip filter before painting cached rows.
 
 When changing Tina controls, check familiar browser or operating-system patterns first. Keep primary controls compact, put optional choices behind an adjacent disclosure, and use one entry per destination in the favorites list. Verify the available space and tap targets at phone widths before release.
+
+## Manager capacity and open chats
+
+Every open chat in the active roster needs exactly one accountable manager, even when its host is blocked. Create or reuse enough managers to cover the roster. Assign up to four chats to each workstream manager and up to four reports to each branch manager. Add branch levels as needed. Reconcile ownership when the roster changes and show each wait reason on the board.
+
+Fill every verified, permitted execution slot with ready approved work. When a slot frees, claim the next eligible assignment without another Go press. If a chat needs a successor, link its source, owner and exact scope. Check for an existing assignment before opening a new chat. When capacity is idle, surface evidence-backed proposals in the Approval Bucket. Close or retire chats under the agreed closing protocol.
