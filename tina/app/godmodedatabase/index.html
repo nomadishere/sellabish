@@ -401,6 +401,20 @@ body.in:has(#tina-dispatch-view:not([hidden])) #main {margin-left:0}
   body.in:has(#tina-dispatch-view:not([hidden])) #main {width:auto;height:min(42%,380px);margin:0 8px 8px}
   body.in:has(#side.open) #tina-dispatch-view {visibility:hidden}
 }
+
+#mbar button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#mbar #title{font-size:clamp(15px,2vw,18px);line-height:1.25}
+#mbar #back-chats,#mbar #favorite-toggle,#mbar .chat-window-controls button{border:1px solid transparent;border-radius:8px}
+#mbar #favorite-toggle[aria-expanded=true],#mbar button:focus-visible{border-color:var(--line2);background:var(--card)}
+@media (min-width:801px) and (max-width:1120px) {
+  body.in:not(.chat-expanded):has(#tina-dispatch-view:not([hidden])) #app {display:grid;grid-template-columns:var(--chat-width) minmax(0,1fr);grid-template-rows:minmax(0,1.4fr) minmax(0,1fr);padding:var(--tina-header-bottom) 12px 12px;gap:8px;box-sizing:border-box}
+  body.in:not(.chat-expanded):has(#tina-dispatch-view:not([hidden])) #side {grid-area:1/1/3/2;width:auto;height:auto;margin:0}
+  body.in:not(.chat-expanded):has(#tina-dispatch-view:not([hidden])) #chat-divider {display:none}
+  body.in:not(.chat-expanded) #tina-dispatch-view:not([hidden]) {grid-area:1/2/2/3;height:auto;min-height:0;margin:0}
+  body.in:not(.chat-expanded):has(#tina-dispatch-view:not([hidden])) #main {grid-area:2/2/3/3;width:auto;height:auto;margin:0}
+  body.in.nochat:not(.chat-expanded) #tina-dispatch-view:not([hidden]) {grid-row:1/3}
+}
+body.in.chat-expanded #tina-dispatch-view {display:none}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -490,14 +504,14 @@ body.in:has(#tina-dispatch-view:not([hidden])) #main {margin-left:0}
     <div id="mbar">
       <button class="pill" id="menu" aria-label="Open navigation">☰</button>
       <div class="chat-window-controls" role="group" aria-label="Chat window controls">
-        <button id="close-chat" type="button" aria-label="Close chat" title="Close chat">×</button>
-        <button id="mini" type="button" aria-label="Minimize chat" title="Minimize chat">−</button>
-        <button id="expand-chat" type="button" aria-label="Full screen chat" title="Full screen chat" aria-pressed="false">⤢</button>
+        <button id="close-chat" type="button" aria-label="Close chat" title="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button id="mini" type="button" aria-label="Minimize chat" title="Minimize chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+        <button id="expand-chat" type="button" aria-label="Full screen chat" title="Full screen chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>
       </div>
-      <button type="button" id="back-chats" aria-label="Back to navigation" title="Back to navigation">←</button>
+      <button type="button" id="back-chats" aria-label="Back to chat list" title="Back to chat list"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m10 5-7 7 7 7M3 12h18"/></svg></button>
       <div class="chat-heading">
         <h2 id="title">Tina</h2>
-        <button id="favorite-toggle" type="button" aria-controls="chat-picker" aria-expanded="false" aria-label="Chat favorites" title="Chat favorites">⌄</button>
+        <button id="favorite-toggle" type="button" aria-controls="chat-picker" aria-expanded="false" aria-label="Choose a chat" title="Choose a chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg></button>
       </div>
       <button id="snd" type="button" aria-label="Speaker on" title="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
       <button class="pill" id="day" type="button">Day</button>
@@ -1131,9 +1145,9 @@ function expandChat(expanded){
 $("expand-chat").onclick=function(){expandChat(!document.body.classList.contains("chat-expanded"))};
 $("back-chats").onclick=function(){
   expandChat(false);
-  showFavorites(false);
-  $("side").classList.add("open");
-  $("q").focus();
+  showFavorites(true);
+  $("chat-picker").setAttribute("tabindex","-1");
+  $("chat-picker").focus();
 };
 $("close-chat").onclick=function(){
   stopTalkForRouteChange();
