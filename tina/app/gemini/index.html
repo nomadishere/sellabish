@@ -108,13 +108,31 @@ function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clear
 function load(){try{var s=JSON.parse(ls(SK)||"null");if(s&&s.a){S={access_token:s.a,refresh_token:s.r,expires_at:s.e}}}catch(e){}}
 function save(){ls(SK,JSON.stringify({a:S.access_token,r:S.refresh_token,e:S.expires_at}))}
 function jwtSub(t){try{var p=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p)).sub}catch(e){return null}}
-function refresh(){if(!S||!S.refresh_token)return Promise.reject(new Error("none"));
- return fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.refresh_token})})
- .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error("refresh failed");S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};save();uid=jwtSub(S.access_token)})})}
-function call(path,opt){opt=opt||{};var h=Object.assign({apikey:K,Authorization:"Bearer "+S.access_token},opt.headers||{});
+var refreshFlight=null;
+function refresh(attempted){
+ if(refreshFlight)return refreshFlight;
+ async function rotate(){
+  load();
+  if(!S||!S.refresh_token)throw new Error("Sign in to Tina to continue.");
+  if(S.access_token!==attempted&&S.expires_at>Date.now()/1000+15){uid=jwtSub(S.access_token);return}
+  var response=await fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.refresh_token})});
+  if(!response.ok)throw new Error("Could not renew the Tina session (HTTP "+response.status+").");
+  var j=await response.json();
+  S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
+  save();uid=jwtSub(S.access_token);
+ }
+ refreshFlight=(navigator.locks?navigator.locks.request("tina-auth-refresh",rotate):rotate()).finally(function(){refreshFlight=null});
+ return refreshFlight;
+}
+function call(path,opt){
+ opt=opt||{};
+ var attempted=S.access_token;
+ var h=Object.assign({apikey:K,Authorization:"Bearer "+attempted},opt.headers||{});
  return fetch(U+path,Object.assign({},opt,{headers:h})).then(function(r){
-  if(r.status===401||(r.status===400&&false)){return refresh().then(function(){h.Authorization="Bearer "+S.access_token;return fetch(U+path,Object.assign({},opt,{headers:h}))})}
-  return r})}
+  if(r.status===401)return refresh(attempted).then(function(){h.Authorization="Bearer "+S.access_token;return fetch(U+path,Object.assign({},opt,{headers:h}))});
+  return r;
+ });
+}
 function clean(n){return String(n||"pic").replace(/[^A-Za-z0-9._-]+/g,"_").slice(-80)}
 function upload(f){
  var path=uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-"+clean(f.name);

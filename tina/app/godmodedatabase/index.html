@@ -563,9 +563,9 @@ function take(j){S={access_token:j.access_token,refresh_token:j.refresh_token,ex
 function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||j.message||"Sign-in failed"),{status:r.status});return j})})}
 var refreshFlight=null;
 function readSession(){try{return JSON.parse(ls(SK)||"null")}catch(error){return null}}
-function refresh(){
+function refresh(attempted){
   if(refreshFlight)return refreshFlight;
-  var attempted=S&&S.access_token;
+  attempted=attempted||(S&&S.access_token);
   async function rotate(){
     var savedSession=readSession();
     if(!savedSession?.r)throw Object.assign(new Error("Session ended. Sign in again."),{status:401});
@@ -579,7 +579,7 @@ function refresh(){
     .finally(function(){refreshFlight=null});
   return refreshFlight;
 }
-function api(path,opt){opt=opt||{};var h0=opt.headers;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh().then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
+function api(path,opt){opt=opt||{};var h0=opt.headers,attempted=S&&S.access_token;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh(attempted).then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
 window.tst=function(m){try{var e=document.getElementById("toast");if(e){e.textContent=m;e.style.opacity=1;setTimeout(function(){e.style.opacity=0},3000)}}catch(x){}}; function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);tst("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
 var tinaCaps=null,tinaDirty=false,tinaSending=false;
 var tinaFields={SPEND_FREE:"tina-free",SPEND_TREASURER:"tina-treasurer",DAILY_CAP:"tina-daily"};
@@ -1613,7 +1613,7 @@ function poll(force){
     if(!firstLoad)fresh.forEach(function(m){speak(m.speaker_name,m.words,m.id)});firstLoad=false
   }).catch(function(){})
 }
-var ryanAuthUser="",ryanQueue=[],ryanUploading=false,ryanPendingBatch=null,ryanQueueOwner=null;
+var ryanAuthUser="",ryanQueue=[],ryanUploading=false,ryanPendingBatch=null,ryanQueueOwner=null,ryanQueueRoute=null;
 var ryanAttachmentMarker="\n[[ryan-attachments:";
 var ryanBucket="tina-ryan-attachments";
 var ryanMimeByExtension={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
@@ -1656,7 +1656,7 @@ function attachKey(){return conv+"|"+(saved||"")+"|"+target}
 function updateRyanAttachment(){
   var active=ryanAttachmentActive();
   $("attach").hidden=!active;
-  var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser;
+  var ownsQueue=ryanQueue.length&&ryanQueueOwner===ryanAuthUser&&ryanQueueRoute===attachKey();
   $("ryan-files").hidden=!active||!ownsQueue;
   var tot=0,done=0;ryanQueue.forEach(function(i){tot+=i.file.size;done+=i.uploaded?i.file.size:(i.sent||0)});
   $("ryan-files").textContent=ownsQueue?ryanQueue.length+" queued · "+ryanQueue.filter(function(item){return item.uploaded}).length+" uploaded · "+gb(done)+" of "+gb(tot)+(upSpeed?" · ~"+upSpeed.toFixed(1)+" MB/s · "+upParallel()+" at a time":"")+(ryanPaused?" · PAUSED":""):"";
@@ -1672,7 +1672,12 @@ $("ryan-file-picker").onchange=function(){
   var files=Array.from(this.files);this.value="";
   if(!ryanAttachmentActive()||ryanUploading)return;
   if(ryanQueue.length&&ryanQueueOwner!==ryanAuthUser){toast("Sign back in to resume the existing upload queue.");return}
+  if(ryanQueue.length&&ryanQueueRoute!==attachKey()){
+    $("err2").textContent="Files are already queued in another chat. Return there to send them.";
+    return;
+  }
   ryanQueueOwner=ryanAuthUser;
+  ryanQueueRoute=attachKey();
   var rejected=0;
   files.forEach(function(file){
     var mime=ryanMimeByExtension[file.name.split(".").pop().toLowerCase()];
@@ -1696,8 +1701,9 @@ function composerRequest(path,options){
   return api(path,Object.assign({},options,{signal:controller.signal})).finally(function(){clearTimeout(timer)});
 }
 async function sendRyanAttachment(text){
-  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=saved?DEF:conv;
+  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=saved?DEF:conv,prefix=attachPrefix();
   if(!user||ryanQueueOwner!==user){$("err2").textContent="Sign back in to resume the existing upload queue.";return}
+  if(ryanQueueRoute!==key){$("err2").textContent="Return to the chat where you attached these files.";return}
   ryanUploading=true;$("send").disabled=true;updateRyanAttachment();
   try{
     while(ryanQueue.length){
@@ -1718,7 +1724,7 @@ async function sendRyanAttachment(text){
           if(typeof signed!=="string"||!signed.startsWith("/object/sign/"+item.path+"?"))throw new Error("Unexpected file link.");
           metadata.push({name:item.file.name.slice(0,120),mime:item.mime,url:U+"/storage/v1"+signed})
         }
-        var words=attachPrefix()+(text||"Analyze these attachments.")+ryanAttachmentMarker+JSON.stringify(metadata)+"]]";
+        var words=prefix+(text||"Analyze these attachments.")+ryanAttachmentMarker+JSON.stringify(metadata)+"]]";
         ryanPendingBatch={body:JSON.stringify({conversation_id:cv,speaker_name:speaker,words:words}),words:words,uncertain:false}
       }
       if(attachKey()!==key||me!==speaker||ryanAuthUser!==user||!ryanAttachmentActive())throw new Error("Return to this chat to continue.");
@@ -1734,9 +1740,9 @@ async function sendRyanAttachment(text){
         }
       }
       ryanPendingBatch=null;ryanQueue.splice(0,batch.length);completed+=batch.length;
-      $("err2").textContent=completed+" sent · "+ryanQueue.length+" left";updateRyanAttachment();pollCtx(true)
+      $("err2").textContent=completed+" sent · "+ryanQueue.length+" left";updateRyanAttachment();if(saved)pollCtx(true);else poll(true)
     }
-    if(saved===key&&$("tx").value.trim()===text)$("tx").value="";
+    if(attachKey()===key&&$("tx").value.trim()===text)$("tx").value="";
   }catch(e){$("err2").textContent=e.name==="AbortError"?"Attachment request timed out. Your queue is still here.":e.message||"Could not send the attachments."}
   finally{ryanUploading=false;$("send").disabled=false;updateRyanAttachment();rearmTalk()}
 }
@@ -1744,7 +1750,7 @@ var messageSending=false;
 async function send(text){
   if(ryanUploading||messageSending)return;
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
-  if(ryanQueue.length&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
+  if(!text&&ryanQueue.length&&ryanQueueRoute===attachKey()&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
   if(!value){$("err2").textContent="Type a message first.";input.focus();return}
   if(managedChoice()){await sendManaged(target,value,draft);return}
   var context=saved,conversation=conv,recipient=target;
@@ -1836,17 +1842,26 @@ function listen(){
     current.lang="en-US";
     if(speechLocal)current.processLocally=true;
     current.interimResults=true;current.continuous=dictating&&!talking;
+    function submitSpeech(){
+      var text=finalTranscript.trim();
+      if(!talking||!text||recog!==current)return;
+      recog=null;
+      try{current.stop()}catch(error){}
+      send(text).finally(rearmTalk);
+    }
     current.onresult=function(e){
       if(recog!==current)return;
       var text="";for(var i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;
       $("tx").value=text;
       finalTranscript="";
-      for(var j=0;j<e.results.length;j++)if(e.results[j].isFinal)finalTranscript+=e.results[j][0].transcript
+      for(var j=0;j<e.results.length;j++)if(e.results[j].isFinal)finalTranscript+=e.results[j][0].transcript;
+      if(talking)submitSpeech();
     };
     current.onend=function(){
       if(recog!==current)return;
+      if(talking&&finalTranscript.trim()){submitSpeech();return}
       recog=null;
-      if(talking){$("err2").textContent="";var text=finalTranscript.trim();if(text)send(text).finally(rearmTalk);else rearmTalk()}
+      if(talking){$("err2").textContent="";rearmTalk()}
       else if(dictating){setTimeout(function(){if(dictating&&!recog)listen()},250)}
     };
     current.onerror=function(e){
