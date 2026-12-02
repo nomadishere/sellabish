@@ -430,6 +430,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
   <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
     <button id="blib" type="button" hidden>Library</button>
     <button id="closing-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Closing with Indra</button>
+    <button id="behavior-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader</button>
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
@@ -485,6 +486,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     <div id="search-results" hidden aria-live="polite"></div>
     <button type="button" class="pill" id="agent-chats-link" aria-controls="agent-chats" hidden>Agent Chats</button>
     <button type="button" class="pill" id="closing-side">Closing with Indra</button>
+    <button type="button" class="pill" id="behavior-side">Behavior loader</button>
     <div id="lists"></div>
   </aside>
 
@@ -2151,8 +2153,17 @@ $("bchat").classList.add("on");
   frame.setAttribute("data-view","closing");frame.src=CL;panel.hidden=false;btn.classList.add("on");btn.setAttribute("aria-expanded","true");
   var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}};
  $("closing-side").onclick=function(){btn.click()};
+ var bl=$("behavior-link"),BL="/indra/behavior-loader/?embed=1&v=1",_o=btn.onclick;
+ btn.onclick=function(){bl.classList.remove("on");bl.setAttribute("aria-expanded","false");_o()};
+ function openBL(){var showing=!panel.hidden&&frame.getAttribute("data-view")==="behavior";if(showing)return;
+  var lib=$("live-library"),ac=$("agent-chats");if(!lib.hidden)$("live-library-back").click();if(!ac.hidden)$("agent-chats-back").click();
+  frame.setAttribute("data-view","behavior");frame.src=BL;panel.hidden=false;btn.classList.remove("on");btn.setAttribute("aria-expanded","false");bl.classList.add("on");bl.setAttribute("aria-expanded","true");
+  var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}}
+ bl.onclick=openBL;$("behavior-side").onclick=openBL;
+ var hh=decodeURIComponent(location.hash||"").toLowerCase().replace(/[^a-z]/g,"");
+ if(hh==="behaviorloader"){var t2=0,iv2=setInterval(function(){if(!$("app").classList.contains("hide")||++t2>60){clearInterval(iv2);if(!$("app").classList.contains("hide"))openBL()}},500)}
  if(location.hash==="#closing"){var tries=0,iv=setInterval(function(){if(!$("app").classList.contains("hide")||++tries>60){clearInterval(iv);if(!$("app").classList.contains("hide"))btn.click()}},500)}
- var ct=$("codex-tina-link");if(ct)ct.addEventListener("click",function(){if(frame.getAttribute("data-view")==="closing"){frame.removeAttribute("src");panel.hidden=true}frame.setAttribute("data-view","codex");btn.classList.remove("on");btn.setAttribute("aria-expanded","false")},true);
+ var ct=$("codex-tina-link");if(ct)ct.addEventListener("click",function(){if(frame.getAttribute("data-view")==="closing"||frame.getAttribute("data-view")==="behavior"){frame.removeAttribute("src");panel.hidden=true}bl.classList.remove("on");frame.setAttribute("data-view","codex");btn.classList.remove("on");btn.setAttribute("aria-expanded","false")},true);
 })();
 var L=[["Kira game world on this Mac","http://127.0.0.1:60913/kira"],["Last 3 days web (God DB)","/indra/web4/?v=10"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:60913/app"]];
 var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
