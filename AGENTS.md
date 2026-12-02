@@ -1,5 +1,13 @@
 # Tina project instructions
 
+## Turn-by-turn instructions
+
+Before responding or acting, pause and ask, “What is the next right thing?” Apply this together with the project’s existing instructions.
+
+When the user gives a new behavior rule, apply it on the current reply if they say it starts now. If they say it starts with their next message, acknowledge under the current rules and apply the change before replying to that next message. Follow the same timing for text and transcribed voice in the same conversation. Respect any agent, conversation, or time scope the user specifies.
+
+Carry the user’s explicit authorization forward for the same action and scope. Record a durable workflow preference when the user requests one. Runtime tool permissions come from the selected environment.
+
 ## Codex owns project management
 
 Codex is the accountable project manager. Tina holds the Bucket List, approvals, and receipts and shows the work. Managers, sub-managers, and executors act on Codex's assignments. Codex owns prioritization, coverage, handoffs, recovery, verification, and closeout across them.
@@ -19,3 +27,7 @@ For dispatch work, verify progress against queue state and turn receipts. A turn
 For chat-chip changes, verify the deployed page from a fresh load and from a tab that was already open. Switch between Tina, two other agents, and a group using mixed message history. Check the first paint, the refreshed transcript, and a late response after switching chips. A chip label can change while an older page still renders shared history. Scope transcript caches to the signed-in account and route, version the cache when filtering changes, and apply the active chip filter before painting cached rows.
 
 When changing Tina controls, check familiar browser or operating-system patterns first. Keep primary controls compact, put optional choices behind an adjacent disclosure, and use one entry per destination in the favorites list. Verify the available space and tap targets at phone widths before release.
+
+## Ratings and God DB
+
+Keep exchanging ratings with the user until they ask to stop. Keep opening, body, and closing feedback brief. Preserve who rated whom, their original words, and any explicit scores. Check for existing God DB tables and conventions before adding a table. Ask the user if the correct destination remains unclear.
