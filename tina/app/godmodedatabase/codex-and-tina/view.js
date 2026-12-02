@@ -479,6 +479,9 @@ function renderSuccessors(data, managers) {
     if (item.bucket_key) {
       row.dataset.pinned = "true";
       appendText(row,"p","Pinned work · " + item.bucket_key + " · retained through closeout");
+      appendText(row,"p",item.native_pin_verified_at
+        ? "Codex sidebar pin verified"
+        : "Waiting for a confirmed Codex sidebar pin.");
     }
     appendText(row,"p",(labels[item.state] || item.state) + " · after " + (item.layer === 1 ? "workstream " : "branch ") + item.slot);
     appendText(row,"p",item.scope);
@@ -515,7 +518,7 @@ successorForm.onsubmit = async event => {
     if (!response.ok) throw Error("Approval not recorded");
     scope.value = "";
     approval.value = "";
-    successorStatus.textContent = bucket ? "Approved and pinned on the board. The worker will start it after the handoff." : "Approval recorded. The worker will start it after the handoff.";
+    successorStatus.textContent = bucket ? "Approved. Waiting for the Codex sidebar pin before the worker can start." : "Approval recorded. The worker will start it after the handoff.";
   } catch {
     successorStatus.textContent = "Approval was not confirmed. Your scope is still here.";
   } finally {
