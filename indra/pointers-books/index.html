@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pointers, moments and books</title>
+<style>
+:root{--pink:#e0457b;--tq:#40E0D0;--ink:#2a2230;--soft:#fff5f9}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 Georgia,serif;padding:14px 14px 80px}
+h1{color:var(--pink);margin:4px 0 2px;font-size:26px}h2{color:var(--pink);margin:30px 0 6px;font-size:20px;border-bottom:2px solid var(--tq);padding-bottom:4px}
+.sub{color:#6b6272;font-size:14px;margin:0 0 6px}#st{font-size:13px;color:#6b6272}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}th{background:var(--soft);color:var(--pink);text-align:left}
+th,td{border:1px solid var(--tq);padding:6px 8px;vertical-align:top}.wrap{overflow-x:auto}
+.tag{display:inline-block;border:1px solid var(--tq);border-radius:10px;padding:0 7px;font-size:12px;margin:1px}
+.st-stated{color:#0a7d70;font-weight:bold}.st-proposed{color:#a06a00}
+button.lk{background:none;border:0;color:var(--pink);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+tr.body td{background:var(--soft);white-space:pre-wrap}
+.sg td:first-child{width:46px}
+</style></head><body>
+<h1>Pointers, moments and books</h1>
+<p class="sub">Live from the God DB. Tables only. Stage = the 7 locked stages. Weight "unset" means Woz has not set it.</p><div id="st">Loading...</div>
+<div id="out"></div>
+<script>
+(function(){
+var SB="https://cstozxwrwbaufyzbetba.supabase.co",KEY="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+var SN=["","1 Newcomer","2 Explorer","3 Builder","4 Designer","5 Architect","6 Seer","7 Unifier"];
+function e(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(x){return null}}
+function tbl(h,rows){return '<div class="wrap"><table><tr>'+h.map(function(x){return'<th>'+x+'</th>'}).join('')+'</tr>'+rows.join('')+'</table></div>'}
+function tr(c){return'<tr>'+c.map(function(x){return'<td>'+x+'</td>'}).join('')+'</tr>'}
+var open={};
+window.tg=function(id){open[id]=!open[id];var r=document.getElementById("b"+id);if(r)r.style.display=open[id]?"":"none"};
+function render(d){var o="";
+ o+='<h2>1. Moments</h2>'+tbl(["Moment","Stage","Weight","Feeling","Teaching (Woz)","Who changed","Kinds","Length / span","Books"],d.moments.map(function(m){return tr([e(m.id+" "+m.name),e(SN[m.stage]||"not set"),e(m.weight),e(m.feeling),e(m.teaching||"empty"),e(m.who),(m.kinds||[]).map(function(k){return'<span class="tag">'+e(k)+'</span>'}).join(''),e(m.span||""),(m.books||[]).map(function(b){return'<button class="lk" onclick="tg('+b+')">book '+b+'</button>'}).join(' ')])}));
+ o+='<h2>2. Book ladder for moment 651 (tap a title to read it)</h2>'+tbl(["Level","Book id","Title","Words","Window"],d.books.map(function(b){return tr(["L"+b.level+(b.level==0?" word for word":b.level==5?" one sentence":""),b.id,'<button class="lk" onclick="tg('+b.id+')">'+e(b.title)+'</button>',e(b.words),e((b.start||"").slice(0,16).replace("T"," "))+" to "+e((b.end||"").slice(11,16))+" UTC"])+'<tr class="body" id="b'+b.id+'" style="'+(open[b.id]?"":"display:none")+'"><td colspan="5">'+e(b.body)+'</td></tr>'}));
+ o+='<h2>3. Sentences in moment 651 ('+d.sentences.length+')</h2>'+tbl(["Turn","Who","Sentence","Kind","Weight"],d.sentences.map(function(s){return tr([e(String(s.turn).slice(-4)),e(s.who),e(s.text),e(s.kind),e(s.w)])}));
+ var bs={};d.pointers.forEach(function(p){(bs[p.stage]=bs[p.stage]||[]).push(p)});
+ o+='<h2>4. Pointers by stage ('+d.pointers.length+')</h2><p class="sub">Green = Woz said it. Amber = Claude proposed, waiting for Woz.</p>';
+ Object.keys(bs).sort().forEach(function(k){o+='<b>'+e(SN[k])+'</b>'+tbl(["Id","Phrase","Status","Root","Weight","Note"],bs[k].map(function(p){return tr([e(p.id),e(p.words),'<span class="st-'+e(p.status)+'">'+e(p.status)+'</span>',e(p.root),"unset",e(p.note)])}))});
+ o+='<h2>5. Things (roots) and branches</h2>'+tbl(["Thing","Tier","Parent","Weight","Status","Branches (phrases)"],d.things.map(function(t){return tr([e(t.term),e(t.tier),e(t.parent),e(t.weight)+' ('+e(t.by)+')',e(t.status),(t.branches||[]).map(function(a){return'<span class="tag">'+e(a.alias)+' · '+e(a.rel)+'</span>'}).join('')||"none for 651"])}));
+ o+='<h2>6. Engines added tonight</h2>'+tbl(["Id","Engine","Status","Hook"],d.engines.map(function(g){return tr([e(g.id),e(g.name),e(g.status),e(g.hook)])}));
+ o+='<h2>7. Awakening protocols ('+d.protocols.length+')</h2>'+tbl(["Name","Level","Status","What it is","Never use when"],d.protocols.map(function(p){return tr([e(p.name),e(p.level),e(p.status),e(p.what),e(p.never)])}));
+ o+='<h2>8. Angel numbers ('+d.angels.length+')</h2>'+tbl(["Number","Weight","Min stage","One line","Status"],d.angels.map(function(a){return tr([e(a.n),e(a.weight),e(a.level),e(a.line),e(a.status)])}));
+ o+='<p class="sub">Agent wins copied: '+e(d.counts.wins)+'.</p>';
+ document.getElementById("out").innerHTML=o}
+function poll(){var se=sess(),st=document.getElementById("st");if(!se||!se.a){st.textContent="Sign in on the God mode page first, then reload.";return}
+ fetch(SB+"/rest/v1/rpc/gm_pointers_page",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+se.a,"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){var sig=JSON.stringify(d);if(poll.sig!==sig){poll.sig=sig;render(d)}st.textContent="Live "+new Date().toLocaleTimeString()}).catch(function(x){st.textContent="Live paused ("+x+")"})}
+poll();setInterval(poll,8000);
+})();
+</script></body></html>
