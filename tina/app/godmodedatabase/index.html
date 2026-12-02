@@ -560,8 +560,25 @@ function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clear
 function hdr(x){return Object.assign({apikey:K,Authorization:"Bearer "+(S?S.access_token:K),"Content-Type":"application/json"},x||{})}
 function sv(){ls(SK,JSON.stringify({a:S.access_token,r:S.refresh_token,e:S.expires_at}))}
 function take(j){S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};sv()}
-function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"sign-in failed");return j})})}
-function refresh(){var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}if(!s||!s.r)return Promise.reject(new Error("none"));return auth({refresh_token:s.r},"refresh_token").then(take)}
+function auth(b,g){return fetch(U+"/auth/v1/token?grant_type="+g,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||j.message||"Sign-in failed"),{status:r.status});return j})})}
+var refreshFlight=null;
+function readSession(){try{return JSON.parse(ls(SK)||"null")}catch(error){return null}}
+function refresh(){
+  if(refreshFlight)return refreshFlight;
+  var attempted=S&&S.access_token;
+  async function rotate(){
+    var savedSession=readSession();
+    if(!savedSession?.r)throw Object.assign(new Error("Session ended. Sign in again."),{status:401});
+    if(savedSession.a!==attempted&&savedSession.e>Date.now()/1000+15){
+      S={access_token:savedSession.a,refresh_token:savedSession.r,expires_at:savedSession.e};
+      return;
+    }
+    take(await auth({refresh_token:savedSession.r},"refresh_token"));
+  }
+  refreshFlight=(navigator.locks?navigator.locks.request("tina-auth-refresh",rotate):rotate())
+    .finally(function(){refreshFlight=null});
+  return refreshFlight;
+}
 function api(path,opt){opt=opt||{};var h0=opt.headers;opt.headers=hdr(h0);return fetch(U+path,opt).then(function(r){if(r.status===401){return refresh().then(function(){opt.headers=hdr(h0);return fetch(U+path,opt)})}return r})}
 window.tst=function(m){try{var e=document.getElementById("toast");if(e){e.textContent=m;e.style.opacity=1;setTimeout(function(){e.style.opacity=0},3000)}}catch(x){}}; function rpc(fn,b){return api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||(j&&!Array.isArray(j)&&j.message&&!j.id)){try{console.warn("rpc "+fn,r.status,j);tst("Load failed: "+fn+" "+r.status+" "+((j&&(j.message||j.hint))||""))}catch(e){}}return j})})}
 var tinaCaps=null,tinaDirty=false,tinaSending=false;
@@ -671,21 +688,29 @@ function refreshRyanBudget(){
 function enter(){
   var s;try{s=JSON.parse(ls(SK)||"null")}catch(e){}
   if(s&&!S)S={access_token:s.a,refresh_token:s.r,expires_at:s.e};
-  api("/auth/v1/user").then(function(r){return r.json()}).then(function(u){
+  api("/auth/v1/user").then(function(r){if(!r.ok)throw Object.assign(new Error("Could not verify the session (HTTP "+r.status+")."),{status:r.status});return r.json()}).then(function(u){
     if(!u||!u.id)throw new Error("Session ended. Sign in again.");
     ryanAuthUser=u.id;
-    return api("/rest/v1/members?user_id=eq."+u.id+"&select=member&limit=1").then(function(r){return r.json()})
+    return api("/rest/v1/members?user_id=eq."+u.id+"&select=member&limit=1").then(function(r){if(!r.ok)throw Object.assign(new Error("Could not load membership (HTTP "+r.status+")."),{status:r.status});return r.json()})
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
-  }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
+  }).catch(function(e){
+    var expired=e.status===400||e.status===401;
+    var savedSession=readSession();
+    if(expired&&(!savedSession||savedSession.a===S?.access_token)){ls(SK,"");S=null}
+    $("app").classList.add("hide");$("login").classList.remove("hide");
+    var hasCredentials=$("em").value.trim()&&$("pw").value;
+    if(hasCredentials&&expired&&!enter.recovered){enter.recovered=true;$("go").click();return}
+    $("err").textContent=expired?"Session ended. Sign in again.":e.message||"Could not sign in";
+  })
 }
-$("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
+$("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){sessionStorage.removeItem("tina_signed_out");$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
-$("out").onclick=function(){ls(SK,"");location.reload()};
+$("out").onclick=function(){sessionStorage.setItem("tina_signed_out","1");ls(SK,"");location.reload()};
 async function getAgentChats(){
   var response=await api("/rest/v1/rpc/gm_web_agent_chats",{method:"POST",body:"{}"});
   if(!response.ok)throw new Error("Agent Chats unavailable");
@@ -1826,7 +1851,9 @@ function listen(){
       recog=null;
       var message=e.error==="not-allowed"||e.error==="service-not-allowed"
         ?"Allow microphone access for this site and try again."
-        :"Dictation stopped ("+(e.error||"microphone error")+"). Try again.";
+        :e.error==="network"
+        ?"The browser’s speech service could not connect. Open Tina in regular Chrome, or use your computer’s dictation in the message box."
+        :"Microphone stopped ("+(e.error||"microphone error")+"). Try again.";
       fail(message)
     };
     $("err2").textContent="Starting microphone…";
@@ -1868,6 +1895,9 @@ function groupModal(){
 document.addEventListener("visibilitychange",function(){if(!document.hidden)poll(true)});
 var s0;try{s0=JSON.parse(ls(SK)||"null")}catch(e){}
 if(s0&&s0.r)enter();
+else if(!sessionStorage.getItem("tina_signed_out"))window.addEventListener("load",function(){
+  if(!S&&$("em").value.trim()&&$("pw").value)$("go").click();
+},{once:true});
 })();
 </script>
 <script>(function(){
