@@ -352,6 +352,44 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
 #sensor-dialog::backdrop{background:#0008}
 #sensor-dialog form{margin:0 0 .75rem}
 #sensor-dialog form button{font:inherit;min-height:44px}
+/* Compact, in-flow chat navigation. Each chip has two adjacent hit targets. */
+#mbar{gap:4px;flex-wrap:nowrap;padding:6px 8px}
+.chat-heading{min-width:0;flex:1;display:flex;align-items:center}
+#mbar h2{min-width:0;flex:0 1 auto}
+#mbar .chat-window-controls{display:flex;flex:none}
+#mbar .chat-window-controls button,#mbar #back-chats,#mbar #favorite-toggle,#mbar #snd{
+  display:grid;place-items:center;min-width:32px;min-height:40px;padding:0;border:0;background:none;color:var(--gold);font:600 19px system-ui
+}
+#mbar .chat-window-controls button{min-width:27px}
+#mbar #close-chat{color:#fd777a}
+#mbar #mini{color:#f9ca5c}
+#mbar #expand-chat{color:#67d89a}
+#mbar #snd.on,#bar #bmute.on{color:#74c6ff}
+#snd .speaker-icon,#bar #bmute .speaker-icon{display:block;position:relative;width:19px;height:16px;margin:0;padding:0;background:none;color:inherit}
+.speaker-icon::before{content:"";position:absolute;inset:1px 8px 1px 0;background:currentColor;clip-path:polygon(0 33%,34% 33%,100% 0,100% 100%,34% 67%,0 67%)}
+.speaker-icon::after{content:"×";position:absolute;right:0;top:1px;font:600 12px/14px system-ui}
+.on .speaker-icon::after{content:"";height:12px;width:6px;border-right:2px solid;border-radius:50%}
+#mbar #day,#mbar #menu{display:none}
+#chat-picker[hidden],#tg[hidden],#bar #out[hidden]{display:none}
+#chat-picker{margin:0;padding:7px 10px;border-bottom:1px solid var(--line);flex:none}
+#chat-favorites{gap:6px;max-height:min(24dvh,200px);align-items:flex-start}
+.favorite-chip{gap:0;overflow:hidden;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.favorite-chip button{border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0;min-height:36px;overflow-wrap:anywhere}
+.favorite-chip button:first-child{text-align:start;padding:4px 0 4px 11px}
+.favorite-chip button[data-unpin]{flex:none;min-width:32px;min-height:36px;color:var(--gold)}
+.favorite-chip button:focus-visible{outline-offset:-3px}
+.favorite-chip:has([aria-current=true]){border-color:var(--gold)}
+#side .favorite-add{min-width:32px;min-height:36px;border:0;background:none;color:var(--gold);box-shadow:none}
+#side .agent-expand::before{width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#side .agent-expand[aria-expanded=true]::before{transform:rotate(135deg)}
+body.in #bar{grid-template-columns:auto minmax(0,1fr) auto auto}
+body.in #bar #out{grid-row:1;grid-column:4;min-height:34px;white-space:nowrap}
+body.in.chat-expanded #side,body.in.chat-expanded #chat-divider{display:none}
+body.in.chat-expanded #main{width:calc(100% - 24px);margin-inline:12px}
+@media(max-width:840px){
+  body.in #bar{grid-template-columns:minmax(0,1fr) auto auto}
+  body.in #bar #out{grid-column:3;padding-inline:7px;font-size:11px}
+}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
@@ -360,9 +398,9 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
       <button type="button" class="pill" data-portrait="face">Tina face</button><button type="button" class="pill" data-portrait="ocean">Ocean</button>
       <button type="button" class="pill" data-portrait="oshun">Oshun portrait</button>
     </div></div>
-  <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Mute all sounds">Sound on</button>
+  <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
     <button id="blib" type="button" hidden>Library</button>
-    <a id="codex-tina-link" class="pill" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
+    <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
@@ -400,6 +438,7 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
     </div>
     </div>
   </div>
+  <button id="out" type="button" hidden>Sign out</button>
 </header>
 <iframe id="web" title="Indra roots web" allow="fullscreen"></iframe>
 <div id="login">
@@ -437,13 +476,21 @@ body.in #bar #ryan-budget{grid-template-columns:auto auto;align-items:center;gap
   </section>
   <section id="main">
     <div id="mbar">
-      <button class="pill" id="menu">☰</button><button class="pill" id="mini" title="Minimize chat">–</button><button type="button" class="pill" id="back-chats" aria-controls="chat-picker">Back</button>
-      <h2 id="title">Tina</h2>
-      <button class="pill" id="snd" title="Turn spoken replies on or off">Sound on</button>
-      <button class="pill" id="day" hidden>Day Mode</button>
-      <button class="pill" id="out">Sign out</button>
+      <button class="pill" id="menu" aria-label="Open navigation">☰</button>
+      <div class="chat-window-controls" role="group" aria-label="Chat window controls">
+        <button id="close-chat" type="button" aria-label="Close chat" title="Close chat">×</button>
+        <button id="mini" type="button" aria-label="Minimize chat" title="Minimize chat">−</button>
+        <button id="expand-chat" type="button" aria-label="Full screen chat" title="Full screen chat" aria-pressed="false">⤢</button>
+      </div>
+      <button type="button" id="back-chats" aria-label="Back to navigation" title="Back to navigation">←</button>
+      <div class="chat-heading">
+        <h2 id="title">Tina</h2>
+        <button id="favorite-toggle" type="button" aria-controls="chat-picker" aria-expanded="false" aria-label="Chat favorites" title="Chat favorites">⌄</button>
+      </div>
+      <button id="snd" type="button" aria-label="Speaker on" title="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
+      <button class="pill" id="day" type="button">Day</button>
     </div>
-    <details id="chat-picker"><summary>Chat favorites</summary><div id="chat-favorites"></div></details>
+    <div id="chat-picker" hidden><div id="chat-favorites"></div></div>
     <div id="tg"></div>
     <p id="managed-status" role="status"></p>
     <div id="msgs"></div>
@@ -602,7 +649,7 @@ function enter(){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
-    $("login").classList.add("hide");$("app").classList.remove("hide");
+    $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
   }).catch(function(e){ls(SK,"");S=null;$("app").classList.add("hide");$("login").classList.remove("hide");$("err").textContent=e.message||"Could not sign in"})
 }
@@ -997,8 +1044,8 @@ function setFavorite(key,enabled){
 }
 function favoriteKey(kind,id){return JSON.stringify([kind,String(id)])}
 function favoriteButton(kind,id,label){
-  var key=favoriteKey(kind,id),pinned=favoriteState()[key]===true;
-  return '<button type="button" class="pill favorite-add" data-pin="'+esc(key)+'" aria-label="'+esc("Add "+label+" to favorites")+'"'+(pinned?' disabled':'')+'>+</button>';
+  var key=favoriteKey(kind,id),pinned=favoriteState()[key]??(kind==="agent");
+  return '<button type="button" class="pill favorite-add" data-pin="'+esc(key).replace(/"/g,"&quot;")+'" aria-label="'+esc("Add "+label+" to favorites")+'"'+(pinned?' disabled':'')+'>+</button>';
 }
 function personRoutes(person){
   var name=person.name.toLowerCase();
@@ -1022,31 +1069,47 @@ function drawFavorites(){
     else findPerson(p.name);
   })});
   PROJ.forEach(function(p){add("project",p.id,p.name,function(){openProj(p.id,p.name)})});
-  root.append(libraryButton("Tina only",function(){openConv(DEF,"Tina");$("chat-picker").open=false}));
-  if(me==="Woz"){
-    var live=document.createElement("a");live.className="pill";live.textContent="View all";
-    live.href="./codex-and-tina/#view-all";root.append(live);
-  }
   entries.forEach(function(item){
-    var enabled=prefs[item.key]??item.standard;
-    if(!enabled){
-      if(item.standard)root.append(libraryButton("+ "+item.label,function(){setFavorite(item.key,true)}));
-      return;
-    }
+    if(!(prefs[item.key]??item.standard))return;
     var chip=document.createElement("span");chip.className="favorite-chip";
-    var btn=libraryButton(item.label,function(){item.action();$("chat-picker").open=false});
-    var remove=libraryButton("×",function(){setFavorite(item.key,false)});
+    var btn=libraryButton(item.label,function(){item.action();showFavorites(false)});
+    var remove=libraryButton("×",function(){setFavorite(item.key,false);$("favorite-toggle").focus()});
     remove.dataset.unpin="";remove.setAttribute("aria-label","Remove "+item.label+" from favorites");
+    if(!saved&&item.key===favoriteKey("agent",target)&&conv===DEF)btn.setAttribute("aria-current","true");
     chip.append(btn,remove);root.append(chip);
   });
+  if(!root.childElementCount)root.textContent="Add favorites with + in the sidebar.";
 }
-$("back-chats").onclick=function(){
-  stopTalkForRouteChange();
-  $("chat-picker").open=true;
-  drawFavorites();
-  $("chat-picker").querySelector("summary").focus();
+function showFavorites(open){
+  $("chat-picker").hidden=!open;
+  $("favorite-toggle").setAttribute("aria-expanded",String(open));
+  if(open)drawFavorites();
+}
+$("favorite-toggle").onclick=function(){showFavorites($("chat-picker").hidden)};
+$("chat-picker").onkeydown=function(event){
+  if(event.key==="Escape"){showFavorites(false);$("favorite-toggle").focus()}
 };
-$("chat-picker").addEventListener("toggle",function(){if(this.open)drawFavorites()});
+function expandChat(expanded){
+  document.body.classList.toggle("chat-expanded",expanded);
+  var button=$("expand-chat"),label=expanded?"Restore chat size":"Full screen chat";
+  button.setAttribute("aria-pressed",String(expanded));
+  button.setAttribute("aria-label",label);
+  button.title=label;
+}
+$("expand-chat").onclick=function(){expandChat(!document.body.classList.contains("chat-expanded"))};
+$("back-chats").onclick=function(){
+  expandChat(false);
+  showFavorites(false);
+  $("side").classList.add("open");
+  $("q").focus();
+};
+$("close-chat").onclick=function(){
+  stopTalkForRouteChange();
+  showFavorites(false);
+  expandChat(false);
+  $("mini").click();
+  $("bchat").focus();
+};
 function drawSide(){
   var q=$("q").value.trim().toLowerCase(),h="",x;
   var names=["Alexandra","Tutu","Ace","Cath","Sydney","Naomi"];
@@ -1104,6 +1167,11 @@ function drawSide(){
       h+='</div>';
     }
   });
+  if(x.o&&me==="Woz")Object.keys(managedChoices).forEach(function(key){
+    var label=managedChoices[key].label;
+    if(q&&!label.toLowerCase().includes(q))return;
+    h+='<div class="agent-row"><button type="button" class="it" data-a="'+esc(key)+'">'+esc(label)+'</button>'+favoriteButton("agent",key,label)+'</div>';
+  });
   x=sec("pr","Projects <small>"+PROJ.length+"</small>",true);h+=x.h;
   if(x.o)PROJ.forEach(function(p){
     if(q&&p.name.toLowerCase().indexOf(q)<0)return;
@@ -1128,7 +1196,7 @@ function drawSide(){
     });
   });}
   $("lists").innerHTML=h;
-  if($("chat-picker").open)drawFavorites()
+  if(!$("chat-picker").hidden)drawFavorites()
 }
 function loadNav(){rpc("gm_web_projects").then(function(a){if(Array.isArray(a)){PROJ=a;drawSide()}}).catch(function(){});rpc("gm_web_people").then(function(a){if(Array.isArray(a)){PPL=a;drawSide()}}).catch(function(){})}
 function openProj(id,t){document.body.classList.remove("nochat");$("bchat").classList.add("on");stopTalkForRouteChange();if(!$("live-library").hidden)closeLibrary();if(!$("agent-chats").hidden)closeAgentChats();saved="proj:"+id;savedT="Ryan on "+t;SV="";HIST='<div class="m"><div class="w">Project <b>'+esc(t)+'</b>. Ryan has the goal and notes loaded. Say something.</div></div>';$("title").textContent=t;$("tg").innerHTML="";$("comp").classList.remove("hide");$("ro").classList.add("hide");ph();$("msgs").innerHTML=HIST;drawSide();ctxTimer();pollCtx(true)}
@@ -1355,7 +1423,8 @@ function chips(){
     var label=managedChoices[key].label,pressed=target===key;
     h+='<button type="button" class="pill'+(pressed?' on':'')+'" aria-pressed="'+pressed+'" data-t="'+key+'">'+label+'</button>';
   });
-  $("tg").innerHTML=h;
+  $("tg").hidden=conv===DEF;
+  $("tg").innerHTML=conv===DEF?"":h;
   var choice=managedChoice();
   if(choice&&managedCapabilities[target]!==true)$("managed-status").textContent=choice.label+" is unavailable.";
 }
@@ -1602,7 +1671,17 @@ async function send(text){
 }
 $("send").onclick=function(){send()};$("tx").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send()}});
 var aq=[],aplay=false,cur=null;
-function snd(){$("snd").textContent=sound?"Sound on":"Sound off";$("snd").classList.toggle("on",sound);ls("gm_snd",sound?"1":"0");if(!sound){cancelPlayback();rearmTalk()}}
+function snd(){
+  var label=sound?"Speaker on":"Speaker off";
+  ["snd","bmute"].forEach(function(id){
+    var button=$(id);
+    button.classList.toggle("on",sound);
+    button.setAttribute("aria-label",label);
+    button.title=label;
+  });
+  ls("gm_snd",sound?"1":"0");
+  if(!sound){cancelPlayback();rearmTalk()}
+}
 $("snd").onclick=function(){sound=!sound;snd()};snd();
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return /en[-_]US/i.test(x.lang)&&/(samantha|ava|allison|zoe|google us english)/i.test(x.name)})[0]||v.filter(function(x){return /^en/i.test(x.lang)})[0]}
 function cancelPlayback(){
@@ -1749,8 +1828,7 @@ fillPpl();
 $("ppl").onclick=function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-a");if(!a)return;ppl(false);B.classList.remove("nochat");var it=[].slice.call(document.querySelectorAll("#side .it")).filter(function(x){return x.textContent.trim().indexOf(a)===0})[0];if(it)it.click()};
 $("bchat").onclick=function(){ppl(false);B.classList.toggle("nochat");$("bchat").classList.toggle("on",!B.classList.contains("nochat"))};
 $("bppl").onclick=function(){ppl(!$("ppl").classList.contains("show"))};
-$("bmute").onclick=function(){$("snd").click();$("bmute").textContent=$("snd").textContent;$("bmute").classList.toggle("on",$("snd").classList.contains("on"))};
-$("bmute").textContent=$("snd").textContent;
+$("bmute").onclick=function(){$("snd").click()};
 $("bday-mobile").onclick=function(){$("day").click()};
 $("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent;$("bday-mobile").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
 var barMore=$("bar-more");
