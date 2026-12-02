@@ -231,7 +231,7 @@ byId("ask").onsubmit = event => {
   const match = responses.find(([pattern]) => pattern.test(question));
   const reply = match?.[1] || "That’s a question worth keeping. The lesson doesn’t have an answer yet, but you can save it for review.";
   const proposal = match?.[2] || "Review this open question and propose an answer.";
-  pending = {question, reply, proposal, scene: scenes[step][0], sessionStartedAt};
+  pending = {question, reply, proposal, scene: scenes[step][0], sessionStartedAt, clientId: (crypto.randomUUID ? crypto.randomUUID() : null)};
   byId("reply").textContent = reply;
   byId("read-reply").hidden = !canNarrate;
   byId("save").hidden = false;
@@ -259,6 +259,45 @@ function renderBranch() {
   }
 }
 
+
+const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
+const SBK = "sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+async function cloudToken() {
+  try {
+    const s = JSON.parse(localStorage.getItem("godmode_session_v1") || "null");
+    if (!s) return null;
+    if (s.e && s.e > Math.floor(Date.now() / 1000) + 30) return s.a;
+    if (!s.r) return null;
+    const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", {method: "POST", headers: {apikey: SBK, "Content-Type": "application/json"}, body: JSON.stringify({refresh_token: s.r})});
+    const j = await r.json();
+    if (!r.ok || !j.access_token) return null;
+    localStorage.setItem("godmode_session_v1", JSON.stringify({a: j.access_token, r: j.refresh_token, e: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600)}));
+    return j.access_token;
+  } catch { return null; }
+}
+async function cloud(fn, body) {
+  const token = await cloudToken();
+  if (!token) return {ok: false, why: "signin"};
+  try {
+    const r = await fetch(SB + "/rest/v1/rpc/" + fn, {method: "POST", headers: {apikey: SBK, Authorization: "Bearer " + token, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => null);
+    return {ok: r.ok, data: j};
+  } catch { return {ok: false, why: "network"}; }
+}
+async function cloudSaveEntry(e) {
+  return cloud("gm_lesson_save", {p_client_id: e.clientId, p_lesson: source.title, p_scene: e.scene, p_question: e.question, p_reply: e.reply, p_proposal: e.proposal, p_session: e.sessionStartedAt});
+}
+async function cloudLoad() {
+  const r = await cloud("gm_lesson_read", {p_lesson: source.title});
+  if (!r.ok || !Array.isArray(r.data)) return;
+  const have = new Set(entries.map(x => x.clientId).filter(Boolean));
+  for (const row of r.data) {
+    if (have.has(row.client_id)) continue;
+    entries.push({question: row.question, reply: row.reply, proposal: row.proposal, scene: row.scene, sessionStartedAt: row.session_started_at, savedAt: row.saved_at, status: row.status, clientId: row.client_id});
+  }
+  renderBranch();
+}
+
 function retain() {
   try {
     localStorage.setItem(key, JSON.stringify(entries));
@@ -268,11 +307,16 @@ function retain() {
 
 byId("save").onclick = () => {
   if (!pending) return;
-  entries.push({...pending, savedAt: new Date().toISOString(), status: "Proposed"});
+  const entry = {...pending, savedAt: new Date().toISOString(), status: "Proposed"};
+  entries.push(entry);
   pending = null;
   byId("save").hidden = true;
-  byId("status").textContent = retain() ? "Saved to this browser’s branch." : "Saved for this session. Download the branch to keep it.";
+  const local = retain();
+  byId("status").textContent = local ? "Saved to this browser. Saving to the God DB…" : "Saved for this session. Saving to the God DB…";
   renderBranch();
+  cloudSaveEntry(entry).then(r => {
+    byId("status").textContent = r.ok ? "Saved to the God DB and this browser." : (r.why === "signin" ? "Saved on this device only. Open the God mode database page and sign in, then save again." : "Saved on this device only. The God DB did not accept it.");
+  });
 };
 
 byId("clear").onclick = () => {
@@ -317,3 +361,5 @@ for (const [title, text] of scenes) {
 }
 showScene();
 renderBranch();
+
+cloudLoad();
