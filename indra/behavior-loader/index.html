@@ -35,10 +35,10 @@ function build(data){
  N=[];E=[];byK={};var shell={wired:250,table:400,column:520,missing:620};
  var b=add({k:"loader",lab:"BEHAVIOR LOADER",t:"loader",x:0,y:0,z:0,s:17,big:1});byK.loader=b;
  var nodes=data?data.nodes:SK.map(function(s){return{k:s[0],n:null,src:s[1],loader:!!s[2]}});
- var ORDER=["rules","triggers","engines","abilities","pieces","turns","facts","books","moments","moment links","kinds","gestalts","sentences","vectors","feelings","qualities","roots","core words","branches","belief versions","belief evidence","identity","teachings","version ledger","truth now"];
+ var ORDER=["rules","triggers","engines","branches","trigger forms","abilities","pieces","turns","facts","books","moments","moment links","kinds","gestalts","sentences","vectors","feelings","qualities","core words","roots","subjects","belief versions","belief evidence","identity","teachings","version ledger","truth now"];
  nodes=nodes.slice().sort(function(a,b){var x=ORDER.indexOf(a.k),y=ORDER.indexOf(b.k);return (x<0?99:x)-(y<0?99:y)});
  nodes.forEach(function(d,i){var grp=d.loader?"wired":d.src==="table"?"table":d.src==="column"?"column":"missing";var a=i/nodes.length*6.283-1.4,R=shell[grp]+(i%2?40:-20);
-  var id=add({k:d.k,lab:d.k,t:grp==="missing"?"ghost":grp,grp:grp,n:d.n,src:d.src,loader:d.loader,x:Math.cos(a)*R,y:Math.sin(i*1.7)*130,z:Math.sin(a)*R,s:grp==="missing"?7:11,big:1,ghost:grp==="missing"});byK[d.k]=id});
+  var id=add({k:d.k,lab:d.k,t:grp==="missing"?"ghost":grp,grp:grp,n:d.n,src:d.src,loader:d.loader,note:d.note,x:Math.cos(a)*R,y:Math.sin(i*1.7)*130,z:Math.sin(a)*R,s:grp==="missing"?7:11,big:1,ghost:grp==="missing"});byK[d.k]=id});
  var me=0;
  if(data){data.links.forEach(function(l){if(byK[l.a]!=null&&byK[l.b]!=null){E.push({a:byK[l.a],b:byK[l.b],n:l.n,why:l.why});me=Math.max(me,l.n)}});maxE=Math.max(1,me)}
  // loader reaches everything: real (wired) or only intended (dashed)
@@ -51,7 +51,7 @@ function build(data){
  legend();}
 function lg(n){return Math.log10((n||0)+1)}
 function legend(){var el=document.getElementById("legend"),w=N.filter(function(n){return n.grp==="wired"}).length,t=N.filter(function(n){return n.grp==="table"}).length,co=N.filter(function(n){return n.grp==="column"}).length,m=N.filter(function(n){return n.grp==="missing"}).length;
- el.innerHTML='<div><span class="dot" style="background:#ffc83c"></span>Loaded each turn: '+w+'<small>rules, trigger words, engines</small></div><div><span class="dot" style="background:#3cd6c4"></span>Table exists, loader ignores it: '+t+'</div><div><span class="dot" style="background:#a98bff"></span>Only a column, no table: '+co+'</div><div><span class="dot" style="background:#78788c"></span>Not built yet: '+m+'<small>core words, branches, identity, teachings, pieces</small></div><div><small>Glow and thickness = how many real rows connect (log scale). Orange lines between engines glow by their weight; a green tick means a recorded success.</small></div>'}
+ el.innerHTML='<div><span class="dot" style="background:#ffc83c"></span>Loaded each turn: '+w+'<small>rules, trigger words, engines</small></div><div><span class="dot" style="background:#3cd6c4"></span>Table exists, loader ignores it: '+t+'</div><div><span class="dot" style="background:#a98bff"></span>Only a column, no table: '+co+'</div><div><span class="dot" style="background:#78788c"></span>Not built yet: '+m+'<small>'+N.filter(function(n){return n.grp==="missing"}).map(function(n){return n.lab}).join(', ')+'</small></div><div><small>Glow and thickness = how many real rows connect (log scale). Orange lines between engines glow by their weight; a green tick means a recorded success.</small></div>'}
 build(null);
 var P,PX,PY,PS,LT=0,down=false,resume=0;
 function frame(ts){requestAnimationFrame(frame);var dt=Math.min(.05,(ts-LT)/1000||.016);LT=ts;if(!down&&ts>resume)yaw+=dt*.1;pulse=Math.max(0,pulse-dt*.7);
@@ -93,7 +93,7 @@ c.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.max(.4,Math.
 function pick(i){sel=i;pulse=1;if(i<0){info.innerHTML="<small>Click a node.</small>";return}
  var n=N[i],ls=E.filter(function(e){return e.a===i||e.b===i}).map(function(e){var o=N[e.a===i?e.b:e.a];return '<small>→ '+o.lab+(e.eng?' · weight '+e.w+' · '+e.hits+' tries · '+e.good+' wins':e.n?' · '+e.n+' rows':'')+' · '+(e.why||'')+'</small>'}).join("");
  var kind=i===0?"The loader runs at the start of every turn, chat or voice, and pulls rules, trigger words and engines into the prompt.":n.ghost?"NOT BUILT. No table or column exists yet.":n.loader?"Loaded every turn.":n.t==="eng"?"Engine.":n.src==="column"?"Only a column inside gestalts or beliefs, no table of its own.":"Table exists. The loader does not read it yet.";
- info.innerHTML="<b>"+n.lab+"</b>"+(n.n!=null&&n.t!=="eng"?" · "+n.n+" rows":"")+"<small>"+kind+"</small>"+ls}
+ info.innerHTML="<b>"+n.lab+"</b>"+(n.n!=null&&n.t!=="eng"?" · "+n.n+" rows":"")+"<small>"+kind+"</small>"+(n.note?"<small>"+n.note+"</small>":"")+ls}
 document.getElementById("fly").onclick=function(){panX=0;panY=0;zoom=.95;yaw=.3;pitch=-.2;pick(-1)};
 document.getElementById("words").onclick=function(){wordsOn=!wordsOn;this.classList.toggle("on",wordsOn)};
 document.getElementById("ghosts").onclick=function(){ghostsOn=!ghostsOn;this.classList.toggle("on",ghostsOn)};
