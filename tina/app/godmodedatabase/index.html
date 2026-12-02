@@ -314,7 +314,8 @@ body.in #bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 #tina-brand small{font-size:9px;white-space:nowrap}
 #bar #tina-face{width:48px;height:48px;padding:0;border-radius:50%;border-color:#b08b56}
 #tina-face img{object-position:center 39%;filter:saturate(1.2) contrast(1.14) brightness(1.08)}
-#tina-face img[src*="nomakeup"]{transform:scale(1.35)}
+#bar #tina-face[data-liquid-gold]{padding:2px;background:conic-gradient(from 78deg,#a66d26,#f9db8f,#775019,#c88e42,#ffedba,#84551a,#a66d26)}
+#tina-face[data-liquid-gold] img{border-radius:50%;object-position:center 30%;filter:none}
 #bar #ryan-budget{grid-template-columns:auto minmax(0,1fr)}
 #tina-meter-content{width:clamp(96px,14vw,160px);max-width:100%}
 #ryan-budget-label{font-size:10px;letter-spacing:.01em}
@@ -421,7 +422,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
 #attach-photos:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
-      <button type="button" id="tina-face" aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="/img/tina-face-nomakeup.jpg" alt=""></button>
+      <button type="button" id="tina-face" data-liquid-gold aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-liquid-gold.png" alt=""></button>
       <span><strong>TINA</strong><small>God Mode Database</small></span>
     </div><div id="tina-face-options" hidden>
       <button type="button" class="pill" data-portrait="face">Tina face</button><button type="button" class="pill" data-portrait="ocean">Ocean</button>
@@ -1119,10 +1120,11 @@ $("agent-chats-link").onclick=async function(){
 };
 function ago(d){var s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+"m";if(s<86400)return Math.round(s/3600)+"h";return Math.round(s/86400)+"d"}
 function loadSide(){loadVers();loadNav();rpc("gm_web_agents").then(function(x){if(Array.isArray(x)&&x.length)AG=x}).catch(function(){}).then(function(){return Promise.all([rpc("gm_web_convs"),rpc("gm_web_chats")])}).then(function(r){convs=Array.isArray(r[0])?r[0]:[];chats=Array.isArray(r[1])?r[1]:[];drawSide();chips()}).catch(function(){drawSide()})}
-var PORTRAITS={face:"/img/tina-face-nomakeup.jpg",ocean:"tina-ocean.jpg",oshun:"tina-oshun.jpg"};
+var PORTRAITS={face:"tina-liquid-gold.png",ocean:"tina-ocean.jpg",oshun:"tina-oshun.jpg"};
 function setPortrait(value){
   if(!Object.prototype.hasOwnProperty.call(PORTRAITS,value)) value="face";
   $("tina-portrait").src=PORTRAITS[value];
+  $("tina-face").toggleAttribute("data-liquid-gold",value==="face");
   $("tina-face-options").querySelectorAll("[data-portrait]").forEach(function(button){
     button.setAttribute("aria-pressed",String(button.dataset.portrait===value));
   });
