@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Closing with Indra (web4 style)</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0c14;overflow:hidden;font-family:Georgia,serif;color:#e8dcb8}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#side{position:fixed;right:0;top:0;bottom:0;width:260px;background:#0b0c14ee;border-left:1px solid #6d5d35;overflow:auto;padding:10px;box-sizing:border-box;font-size:12px}
+#side b{color:#d9b45a;letter-spacing:.08em}#side div{padding:6px 4px;border-bottom:1px solid #22222e;cursor:pointer}#side div.on{color:#62e2c9}#side small{display:block;color:#8a8470}
+#top{position:fixed;left:12px;top:10px;right:280px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#q{flex:1;min-width:220px;padding:8px 12px;border:1px solid #827041;background:#111321e8;border-radius:10px;font-size:14px}
+button,a.b{font:13px Georgia;color:#eee2c2;background:#141421e8;border:1px solid #8e7749;border-radius:16px;padding:6px 12px;cursor:pointer;text-decoration:none}
+button.on{border-color:#ffe2a3;color:#ffe2a3}
+#bar{position:fixed;left:12px;bottom:10px;right:280px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#st{font-size:12px;color:#b9a56a}
+#steps{position:fixed;left:12px;bottom:48px;right:280px;display:flex;gap:4px;flex-wrap:wrap;font-size:11px}#steps span{border:1px solid #6d5d35;border-radius:8px;padding:2px 7px;color:#8a8470}#steps span.d{background:#d9b45a;color:#000}
+@media(max-width:800px){#side{display:none}#top,#bar,#steps{right:12px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><div id="q">Indra: Press Talk. What did instant behavior change mean to you?</div></div>
+<div id="steps"></div>
+<div id="bar"><button id="talk">Talk</button><button id="next">Next question</button><button id="copy">Copy answers</button><button id="fly">Fly</button><button id="words" class="on">Words</button>
+<a class="b" href="../web4/">Last 3 days web</a><a class="b" href="../roots/">Old roots web</a><a class="b" href="../">Home web</a><span id="st"></span></div>
+<div id="side"><b>TODAY'S MOMENTS</b><div id="list"></div></div>
+<script>
+(function(){
+var c=document.getElementById("c"),g=c.getContext("2d"),W,H;
+function rs(){W=innerWidth;H=innerHeight;var d=Math.min(1.5,devicePixelRatio||1);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}rs();addEventListener("resize",rs);
+function rnd(s){var x=Math.sin(s*12.9898)*43758.5453;return x-Math.floor(x)}
+var COL={r:[255,200,60],s:[60,214,196],c:[240,190,90],u:[255,120,190],d:[160,170,255],p:[255,70,150]};
+function sprite(rgb){var s=document.createElement("canvas");s.width=s.height=64;var x=s.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,"rgba("+rgb+",1)");gr.addColorStop(.18,"rgba("+rgb+",.85)");gr.addColorStop(.5,"rgba("+rgb+",.16)");gr.addColorStop(1,"rgba("+rgb+",0)");x.fillStyle=gr;x.fillRect(0,0,64,64);return s}
+var SP={};for(var k in COL)SP[k]=sprite(COL[k].join(","));
+var roots={BEHAVIOR:["#d9376e","p",[]],TRUTH:["#e0b84a","r",["facts","truth now","save + version"]],DESIGN:["#ff5cc8","u",["Tina style","test beauty"]],CREATION:["#a98bff","d",["version ledger","truth now","facts"]],BUILD:["#ff9a4a","r",["live pages","one upload engine"]],WORK:["#4fd6b8","s",["shut up = work","keep working"]],PERMISSION:["#7fd66a","s",["database yes","go is standing"]],VOICE:["#ff6a5a","r",["few words","result first"]],MEMORY:["#7b8cff","d",["last 30 turns","reload after compact"]]};
+var crules=["C5 think differently","C6 reload after compact","C7 save and version","C10 few true words","C11 four stops","C12 no status updates","C13 open slot 2"];
+var N=[],E=[],yaw=.3,pitch=-.2,zoom=1.45,pulse=0,sel=-1,wordsOn=true,rootIdx={};
+function add(n){N.push(n);return N.length-1}
+function build(){var names=Object.keys(roots),i=0;
+ var b=add({t:"p",lab:"BEHAVIOR",big:1,x:0,y:0,z:0,s:16,txt:"Instant behavior change"});rootIdx.BEHAVIOR=b;
+ names.slice(1).forEach(function(nm,j){var a=j/(names.length-1)*6.283+.4,r=330+rnd(j+3)*90,x=Math.cos(a)*r,y=(rnd(j+9)-.5)*300,z=Math.sin(a)*r;
+  var id=add({t:roots[nm][1],lab:nm,big:1,x:x,y:y,z:z,s:12,txt:nm});rootIdx[nm]=id;E.push([id,b,.35]);
+  roots[nm][2].forEach(function(w,k){var aa=k*2.1+j,id2=add({t:roots[nm][1],lab:w,x:x+Math.cos(aa)*80,y:y+Math.sin(aa*1.3)*60,z:z+Math.sin(aa)*80,s:4,txt:w});E.push([id2,id,.5])})});
+ crules.forEach(function(r,k){var a=k*2.39,id=add({t:"c",lab:r,x:Math.cos(a)*210,y:(rnd(k+20)-.5)*200,z:Math.sin(a)*210,s:7,txt:r});E.push([id,b,.6]);if(k)E.push([id,id-1,.35])});
+ for(var d=0;d<260;d++){var u=rnd(d)*6.283,v=rnd(d+500)*2-1,rr=Math.sqrt(1-v*v),R=50+rnd(d+900)*190;add({t:["s","d","u","c"][d%4],dust:1,x:Math.cos(u)*rr*R,y:v*R,z:Math.sin(u)*rr*R,s:2+rnd(d+3)*3,txt:""})}
+}build();
+var stop=new Set("the a an and or to of in on it is that this i we you for with be so um uh like just yeah what about have are was they them then there their when who how can will would should could".split(" "));
+var map={truth:"TRUTH",fact:"TRUTH",true:"TRUTH",design:"DESIGN",beauty:"DESIGN",pretty:"DESIGN",build:"BUILD",page:"BUILD",work:"WORK",working:"WORK",permission:"PERMISSION",allow:"PERMISSION",voice:"VOICE",talk:"VOICE",words:"VOICE",memory:"MEMORY",remember:"MEMORY",remembering:"MEMORY",create:"CREATION",creation:"CREATION"};
+var answers=[],qi=0,grown=0;
+function grow(txt){var words=[...new Set(txt.toLowerCase().replace(/[^a-z' ]/g,"").split(/\s+/).filter(function(x){return x.length>3&&!stop.has(x)}))].slice(0,4);
+ answers.push({q:Q[Math.min(qi,Q.length-1)],a:txt,at:new Date().toISOString()});
+ words.forEach(function(w){var parent=rootIdx[map[w]]||rootIdx.BEHAVIOR,p=N[parent],a=grown*2.39+1,R=60+rnd(grown+7)*50;grown++;
+  var id=add({t:"u",lab:w,fresh:1,x:p.x+Math.cos(a)*R,y:p.y+(rnd(grown+1)-.5)*R,z:p.z+Math.sin(a)*R,s:6,txt:txt});E.push([id,parent,.8]);pulse=1.2});
+ steps();}
+var Q=["What does instant behavior change mean to you in one sentence?","Who should be able to use it: Tina, Indra, kids, adults?","What feeling does it bring up?","What could go wrong with it, and what keeps it safe?","What should the closed memory say so it is easy to find later?"];
+var SN=["Look back","Promises","Mode","Home","Moments","Weights","Book","Woz says closed"];
+function steps(){document.getElementById("steps").innerHTML=SN.map(function(s,i){return '<span class="'+(i<=Math.min(answers.length,SN.length-1)?'d':'')+'">'+s+'</span>'}).join("")}steps();
+var P,PX,PY,PS,LT=0,down=false,px0=0,py0=0,resume=0;
+function frame(ts){requestAnimationFrame(frame);var dt=Math.min(.05,(ts-LT)/1000||.016);LT=ts;
+ if(!down&&ts>resume)yaw+=dt*.12;pulse=Math.max(0,pulse-dt*.7);
+ var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),F=900,L=N.length,cx=(innerWidth>800?W-260:W)/2;
+ if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L)}
+ for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+620/zoom);PX[i]=cx+x*d*zoom;PY[i]=H/2+y*d*zoom;PS[i]=d}
+ g.globalCompositeOperation="source-over";g.fillStyle="#0b0c14";g.fillRect(0,0,W,H);g.globalCompositeOperation="lighter";
+ g.lineWidth=.8;E.forEach(function(e){var a=e[0],b=e[1];g.strokeStyle=N[a].fresh?"rgba(255,160,220,.55)":"rgba(210,185,110,"+(.12+.1*pulse)+")";g.beginPath();g.moveTo(PX[a],PY[a]);g.lineTo(PX[b],PY[b]);g.stroke()});
+ var t=ts/1000;
+ for(var i=0;i<L;i++){var n=N[i],d=PS[i];if(d<=0)continue;var r=Math.max(.6,n.s*d*zoom*(n.dust?1.3:1.1)*(n.big&&n.lab==="BEHAVIOR"?1+pulse*.4:1));g.globalAlpha=n.dust?.55:Math.max(.5,Math.min(1,d*1.2));g.drawImage(SP[n.t]||SP.c,PX[i]-r*2,PY[i]-r*2,r*4,r*4)}
+ // living outline loop around the center
+ g.globalAlpha=1;g.globalCompositeOperation="source-over";g.beginPath();var bx=PX[0],by=PY[0],base=Math.min(W,H)*.15*zoom;
+ for(var k=0;k<=120;k++){var a=k/120*6.283,rr=base*(1+.22*Math.sin(a*3+t*.7)+.12*Math.sin(a*5-t*.9)+.05*pulse);var x=bx+Math.cos(a)*rr*1.25,y=by+Math.sin(a)*rr*.9;k?g.lineTo(x,y):g.moveTo(x,y)}
+ var gr=g.createLinearGradient(bx-base,by,bx+base,by);gr.addColorStop(0,"#e6c9e8");gr.addColorStop(.5,"#a98bff");gr.addColorStop(1,"#9fc0ff");g.strokeStyle=gr;g.lineWidth=2.2;g.shadowColor="#a98bff";g.shadowBlur=10;g.stroke();g.shadowBlur=0;
+ if(wordsOn){g.textAlign="center";for(var i=0;i<L;i++){var n=N[i];if(!n.lab||PS[i]<=0)continue;
+  if(n.big){g.font="bold "+Math.round((n.lab==="BEHAVIOR"?40:22)*Math.min(1.25,PS[i]*zoom))+"px Georgia";g.fillStyle="#f1e6cf"}
+  else{g.font="13px Georgia";g.fillStyle=n.fresh?"#ffc2e6":"rgba(232,220,184,.8)"}
+  g.fillText(n.lab,PX[i],PY[i]-(n.big?-6:8)+(n.big&&n.lab==="BEHAVIOR"?20:0))}}
+}
+requestAnimationFrame(frame);
+c.addEventListener("pointerdown",function(e){down=true;px0=e.clientX;py0=e.clientY;c.setPointerCapture(e.pointerId)});
+c.addEventListener("pointermove",function(e){if(!down)return;yaw+=(e.clientX-px0)*.006;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-py0)*.006));px0=e.clientX;py0=e.clientY});
+c.addEventListener("pointerup",function(){down=false;resume=performance.now()+1700});
+c.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.max(.4,Math.min(4,zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+document.getElementById("fly").onclick=function(){zoom=1.45;yaw=.3;pitch=-.2};
+document.getElementById("words").onclick=function(){wordsOn=!wordsOn;this.classList.toggle("on",wordsOn)};
+function ask(){var q=Q[Math.min(qi,Q.length-1)];document.getElementById("q").textContent="Indra: "+q;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(q);u.pitch=1.1;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+var rec=null,st=document.getElementById("st");
+document.getElementById("talk").onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){st.textContent="Use Chrome to talk.";return}
+ if(rec){var r=rec;rec=null;r.stop();this.textContent="Talk";return}
+ rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang="en-US";this.textContent="Stop";try{speechSynthesis.cancel()}catch(e){}
+ rec.onresult=function(e){var live="";for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];live+=r[0].transcript;if(r.isFinal&&r[0].transcript.trim())grow(r[0].transcript.trim())}st.textContent=live?"Hearing: "+live.slice(-50):""};
+ rec.onend=function(){if(rec)try{rec.start()}catch(e){}};rec.start()};
+document.getElementById("next").onclick=function(){qi++;ask()};
+document.getElementById("copy").onclick=function(){try{navigator.clipboard.writeText(JSON.stringify({moment:"Instant behavior change",answers:answers},null,1));st.textContent="Copied."}catch(e){st.textContent="Copy blocked."}};
+var M=[["Instant behavior change","discovery","6:54 PM"],["Claude learns to pause, think, respond","experience","4:49 PM"],["Justin remembers he was here to change the world","experience","8:29 AM"],["Child safety always on","experience","3:30 PM"],["Claude learns proper conversations","experience","4:53 PM"],["Magic conversation: file uploads","miracle","3:39 PM"],["Onion layers (private)","rule","3:55 PM"],["How to check the right version","technical","7:19 PM"],["Claude explained mulling","special moment","9:40 PM"],["Woz was right: check all chats first","lesson","8:43 PM"],["Joke: how many AIs to pause and think","joke","6:05 PM"],["Huge mistake: only 1 of 3 chats saved","mistake","6:19 PM"]];
+document.getElementById("list").innerHTML=M.map(function(m,i){return '<div class="'+(i?'':'on')+'">'+m[0]+'<small>'+m[1]+' · '+m[2]+'</small></div>'}).join("");
+})();
+</script></body></html>
