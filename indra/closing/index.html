@@ -12,6 +12,7 @@ button.on{border-color:#ffe2a3;color:#ffe2a3}
 #st{font-size:12px;color:#b9a56a}
 #steps{position:fixed;left:12px;bottom:48px;right:280px;display:flex;gap:4px;flex-wrap:wrap;font-size:11px}#steps span{border:1px solid #6d5d35;border-radius:8px;padding:2px 7px;color:#8a8470}#steps span.d{background:#d9b45a;color:#000}
 @media(max-width:800px){#side{display:none}#top,#bar,#steps{right:12px}}
+html.embed #side{display:none}html.embed #top,html.embed #bar,html.embed #steps{right:12px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div id="q">Indra: Press Talk. What did instant behavior change mean to you?</div></div>
@@ -21,7 +22,7 @@ button.on{border-color:#ffe2a3;color:#ffe2a3}
 <div id="side"><b>TODAY'S MOMENTS</b><div id="list"></div></div>
 <script>
 (function(){
-var c=document.getElementById("c"),g=c.getContext("2d"),W,H;
+var EMB=/[?&]embed=1/.test(location.search);if(EMB)document.documentElement.classList.add("embed");var c=document.getElementById("c"),g=c.getContext("2d"),W,H;
 function rs(){W=innerWidth;H=innerHeight;var d=Math.min(1.5,devicePixelRatio||1);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}rs();addEventListener("resize",rs);
 function rnd(s){var x=Math.sin(s*12.9898)*43758.5453;return x-Math.floor(x)}
 var COL={r:[255,200,60],s:[60,214,196],c:[240,190,90],u:[255,120,190],d:[160,170,255],p:[255,70,150]};

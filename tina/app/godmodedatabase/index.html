@@ -429,6 +429,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
     </div></div>
   <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
     <button id="blib" type="button" hidden>Library</button>
+    <button id="closing-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Closing with Indra</button>
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
@@ -2141,6 +2142,15 @@ $("bmode").onclick=function(){B.classList.remove("nochat");$("tx").value="mode: 
 $("bchat").classList.add("on");
 })();
 (function(){var B=document.body,$=function(i){return document.getElementById(i)};
+// Closing with Indra opens in the middle panel (between People and Chat), same slot as Codex & Tina
+(function(){var CL="/indra/closing/?embed=1",btn=$("closing-link"),panel=$("tina-dispatch-view"),frame=$("tina-dispatch-frame");
+ btn.onclick=function(){var showing=!panel.hidden&&frame.getAttribute("data-view")==="closing";
+  if(showing){panel.hidden=true;btn.classList.remove("on");btn.setAttribute("aria-expanded","false");return}
+  var lib=$("live-library"),ac=$("agent-chats");if(!lib.hidden)$("live-library-back").click();if(!ac.hidden)$("agent-chats-back").click();
+  frame.setAttribute("data-view","closing");frame.src=CL;panel.hidden=false;btn.classList.add("on");btn.setAttribute("aria-expanded","true");
+  var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}};
+ var ct=$("codex-tina-link");if(ct)ct.addEventListener("click",function(){if(frame.getAttribute("data-view")==="closing"){frame.removeAttribute("src");panel.hidden=true}frame.setAttribute("data-view","codex");btn.classList.remove("on");btn.setAttribute("aria-expanded","false")},true);
+})();
 var L=[["Kira game world on this Mac","http://127.0.0.1:60913/kira"],["Last 3 days web (God DB)","/indra/web4/?v=10"],["Old roots web (Juicy-era)","/indra/roots/"],["Old God mode page (Juicy-era data)","/tina/app/godmode/"],["Old Tina app","/tina/app/old/"],["Tina sign-up page","/tina/"],["Sellabish home","/"],["Juicy AI on this Mac","http://127.0.0.1:60913/app"]];
 var h="";L.forEach(function(x){h+='<a href="'+x[1]+'" target="_blank" rel="noopener" style="display:block;color:var(--ink);text-decoration:none;padding:9px 8px;border-radius:8px;font:14px system-ui">'+x[0]+'</a>'});$("lnk").innerHTML=h;
 $("blnk").onclick=function(){var s=$("lnk").style.display==="none";$("lnk").style.display=s?"block":"none";$("blnk").classList.toggle("on",s)};
