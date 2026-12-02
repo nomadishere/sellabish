@@ -1788,25 +1788,66 @@ function snd(){
 }
 $("snd").onclick=function(){sound=!sound;snd()};snd();
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return /en[-_]US/i.test(x.lang)&&/(samantha|ava|allison|zoe|google us english)/i.test(x.name)})[0]||v.filter(function(x){return /^en/i.test(x.lang)})[0]}
+var playbackFinish=null,spokenReplies=new Set();
 function cancelPlayback(){
-  if(aq)aq.length=0;aplay=false;
-  var audio=cur;cur=null;
-  if(audio){audio.onended=null;audio.onerror=null;audio.pause()}
+  aq.length=0;aplay=false;
+  var finish=playbackFinish;
+  if(finish)finish();
 }
-var WH=false;function speak(who,t,id){if(!sound||!t||AG.indexOf(who)<0||!id)return;aq.push({id:id,tries:0});pump()}
+var WH=false;
+function speak(who,text,id){
+  if(!sound||!text||AG.indexOf(who)<0||!id||spokenReplies.has(id)||aq.some(function(item){return item.id===id}))return;
+  aq.push({id:id,tries:0});pump()
+}
 function pump(){if(aplay||!aq.length)return;var it=aq[0];aplay=true;get(it)}
-function done(it){if(aq[0]!==it)return;aq.shift();aplay=false;cur=null;pump();rearmTalk()}
-function get(it){if(!sound||aq[0]!==it)return
-  api("/rest/v1/gm_audio?msg_id=eq."+it.id+"&select=b64,mime").then(function(r){return r.json()}).then(function(a){
+function done(it){if(aq[0]!==it)return;aq.shift();aplay=false;pump();rearmTalk()}
+async function playReply(it,clip){
+  function play(lock){
+    if(!lock||!sound||aq[0]!==it)return;
+    var recent=[];
+    try{recent=JSON.parse(ls("tina_recent_audio")||"[]")}catch(error){}
+    if(recent.some(function(item){return item[0]===String(it.id)&&Date.now()-item[1]<60000}))return;
+    return new Promise(function(resolve){
+      var audio=new Audio("data:"+(clip.mime||"audio/mpeg")+";base64,"+clip.b64);
+      cur=audio;audio.volume=WH?0.25:1;
+      if(talking){abortTalkRecognition();$("err2").textContent="Playing reply…"}
+      var timer=setTimeout(finish,90000);
+      function finish(){
+        if(cur!==audio)return;
+        clearTimeout(timer);audio.onended=null;audio.onerror=null;audio.pause();
+        cur=null;playbackFinish=null;resolve();
+      }
+      playbackFinish=finish;audio.onended=finish;audio.onerror=finish;
+      Promise.resolve().then(function(){return audio.play()}).then(function(){
+        if(cur!==audio)return;
+        ls("tina_recent_audio",JSON.stringify(recent.concat([[String(it.id),Date.now()]]).slice(-80)));
+        spokenReplies.add(it.id);
+        if(spokenReplies.size>150)spokenReplies.delete(spokenReplies.values().next().value);
+      }).catch(finish);
+    });
+  }
+  try{
+    if(navigator.locks)await navigator.locks.request("tina-reply-audio",{ifAvailable:!talking},play);
+    else await play(true);
+  }finally{done(it)}
+}
+async function get(it){
+  if(!sound||aq[0]!==it)return;
+  try{
+    var response=await composerRequest("/rest/v1/gm_audio?msg_id=eq."+it.id+"&select=b64,mime",{method:"GET"});
+    var clips=response.ok?await response.json():[];
     if(!sound||aq[0]!==it)return;
-    if(a&&a.length){var au=new Audio("data:"+(a[0].mime||"audio/mpeg")+";base64,"+a[0].b64);cur=au;au.volume=WH?0.25:1;if(talking)abortTalkRecognition();var finish=function(){done(it)};au.onended=finish;au.onerror=finish;var pp=au.play();if(pp&&pp.catch)pp.catch(finish)}
-    else if(++it.tries<14)setTimeout(function(){get(it)},1500);else done(it)
-  }).catch(function(){if(++it.tries<14)setTimeout(function(){get(it)},1500);else done(it)})}
+    if(clips.length){await playReply(it,clips[0]);return}
+  }catch(error){if(aq[0]!==it)return}
+  if(++it.tries<14)setTimeout(function(){get(it)},it.tries<4?500:1500);
+  else done(it);
+}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function stopRec(){try{recog&&recog.stop()}catch(e){}}
-var talkTimer=null,talkEpoch=0,speechLocal=false;
+var talkTimer=null,talkEpoch=0,speechLocal=false,micTimer=null,phraseTimer=null;
 function abortTalkRecognition(){
   clearTimeout(talkTimer);talkTimer=null;
+  clearTimeout(micTimer);clearTimeout(phraseTimer);
   var active=recog;recog=null;
   if(active){try{active.abort()}catch(e){}}
 }
@@ -1829,7 +1870,9 @@ function rearmTalk(){
   },300)
 }
 function listen(){
+  clearTimeout(micTimer);clearTimeout(phraseTimer);
   function fail(message){
+    clearTimeout(micTimer);clearTimeout(phraseTimer);
     talking=false;dictating=false;ui();$("err2").textContent=message
   }
   if(!SR){fail("This browser cannot transcribe live speech. Open Tina in Chrome and allow microphone access.");return}
@@ -1838,13 +1881,25 @@ function listen(){
   if(previous){try{previous.abort()}catch(e){}}
   try{
     current=recog=new SR();
-    current.onstart=function(){if(recog===current)$("err2").textContent="Listening…"};
+    function watchMic(delay){
+      clearTimeout(micTimer);
+      micTimer=setTimeout(function(){
+        if(recog!==current)return;
+        if(talking&&finalTranscript.trim()){submitSpeech();return}
+        recog=null;try{current.abort()}catch(error){}
+        if(talking){$("err2").textContent="Reconnecting microphone…";rearmTalk()}
+        else fail("The microphone stopped responding. Press Dictate to reconnect.");
+      },delay);
+    }
+    current.onstart=function(){if(recog===current){$("err2").textContent="Microphone active. Waiting for speech…";watchMic(15000)}};
+    current.onspeechstart=function(){if(recog===current){$("err2").textContent="Hearing you…";watchMic(25000)}};
     current.lang="en-US";
     if(speechLocal)current.processLocally=true;
-    current.interimResults=true;current.continuous=dictating&&!talking;
+    current.interimResults=true;current.continuous=true;
     function submitSpeech(){
       var text=finalTranscript.trim();
       if(!talking||!text||recog!==current)return;
+      clearTimeout(micTimer);clearTimeout(phraseTimer);
       recog=null;
       try{current.stop()}catch(error){}
       send(text).finally(rearmTalk);
@@ -1855,17 +1910,22 @@ function listen(){
       $("tx").value=text;
       finalTranscript="";
       for(var j=0;j<e.results.length;j++)if(e.results[j].isFinal)finalTranscript+=e.results[j][0].transcript;
-      if(talking)submitSpeech();
+      watchMic(25000);
+      clearTimeout(phraseTimer);
+      if(talking&&finalTranscript.trim()&&Array.from(e.results).every(function(result){return result.isFinal}))phraseTimer=setTimeout(submitSpeech,1150);
     };
     current.onend=function(){
       if(recog!==current)return;
+      clearTimeout(micTimer);clearTimeout(phraseTimer);
       if(talking&&finalTranscript.trim()){submitSpeech();return}
       recog=null;
       if(talking){$("err2").textContent="";rearmTalk()}
       else if(dictating){setTimeout(function(){if(dictating&&!recog)listen()},250)}
     };
     current.onerror=function(e){
-      if(recog!==current||e.error==="no-speech"||e.error==="aborted")return;
+      if(recog!==current)return;
+      clearTimeout(micTimer);clearTimeout(phraseTimer);
+      if(e.error==="no-speech"||e.error==="aborted"){current.onend();return}
       recog=null;
       if(e.error==="network"&&!speechLocal&&typeof SR.available==="function"&&"processLocally" in current){
         var epoch=talkEpoch,options={langs:[current.lang],processLocally:true};
@@ -1875,7 +1935,10 @@ function listen(){
           if(status==="available"){speechLocal=true;listen();return}
           if((status==="downloadable"||status==="downloading")&&typeof SR.install==="function"){
             $("err2").textContent="Setting up on-device speech…";
-            return SR.install(options).then(function(ready){
+            return new Promise(function(resolve,reject){
+              var timeout=setTimeout(function(){reject(new Error("On-device speech setup timed out"))},20000);
+              Promise.resolve().then(function(){return SR.install(options)}).then(resolve,reject).finally(function(){clearTimeout(timeout)});
+            }).then(function(ready){
               if(epoch!==talkEpoch||(!talking&&!dictating))return;
               if(!ready)throw new Error("On-device model unavailable");
               speechLocal=true;listen();
@@ -1895,6 +1958,7 @@ function listen(){
       fail(message)
     };
     $("err2").textContent="Starting microphone…";
+    watchMic(8000);
     current.start()
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
