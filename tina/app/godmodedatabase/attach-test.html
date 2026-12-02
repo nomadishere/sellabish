@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tina attach test</title>
+<style>body{font:16px system-ui;margin:16px;background:#fff;color:#111}button,label.b{display:block;width:100%;padding:16px;margin:10px 0;font:600 17px system-ui;border-radius:12px;border:0;background:#ff4fa3;color:#fff;text-align:center}pre{white-space:pre-wrap;background:#f3f3f3;padding:10px;border-radius:8px;font-size:13px}</style></head>
+<body>
+<h2>Attach test</h2>
+<p>Do test 1, then test 2, then screenshot this page and send it to Claude.</p>
+<button id="t1" type="button">Test 1: button opens hidden picker</button>
+<input type="file" id="f1" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.md,.json" hidden>
+<label class="b" for="f2">Test 2: plain picker (no JavaScript click)</label>
+<input type="file" id="f2" multiple accept="image/*" style="position:absolute;left:-9999px">
+<pre id="log">loaded. waiting...</pre>
+<script>
+var L=document.getElementById("log"),n=0;
+function log(s){n++;L.textContent+="\n"+n+". "+new Date().toLocaleTimeString()+" "+s}
+log("UA "+navigator.userAgent.replace(/\(.*?\)/,"").slice(0,60));
+["pagehide","pageshow","visibilitychange","focus","blur"].forEach(function(e){window.addEventListener(e,function(){log("window "+e+" vis="+document.visibilityState)})});
+function wire(id,tag){var el=document.getElementById(id);
+ ["click","input","change","cancel"].forEach(function(e){el.addEventListener(e,function(){
+  var fs=el.files?Array.from(el.files):[];
+  log(tag+" "+e+" files="+fs.length+(fs.length?" first="+fs[0].name+" type="+fs[0].type+" size="+fs[0].size:""))})})}
+wire("f1","T1");wire("f2","T2");
+document.getElementById("t1").onclick=function(){log("T1 button tapped, calling picker.click()");document.getElementById("f1").click()};
+</script></body></html>
