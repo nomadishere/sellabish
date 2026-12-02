@@ -2144,9 +2144,9 @@ $("bchat").classList.add("on");
 })();
 (function(){var B=document.body,$=function(i){return document.getElementById(i)};
 // Closing with Indra opens in the middle panel (between People and Chat), same slot as Codex & Tina
-(function(){var CL="/indra/closing/?embed=1&v=pan2",btn=$("closing-link"),panel=$("tina-dispatch-view"),frame=$("tina-dispatch-frame");
+(function(){var CL="/indra/closing/?embed=1&v=pan3",btn=$("closing-link"),panel=$("tina-dispatch-view"),frame=$("tina-dispatch-frame");
  btn.onclick=function(){var showing=!panel.hidden&&frame.getAttribute("data-view")==="closing";
-  if(showing){panel.hidden=true;btn.classList.remove("on");btn.setAttribute("aria-expanded","false");return}
+  if(showing){return}
   var lib=$("live-library"),ac=$("agent-chats");if(!lib.hidden)$("live-library-back").click();if(!ac.hidden)$("agent-chats-back").click();
   frame.setAttribute("data-view","closing");frame.src=CL;panel.hidden=false;btn.classList.add("on");btn.setAttribute("aria-expanded","true");
   var ct=$("codex-tina-link");if(ct){ct.classList.remove("on");ct.setAttribute("aria-expanded","false")}};
