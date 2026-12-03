@@ -1899,7 +1899,7 @@ async function get(it){
     if(!sound||aq[0]!==it)return;
     if(clips.length){await playReply(it,clips[0]);return}
   }catch(error){if(aq[0]!==it)return}
-  if(++it.tries<14)setTimeout(function(){get(it)},it.tries<4?500:1500);
+  if(++it.tries<14)setTimeout(function(){get(it)},it.tries<4?(talking?250:500):1500);
   else done(it);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1995,7 +1995,7 @@ function listen(){
       for(var j=0;j<e.results.length;j++)if(e.results[j].isFinal)finalTranscript+=e.results[j][0].transcript;
       if(talking||dictating)watchMic(25000);
       clearTimeout(phraseTimer);
-      if(talking&&finalTranscript.trim()&&Array.from(e.results).every(function(result){return result.isFinal}))phraseTimer=setTimeout(submitSpeech,1150);
+      if(talking&&finalTranscript.trim()&&Array.from(e.results).every(function(result){return result.isFinal}))phraseTimer=setTimeout(submitSpeech,750);
     };
     current.onend=function(){
       if(recog!==current)return;
