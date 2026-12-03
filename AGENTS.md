@@ -51,3 +51,7 @@ For each approved shared change, version it in GMDB and propagate it to Codex, C
 ## Verify before closeout
 
 When a claim, change, or result is unverified, run the smallest check that can prove it in the relevant runtime. If the first check fails, try another authorized route. Save the evidence in GMDB. Keep the item open and name the exact missing evidence if available checks cannot settle it. Load this rule in every chat and apply it on every turn.
+
+## Execute the approved checklist before ending
+
+Before ending a turn, check the current approved task list. If an authorized action can move an open item forward, do it before reporting. After each result, pick the next eligible action and continue. Try another authorized route when blocked and keep independent work moving. End with completed work and evidence, or the precise external dependency that prevents further progress.
