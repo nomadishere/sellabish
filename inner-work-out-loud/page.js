@@ -1,3 +1,4 @@
+import { installPortal } from './portal.js';
 import { installGyroscope } from './gyroscope.js';
 
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
@@ -86,8 +87,9 @@ async function load() {
     noReferrer.name = 'referrer';
     noReferrer.content = 'no-referrer';
     doc.head.prepend(noReferrer);
-    const archived = new URLSearchParams(location.search).get('version') === '5';
-    const current = !archived && installGyroscope(doc);
+    const versionRequest = new URLSearchParams(location.search).get('version');
+    const gyroscope = versionRequest !== '5' && installGyroscope(doc);
+    if (gyroscope && versionRequest !== '6') installPortal(doc);
     const nav = doc.querySelector('nav');
     if (nav) {
       const brain = doc.createElement('a');
@@ -95,11 +97,13 @@ async function load() {
       brain.textContent = 'God Brain experience';
       brain.className = 'nav-chip';
       nav.append(brain);
-      const version = doc.createElement('a');
-      version.href = new URL(current ? '?version=5' : './', location.href);
-      version.textContent = current ? 'Version 5 archive' : 'Open Version 6';
-      version.className = 'nav-chip';
-      nav.append(version);
+      for (const [query, label] of [['./', 'Version 7'], ['?version=6', 'Version 6'], ['?version=5', 'Version 5']]) {
+        const version = doc.createElement('a');
+        version.href = new URL(query, location.href);
+        version.textContent = label;
+        version.className = 'nav-chip';
+        nav.append(version);
+      }
     }
     for (const link of doc.querySelectorAll('a[href^="https://"]')) {
       link.target = '_blank';
