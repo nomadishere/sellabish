@@ -2053,7 +2053,7 @@ function listen(){
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
 /* ===== Live voice: streaming speech-to-text, streamed replies, barge-in, one-tab voice owner ===== */
-var live={on:false,mode:"",ws:null,ctx:null,media:null,node:null,tab:Math.random().toString(36).slice(2,9),hb:null,ac:null,hist:[],draft:"",tries:0,spoken:new Set(),
+var live={startId:0,on:false,mode:"",ws:null,ctx:null,media:null,node:null,tab:Math.random().toString(36).slice(2,9),hb:null,ac:null,hist:[],draft:"",tries:0,spoken:new Set(),
   pa:{ctx:null,next:0,srcs:[],gen:0,pending:0,chain:Promise.resolve()}};
 function liveBeat(){ls("tina_voice_owner",live.tab+"|"+Date.now())}
 function liveForeign(){var v=ls("tina_voice_owner");if(!v)return false;var p=v.split("|");return p[0]!==live.tab&&Date.now()-Number(p[1])<6000}
@@ -2085,6 +2085,7 @@ function liveStopPlayback(){
 async function liveSend(text){
   liveStopPlayback();
   var ac=live.ac=new AbortController(),gen=live.pa.gen,ag=AG.indexOf(target)>=0?target:"Tina";
+  var turnStarted=performance.now();
   $("err2").textContent="Thinking…";
   try{
     var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice"})});
@@ -2100,7 +2101,10 @@ async function liveSend(text){
         var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
         if(gen!==live.pa.gen)return;
         if(j.t==="text"){shown+=j.d;$("err2").textContent=ag+": "+shown}
-        else if(j.t==="audio"){gotAudio=true;liveEnqueue(j.b64,gen)}
+        else if(j.t==="audio"){
+          if(!gotAudio)$("err2").title="First reply audio received "+Math.round(performance.now()-turnStarted)+" ms after transcription";
+          gotAudio=true;liveEnqueue(j.b64,gen)
+        }
         else if(j.t==="error"){$("err2").textContent="Voice server: "+j.e}
         else if(j.t==="done"){
           live.hist.push({role:"user",content:text},{role:"assistant",content:j.reply||shown});
@@ -2132,7 +2136,7 @@ function liveCommit(text){
   }
 }
 function liveStop(){
-  var was=live.on;live.on=false;
+  var was=live.on;live.on=false;live.startId++;
   clearInterval(live.hb);live.hb=null;
   if(ls("tina_voice_owner")&&ls("tina_voice_owner").split("|")[0]===live.tab)ls("tina_voice_owner","");
   var ws=live.ws;live.ws=null;if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
@@ -2145,18 +2149,24 @@ function liveStop(){
 async function liveStart(mode){
   liveStop();
   live.mode=mode;live.draft=mode==="dictate"?$("tx").value:"";
-  var tr=await api("/functions/v1/tina-voice?op=token",{method:"POST"}).then(function(r){return r.json()}).catch(function(){return null});
-  if(!tr||!tr.ok||!tr.token)return false;
-  var media;
-  try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
-  catch(e){$("err2").textContent="Allow microphone access for this site and try again.";return "denied"}
+  var startup=live.startId, started=performance.now();
+  var tokenRequest=api("/functions/v1/tina-voice?op=token",{method:"POST"}).then(function(r){return r.json()}).catch(function(){return null});
+  var capture=Promise.resolve().then(function(){
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})
+  }).catch(function(){return null});
+  var results=await Promise.all([tokenRequest,capture]),tr=results[0],media=results[1];
+  if(startup!==live.startId||!tr||!tr.ok||!tr.token){
+    if(media)media.getTracks().forEach(function(track){track.stop()});
+    return startup!==live.startId?"cancelled":false
+  }
+  if(!media){$("err2").textContent="Allow microphone access for this site and try again.";return "denied"}
   var ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.7&token="+encodeURIComponent(tr.token));
   var opened=await new Promise(function(res){
     var t=setTimeout(function(){res(false)},6000);
     ws.onopen=function(){clearTimeout(t);res(true)};
     ws.onerror=function(){clearTimeout(t);res(false)}
   });
-  if(!opened){media.getTracks().forEach(function(t){t.stop()});try{ws.close()}catch(e){}return false}
+  if(!opened||startup!==live.startId){media.getTracks().forEach(function(t){t.stop()});try{ws.close()}catch(e){}return startup!==live.startId?"cancelled":false}
   var ctx=new (window.AudioContext||window.webkitAudioContext)(),rate=ctx.sampleRate,acc=[],accN=0;
   function pcm(f){
     acc.push(f);accN+=f.length;
@@ -2178,11 +2188,20 @@ async function liveStart(mode){
     node=ctx.createScriptProcessor(4096,1,1);node.onaudioprocess=function(e){pcm(new Float32Array(e.inputBuffer.getChannelData(0)))};
     src.connect(node);node.connect(ctx.destination)
   }
+  if(startup!==live.startId){
+    media.getTracks().forEach(function(track){track.stop()});
+    try{ws.close()}catch(e){}
+    try{ctx.close()}catch(e){}
+    return "cancelled"
+  }
   live.ws=ws;live.media=media;live.ctx=ctx;live.node=node;live.on=true;live.tries=0;
   liveBeat();live.hb=setInterval(liveBeat,2000);
   ws.onmessage=function(e){
     var m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.message_type==="session_started")$("err2").textContent=mode==="talk"?"Listening…":"Dictating…";
+    if(m.message_type==="session_started"){
+      $("err2").textContent=mode==="talk"?"Listening…":"Dictating…";
+      $("err2").title="Microphone ready in "+Math.round(performance.now()-started)+" ms";
+    }
     else if(m.message_type==="partial_transcript")livePartial(m.text||"");
     else if(m.message_type==="committed_transcript")liveCommit(m.text||"");
     else if(/error|rate_limited|quota/i.test(m.message_type||"")){$("err2").textContent="Speech service: "+(m.error||m.message||m.message_type)}
@@ -2193,7 +2212,7 @@ async function liveStart(mode){
     liveStop();
     if((wantTalk||wantDict)&&live.tries++<3){
       $("err2").textContent="Reconnecting microphone…";
-      setTimeout(function(){if(talking||dictating)liveStart(m).then(function(ok){if(ok!==true&&(talking||dictating))listen()})},400)
+      setTimeout(function(){if(talking||dictating)liveStart(m).then(function(ok){if(ok!==true&&ok!=="cancelled"&&(talking||dictating))listen()})},400)
     }else if(talking||dictating){talking=false;dictating=false;ui();$("err2").textContent="Microphone stopped. Press Talk to restart."}
   };
   return true
@@ -2202,7 +2221,7 @@ function ui(){$("talk").setAttribute("aria-pressed",String(talking));$("dict").c
 $("dict").onclick=function(){
   if(dictating){stopDictation(true);return}
   stopTalk();abortTalkRecognition();talkEpoch++;dictating=true;ui();
-  liveStart("dictate").then(function(ok){if(!dictating||ok===true)return;if(ok==="denied"){dictating=false;ui();return}listen()})
+  liveStart("dictate").then(function(ok){if(!dictating||ok===true||ok==="cancelled")return;if(ok==="denied"){dictating=false;ui();return}listen()})
 };
 $("talk").onclick=function(){
   cancelPlayback();
@@ -2213,7 +2232,7 @@ $("talk").onclick=function(){
   talking=true;
   if(!sound){sound=true;snd()}
   ui();
-  liveStart("talk").then(function(ok){if(!talking||ok===true)return;if(ok==="denied"){talking=false;ui();return}listen()})
+  liveStart("talk").then(function(ok){if(!talking||ok===true||ok==="cancelled")return;if(ok==="denied"){talking=false;ui();return}listen()})
 };
 $("rec").onclick=function(){
   if(mr&&mr.state==="recording"){mr.stop();return}
