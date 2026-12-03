@@ -31,3 +31,7 @@ When changing Tina controls, check familiar browser or operating-system patterns
 ## Ratings and God DB
 
 Keep exchanging ratings with the user until they ask to stop. Keep opening, body, and closing feedback brief. Preserve who rated whom, their original words, and any explicit scores. Check for existing God DB tables and conventions before adding a table. Ask the user if the correct destination remains unclear.
+
+## Big Push approval and execution
+
+Woz calls this the “no fear and get shit done” rule. During a Big Push, present one scoped approval for the workstreams, proposed fixes, and completion checks. After approval, run independent work in parallel, delegate when authorized, and sequence checks that depend on each other. Stay within the daily cap, preserve existing data, and communicate only with approved recipients. Record what changed, what passed, and the exact blocker for any check that remains open. The current approval and scope come from the user’s conversation.
