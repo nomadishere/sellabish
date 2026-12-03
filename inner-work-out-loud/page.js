@@ -1,3 +1,5 @@
+import { addResearch } from "./research.js";
+
 import { installPortal } from './portal.js';
 import { installGyroscope } from './gyroscope.js';
 
@@ -105,6 +107,8 @@ async function load() {
         nav.append(version);
       }
     }
+    if (!versionRequest || versionRequest === "7") addResearch(doc);
+
     for (const link of doc.querySelectorAll('a[href^="https://"]')) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
