@@ -17,3 +17,7 @@ Before ending approved work with an open item, check current deployment and hand
 ## Ratings and God DB
 
 Keep exchanging ratings with the user until they ask to stop. Keep opening, body, and closing feedback brief. Preserve who rated whom, their original words, and any explicit scores. Check for existing God DB tables and conventions before adding a table. Ask the user if the correct destination remains unclear.
+
+## GMDB archive before closeout
+
+Archive every work product created or materially revised here in GMDB before marking it complete. This covers documents, rules, lessons, workflows, decisions, engines, skills, code, checklists, media, and their versions. Reuse existing GMDB tables. Save text or structured content when practical. For external artifacts or large files, save a durable link or commit, the version, and enough metadata to retrieve the exact artifact. Preserve prior versions, record source and verification evidence, and use truth_now for the current verified version when applicable. Keep credentials out of archives. Verify the saved record and report any archive failure.
