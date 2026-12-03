@@ -1,0 +1,114 @@
+const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
+const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const bucket = 'inner-work-out-loud';
+const sessionKey = 'godmode_session_v1';
+const gate = document.querySelector('#gate');
+const status = document.querySelector('#status');
+const page = document.querySelector('#page');
+const retry = document.querySelector('#retry');
+
+function session() {
+  try {
+    return JSON.parse(localStorage.getItem(sessionKey));
+  } catch {
+    return null;
+  }
+}
+
+async function accessToken() {
+  const renew = async () => {
+    const saved = session();
+    if (!saved?.a) return null;
+    if (saved.e > Date.now() / 1000 + 30) return saved.a;
+    if (!saved.r) return null;
+
+    const response = await fetch(origin + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: saved.r }),
+    });
+    if (session()?.a !== saved.a) return session()?.a ?? null;
+    if (!response.ok) return null;
+
+    const next = await response.json();
+    if (session()?.a !== saved.a) return session()?.a ?? null;
+    localStorage.setItem(sessionKey, JSON.stringify({
+      a: next.access_token, r: next.refresh_token, e: next.expires_at,
+    }));
+    return next.access_token;
+  };
+
+  return navigator.locks ? navigator.locks.request(sessionKey, renew) : renew();
+}
+
+async function load() {
+  retry.disabled = true;
+  status.textContent = 'Checking your God Mode session…';
+  try {
+    const token = await accessToken();
+    if (!token) {
+      status.textContent = 'Sign in to God Mode, then return here.';
+      return;
+    }
+
+    const headers = { apikey: key, Authorization: 'Bearer ' + token };
+    const storage = origin + '/storage/v1';
+    const read = path => fetch(storage + '/object/authenticated/' + bucket + '/' + path, {
+      headers, cache: 'no-store',
+    });
+    const [source, inventory] = await Promise.all([read('index.html'), read('manifest.json')]);
+    if (!source.ok || !inventory.ok) {
+      status.textContent = 'This page requires the owner’s God Mode login.';
+      return;
+    }
+
+    const [html, manifest] = await Promise.all([source.text(), inventory.json()]);
+    const paths = Object.keys(manifest.files).filter(path => path !== 'index.html');
+    const signed = await fetch(storage + '/object/sign/' + bucket, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths, expiresIn: 3600 }),
+      cache: 'no-store',
+    });
+    if (!signed.ok) throw new Error('Asset access failed');
+    const assets = await signed.json();
+    if (assets.length !== paths.length || assets.some(asset => !asset.signedURL)) {
+      throw new Error('An archived asset is unavailable');
+    }
+
+    const urls = new Map(assets.map(asset => [asset.path, storage + asset.signedURL]));
+    const markup = html.replace(/(?:images|twelve-ways)\/[a-z0-9-]+\.(?:jpg|png)/g,
+      path => urls.get(path) ?? path);
+    const doc = new DOMParser().parseFromString(markup, 'text/html');
+    const noReferrer = doc.createElement('meta');
+    noReferrer.name = 'referrer';
+    noReferrer.content = 'no-referrer';
+    doc.head.prepend(noReferrer);
+    const nav = doc.querySelector('nav');
+    if (nav) {
+      const brain = doc.createElement('a');
+      brain.href = 'https://supabase.com/dashboard/project/cstozxwrwbaufyzbetba/editor/53022?schema=mini&filter=id%3Aeq%3A6';
+      brain.textContent = 'God Brain experience';
+      nav.append(brain);
+    }
+    for (const link of doc.querySelectorAll('a[href^="https://"]')) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+
+    if (!session()?.a) return;
+    page.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+    page.hidden = false;
+    gate.hidden = true;
+  } catch {
+    status.textContent = 'The archive could not load. Try again.';
+  } finally {
+    retry.disabled = false;
+  }
+}
+
+retry.addEventListener('click', load);
+window.addEventListener('storage', event => {
+  if (event.key === sessionKey && !session()?.a) location.reload();
+});
+load();
