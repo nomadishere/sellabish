@@ -1,3 +1,5 @@
+import { addSceneLab } from "./scene-lab.js";
+
 import { addResearch } from "./research.js";
 
 import { installPortal } from './portal.js';
@@ -107,7 +109,7 @@ async function load() {
         nav.append(version);
       }
     }
-    if (!versionRequest || versionRequest === "7") addResearch(doc);
+    if (!versionRequest || versionRequest === "7") { addResearch(doc); addSceneLab(doc); }
 
     for (const link of doc.querySelectorAll('a[href^="https://"]')) {
       link.target = '_blank';
