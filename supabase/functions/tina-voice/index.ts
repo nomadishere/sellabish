@@ -52,13 +52,25 @@ function b64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
+// ElevenLabs key: a function secret if set, otherwise the one Woz pasted into the Tina paste box (stored in the database vault).
+let elCache: { v: string | null; t: number } = { v: null, t: 0 };
+async function elKey(url: string, H: Record<string, string>): Promise<string | null> {
+  const e = Deno.env.get("ELEVENLABS_API_KEY");
+  if (e) return e;
+  if (elCache.v && Date.now() - elCache.t < 300000) return elCache.v;
+  const r = await fetch(`${url}/rest/v1/rpc/gm_secret_get`, { method: "POST", headers: H, body: JSON.stringify({ p_name: "ELEVENLABS_API_KEY" }) })
+    .then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (typeof r === "string" && r) { elCache = { v: r, t: Date.now() }; return r; }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const op = new URL(req.url).searchParams.get("op") ?? "chat";
-  const EL = Deno.env.get("ELEVENLABS_API_KEY");
   const url = Deno.env.get("SUPABASE_URL")!;
   const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const H = { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" };
+  const EL = await elKey(url, H);
 
   if (op === "status") return J({ ok: true, elevenlabs: Boolean(EL), fireworks: Boolean(Deno.env.get("FIREWORKS_API_KEY")) });
 
@@ -109,6 +121,7 @@ Deno.serve(async (req) => {
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             model, stream: true, max_tokens: 400,
+            reasoning_effort: body.reasoning_effort ?? Deno.env.get("TINA_REASONING") ?? "low",
             messages: [{ role: "system", content: sys }, ...history, { role: "user", content: message }],
           }),
         });

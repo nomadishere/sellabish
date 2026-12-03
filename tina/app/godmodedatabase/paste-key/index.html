@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Tina paste box</title>
+<style>
+body{margin:0;background:#111;color:#f3f3f3;font:17px/1.4 -apple-system,system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.c{max-width:460px;width:100%;background:#1b1b1b;border:1px solid #2a2a2a;border-radius:18px;padding:24px}
+h1{margin:0 0 6px;font-size:22px;color:#ff5fa2}
+p{margin:6px 0 16px;color:#bbb}
+.r{display:flex;gap:8px}
+input{flex:1;min-width:0;font-size:17px;padding:14px;border-radius:12px;border:1px solid #40e0d0;background:#111;color:#fff}
+button{font-size:17px;padding:14px 16px;border-radius:12px;border:0;background:#2a2a2a;color:#fff}
+#go{width:100%;margin-top:14px;background:#ff5fa2;color:#111;font-weight:700}
+#m{margin-top:14px;min-height:24px}
+.ok{color:#40e0d0}.bad{color:#ff8a8a}
+</style></head><body><div class="c">
+<h1>Tina paste box</h1>
+<p>Paste the ElevenLabs key here. It goes straight into the vault. No agent ever sees it.</p>
+<div class="r"><input id="k" type="password" placeholder="Paste key" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="eye" type="button" aria-label="Show">👁</button></div>
+<button id="go" type="button">Save key</button>
+<div id="m"></div>
+</div>
+<script>
+var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+var $=function(i){return document.getElementById(i)},m=$("m");
+function say(t,c){m.className=c;m.textContent=t}
+function tok(){try{var s=JSON.parse(localStorage.getItem("godmode_session_v1")||"null");return s&&s.a}catch(e){return null}}
+function call(method,body){var t=tok();if(!t){say("Sign in on the Tina page first, then come back here.","bad");return Promise.resolve(null)}
+ return fetch(U+"/functions/v1/tina-secret?name=ELEVENLABS_API_KEY",{method:method,headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{ok:false,error:"bad reply"}})})}
+$("eye").onclick=function(){var k=$("k");k.type=k.type==="password"?"text":"password"};
+$("go").onclick=function(){var v=$("k").value.trim();if(!v){say("Paste the key first.","bad");return}
+ say("Checking the key with ElevenLabs…","");$("go").disabled=true;
+ call("POST",{value:v}).then(function(d){$("go").disabled=false;if(!d)return;
+  if(d.ok){$("k").value="";say("Saved and tested. You can close this tab.","ok")}else say(d.error||"Did not save.","bad")})};
+call("GET").then(function(d){if(d&&d.ok&&d.saved)say("A key is already saved. Paste a new one to replace it.","ok")});
+</script></body></html>
