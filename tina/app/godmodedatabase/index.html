@@ -208,6 +208,8 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library details{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
 #live-library summary{cursor:pointer;color:var(--gold)}
 #live-library a{color:#8ed9ff}
+#live-library .library-feature{display:inline-flex;align-items:center;min-height:48px;padding:.65rem 1.2rem;margin:.35rem 0 .65rem;border:1px solid #ffe2a0;border-radius:999px;background:linear-gradient(135deg,#ffedb1,#d9aa56);color:#261904;font:700 1rem system-ui;text-decoration:none}
+#live-library .library-feature:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #library-books{display:flex;flex-wrap:wrap;gap:8px}
 #library-books button[aria-current=true]{border-color:var(--gold);color:var(--gold)}
 @media(max-width:850px){#live-library .library-layout{grid-template-columns:1fr}#live-library aside{order:-1}#app:has(#live-library:not([hidden])) #side{visibility:hidden}}
@@ -497,6 +499,7 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
   <section id="live-library" aria-labelledby="live-library-heading" hidden>
     <button class="pill" id="live-library-back" type="button">Back to chat</button>
     <h2 id="live-library-heading">Ryan Awakens Library</h2>
+    <a class="library-feature" href="./inner-work-out-loud/">Inner Work, Out Loud</a>
     <p id="library-status" role="status"></p>
     <p id="library-update" role="status" hidden></p>
     <div class="library-layout">

@@ -116,6 +116,7 @@ async function load() {
 
     if (!session()?.a) return;
     page.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+    document.title = doc.title;
     page.hidden = false;
     gate.hidden = true;
   } catch {

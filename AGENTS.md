@@ -55,3 +55,7 @@ When a claim, change, or result is unverified, run the smallest check that can p
 ## Execute the approved checklist before ending
 
 Before ending a turn, check the current approved task list. If an authorized action can move an open item forward, do it before reporting. After each result, pick the next eligible action and continue. Try another authorized route when blocked and keep independent work moving. End with completed work and evidence, or the precise external dependency that prevents further progress.
+
+## God Mode publishing
+
+Create and run new Tina experiments on the web under the signed-in God Mode Database experience. Require authorization before returning private content, assets, or experiment results. Put shared implementation in the project repository and archive private assets and outputs in God Mode storage. Keep the Mac out of the runtime dependency chain. Local exports and code backups are secondary copies.

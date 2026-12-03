@@ -1,21 +1,13 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Inner Work, Out Loud</title>
-<style>
-body{margin:0;background:#0b0e18;color:#f7eff8;font:1rem system-ui}
-main{max-width:36rem;margin:12vh auto;padding:1.5rem}
-a,button{color:#99e8e2}button{background:#171e30;border:1px solid;padding:.65rem 1rem;border-radius:.5rem;font:inherit;cursor:pointer}
-iframe{display:block;width:100%;height:100dvh;border:0}iframe[hidden]{display:none}
-</style>
-<main id="gate">
-<h1>Inner Work, Out Loud</h1>
-<p id="status" role="status">Checking your God Mode session…</p>
-<a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
-<button type="button" id="retry">Try again</button>
-</main>
-<iframe id="page" title="Inner Work, Out Loud" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
-<script type="module" src="./page.js?v=7-research"></script>
+<meta name="robots" content="noindex,nofollow">
+<title>God Mode</title>
+<script>
+const destination = new URL('/tina/app/godmodedatabase/inner-work-out-loud/', location.origin);
+destination.search = location.search;
+destination.hash = location.hash;
+location.replace(destination);
+</script>
+<a href="/tina/app/godmodedatabase/inner-work-out-loud/">Continue to God Mode</a>
 </html>
