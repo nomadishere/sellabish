@@ -43,3 +43,7 @@ Before ending approved work with an open item, check current deployment and hand
 ## GMDB archive before closeout
 
 Archive every work product created or materially revised here in GMDB before marking it complete. This covers documents, rules, lessons, workflows, decisions, engines, skills, code, checklists, media, and their versions. Reuse existing GMDB tables. Save text or structured content when practical. For external artifacts or large files, save a durable link or commit, the version, and enough metadata to retrieve the exact artifact. Preserve prior versions, record source and verification evidence, and use truth_now for the current verified version when applicable. Keep credentials out of archives. Verify the saved record and report any archive failure.
+
+## Shared upgrades across six runtimes
+
+For each approved shared change, version it in GMDB and propagate it to Codex, Cloud Codex, ChatGPT, Claude, Claude Code, and TINA. Verify behavior under each runtime and record its receipt. Keep blocked runtimes open and preserve agent-specific scope and prior versions. GMDB standing rule: document 81, ledger 653.
