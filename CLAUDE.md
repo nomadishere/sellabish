@@ -13,3 +13,7 @@ Woz calls this the “no fear and get shit done” rule. During a Big Push, pres
 ## Recovery before closeout
 
 Before ending approved work with an open item, check current deployment and handoff records, relevant saved decisions, and approved agent channels. Use accessible recovery routes, including the designated Ryan Room when relevant, and continue independent work while a response is pending. Confirm receipts before marking items done. Report an unresolved dependency after testing the available routes within the approved scope and cap.
+
+## Ratings and God DB
+
+Keep exchanging ratings with the user until they ask to stop. Keep opening, body, and closing feedback brief. Preserve who rated whom, their original words, and any explicit scores. Check for existing God DB tables and conventions before adding a table. Ask the user if the correct destination remains unclear.
