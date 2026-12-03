@@ -1,3 +1,5 @@
+import { installGyroscope } from './gyroscope.js';
+
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const bucket = 'inner-work-out-loud';
@@ -84,12 +86,20 @@ async function load() {
     noReferrer.name = 'referrer';
     noReferrer.content = 'no-referrer';
     doc.head.prepend(noReferrer);
+    const archived = new URLSearchParams(location.search).get('version') === '5';
+    const current = !archived && installGyroscope(doc);
     const nav = doc.querySelector('nav');
     if (nav) {
       const brain = doc.createElement('a');
       brain.href = 'https://supabase.com/dashboard/project/cstozxwrwbaufyzbetba/editor/53022?schema=mini&filter=id%3Aeq%3A6';
       brain.textContent = 'God Brain experience';
+      brain.className = 'nav-chip';
       nav.append(brain);
+      const version = doc.createElement('a');
+      version.href = new URL(current ? '?version=5' : './', location.href);
+      version.textContent = current ? 'Version 5 archive' : 'Open Version 6';
+      version.className = 'nav-chip';
+      nav.append(version);
     }
     for (const link of doc.querySelectorAll('a[href^="https://"]')) {
       link.target = '_blank';
