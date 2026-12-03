@@ -537,6 +537,9 @@ function renderCircuit(data, managers, items, status) {
   const live = count(jobs, "claimed", "running");
   const managerLive = count(managers, "claimed", "running");
   const successorLive = count(items, "claimed", "running");
+  const verificationLive = items.filter(item => item.verification_state === "running").length;
+  const activeTurns = live + successorLive;
+  const activeManagers = managerLive + verificationLive;
   const queuedChats = count(jobs, "queued");
   const queuedManagers = count(managers, "queued");
   const queuedSuccessors = count(items, "waiting");
@@ -545,8 +548,10 @@ function renderCircuit(data, managers, items, status) {
   const failed = count([...jobs, ...managers, ...items], "failed");
   const metrics = {
     queue: [queued, queuedChats + " chats · " + queuedManagers + " manager reviews · " + queuedSuccessors + " handoffs", queued > 0],
-    work: [live, (data?.execution_capacity ? data.execution_capacity + " configured slots" : "Capacity unavailable"), live > 0],
-    managers: [managerLive, count(managers, "queued") + " queued" + (data?.manager_capacity ? " · " + data.manager_capacity + " configured" : ""), managerLive > 0],
+    work: [activeTurns, live + " direct · " + successorLive + " successor" +
+      (data?.execution_capacity ? " · " + data.execution_capacity + " configured slots" : ""), activeTurns > 0],
+    managers: [activeManagers, managerLive + " manager reviews · " + verificationLive + " verifications" +
+      (data?.manager_capacity ? " · " + data.manager_capacity + " configured" : ""), activeManagers > 0],
     handoffs: [successorLive, count(items, "waiting") + " waiting", successorLive > 0],
     receipts: [data?.total_completed, "Dispatcher total", false],
     attention: [failed + hostWait, hostWait + " waiting for host", failed + hostWait > 0],
