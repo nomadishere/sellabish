@@ -1807,7 +1807,7 @@ async function send(text){
     if(!response.ok)throw new Error(response.status===403?"This account cannot send to this chat.":(response.status===401?"Session expired. Sign in again.":"Message rejected (HTTP "+response.status+")."));
     if(saved===context&&input.value===draft)input.value="";
     if(context&&saved===context)pollCtx(true);
-    else if(!context&&!saved){firstLoad=false;poll(true)}
+    else if(!context&&!saved&&conv===conversation&&target===recipient)poll(true);
   }catch(error){
     $("err2").textContent=error.name==="AbortError"?"Send timed out. Check the chat before retrying.":error.message||"Could not send the message.";
   }finally{messageSending=false;$("send").disabled=false;rearmTalk()}
