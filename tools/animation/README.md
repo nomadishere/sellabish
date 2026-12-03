@@ -12,4 +12,4 @@ Use this repository for shared tool definitions and integration code. Use privat
 | HY-World 1.0/2.0, ComfyUI | Optional generation workers | Evaluate hardware and license before deployment |
 | Genie, OpenArt Worlds, Rive Editor | Hosted research or authoring | Provider account access as needed |
 
-Prefer upstream references and pinned dependency manifests over copying external source trees or model weights. Local exploration installs are disposable. Shared runtime availability is verified separately.
+Prefer upstream references and pinned dependency manifests over copying external source trees or model weights. The pinned package files are the shared setup for a browser build or server worker. Run new experiments from a signed-in web surface and archive their inputs, outputs and provenance in God Mode. Local exploration installs are disposable. Shared runtime availability is verified separately.
