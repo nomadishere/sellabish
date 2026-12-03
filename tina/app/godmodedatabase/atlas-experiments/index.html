@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Atlas experiments · God Mode</title>
+<style>
+body{margin:0;background:#111;color:#f3f3f3;font:17px/1.4 -apple-system,system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.c{max-width:460px;width:100%;background:#1b1b1b;border:1px solid #2a2a2a;border-radius:18px;padding:24px}
+h1{margin:0 0 6px;font-size:22px;color:#ff5fa2}
+p{margin:6px 0 16px;color:#bbb}
+.r{display:flex;gap:8px}
+input{flex:1;min-width:0;font-size:17px;padding:14px;border-radius:12px;border:1px solid #40e0d0;background:#111;color:#fff}
+button{font-size:17px;padding:14px 16px;border-radius:12px;border:0;background:#2a2a2a;color:#fff}
+#go{width:100%;margin-top:14px;background:#ff5fa2;color:#111;font-weight:700}
+#m{margin-top:14px;min-height:24px}
+.ok{color:#40e0d0}.bad{color:#ff8a8a}
+a{color:#40e0d0}.r{margin-top:.5rem}</style>
+<main class="c">
+<h1>Atlas experiments</h1>
+<p>Check your Atlas connection from God Mode. A successful check saves a receipt in God Mode storage.</p>
+<button type="button" id="go">Run connection check</button>
+<p id="m" role="status"></p>
+<a href="/tina/app/godmodedatabase/">Open God Mode sign-in</a>
+</main>
+<script type="module" src="./experiment.js"></script>
+</html>
