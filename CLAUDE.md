@@ -25,3 +25,7 @@ Archive every work product created or materially revised here in GMDB before mar
 ## Shared upgrades across six runtimes
 
 For each approved shared change, version it in GMDB and propagate it to Codex, Cloud Codex, ChatGPT, Claude, Claude Code, and TINA. Verify behavior under each runtime and record its receipt. Keep blocked runtimes open and preserve agent-specific scope and prior versions. GMDB standing rule: document 81, ledger 653.
+
+## Verify before closeout
+
+When a claim, change, or result is unverified, run the smallest check that can prove it in the relevant runtime. If the first check fails, try another authorized route. Save the evidence in GMDB. Keep the item open and name the exact missing evidence if available checks cannot settle it. Load this rule in every chat and apply it on every turn.
