@@ -1829,7 +1829,7 @@ $("snd").onclick=function(){sound=!sound;snd()};snd();
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return /en[-_]US/i.test(x.lang)&&/(samantha|ava|allison|zoe|google us english)/i.test(x.name)})[0]||v.filter(function(x){return /^en/i.test(x.lang)})[0]}
 var playbackFinish=null,spokenReplies=new Set();
 function cancelPlayback(){
-  aq.length=0;aplay=false;
+  aq.length=0;aplay=false;if(typeof liveStopPlayback==="function")liveStopPlayback();
   var finish=playbackFinish;
   if(finish)finish();
 }
@@ -1855,6 +1855,7 @@ function tapToHear(clip,id){
 async function playReply(it,clip){
   function play(lock){
     if(!lock||!sound||aq[0]!==it)return;
+    if(live.spoken.has(String(it.id))||liveForeign())return;
     var recent=[];
     try{recent=JSON.parse(ls("tina_recent_audio")||"[]")}catch(error){}
     if(recent.some(function(item){return item[0]===String(it.id)&&Date.now()-item[1]<60000}))return;
@@ -1912,10 +1913,11 @@ function abortTalkRecognition(){
 }
 function stopTalk(){
   if(!talking)return;
-  talking=false;talkEpoch++;abortTalkRecognition();$("err2").textContent="";ui()
+  talking=false;talkEpoch++;if(live.on)liveStop();abortTalkRecognition();$("err2").textContent="";ui()
 }
 function stopDictation(finish){
   dictating=false;talkEpoch++;ui();$("err2").textContent="";
+  if(live.on){liveStop();return}
   var active=recog;
   if(!finish||!active){abortTalkRecognition();return}
   clearTimeout(micTimer);
@@ -1928,6 +1930,7 @@ function stopTalkForRouteChange(){
   cancelPlayback()
 }
 function rearmTalk(){
+  if(live.on)return;
   if(!talking||recog||cur||messageSending||ryanUploading||talkTimer!==null)return;
   var epoch=talkEpoch,chat=saved,conversation=conv,recipient=target;
   talkTimer=setTimeout(function(){
@@ -2046,8 +2049,158 @@ function listen(){
     current.start()
   }catch(e){recog=null;fail("Could not start the microphone. Check access and try again.")}
 }
+/* ===== Live voice: streaming speech-to-text, streamed replies, barge-in, one-tab voice owner ===== */
+var live={on:false,mode:"",ws:null,ctx:null,media:null,node:null,tab:Math.random().toString(36).slice(2,9),hb:null,ac:null,hist:[],draft:"",tries:0,spoken:new Set(),
+  pa:{ctx:null,next:0,srcs:[],gen:0,pending:0,chain:Promise.resolve()}};
+function liveBeat(){ls("tina_voice_owner",live.tab+"|"+Date.now())}
+function liveForeign(){var v=ls("tina_voice_owner");if(!v)return false;var p=v.split("|");return p[0]!==live.tab&&Date.now()-Number(p[1])<6000}
+function liveCtx(){
+  if(!live.pa.ctx)live.pa.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(live.pa.ctx.state==="suspended")live.pa.ctx.resume();
+  return live.pa.ctx
+}
+function liveEnqueue(b64,gen){
+  var c=liveCtx(),bin=atob(b64),u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  live.pa.pending++;
+  live.pa.chain=live.pa.chain.then(function(){return c.decodeAudioData(u.buffer)}).then(function(buf){
+    live.pa.pending--;
+    if(gen!==live.pa.gen)return;
+    var s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);
+    var at=Math.max(c.currentTime+0.03,live.pa.next);s.start(at);live.pa.next=at+buf.duration;
+    live.pa.srcs.push(s);
+    s.onended=function(){var k=live.pa.srcs.indexOf(s);if(k>=0)live.pa.srcs.splice(k,1)}
+  }).catch(function(){live.pa.pending--})
+}
+function liveSpeaking(){var c=live.pa.ctx;return live.pa.srcs.length>0||live.pa.pending>0||(c&&live.pa.next>c.currentTime)}
+function liveStopPlayback(){
+  live.pa.gen++;
+  live.pa.srcs.splice(0).forEach(function(s){try{s.stop()}catch(e){}});
+  live.pa.next=0;
+  if(live.ac){try{live.ac.abort()}catch(e){}live.ac=null}
+}
+async function liveSend(text){
+  liveStopPlayback();
+  var ac=live.ac=new AbortController(),gen=live.pa.gen,ag=AG.indexOf(target)>=0?target:"Tina";
+  $("err2").textContent="Thinking…";
+  try{
+    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice"})});
+    if(!r.ok){$("err2").textContent="Voice server error ("+r.status+").";return}
+    var rd=r.body.getReader(),dec=new TextDecoder(),buf="",shown="",gotAudio=false;
+    while(true){
+      var x=await rd.read();if(x.done)break;
+      buf+=dec.decode(x.value,{stream:true});
+      var i;
+      while((i=buf.indexOf("\n\n"))>=0){
+        var ev=buf.slice(0,i);buf=buf.slice(i+2);
+        if(ev.indexOf("data:")!==0)continue;
+        var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
+        if(gen!==live.pa.gen)return;
+        if(j.t==="text"){shown+=j.d;$("err2").textContent=ag+": "+shown}
+        else if(j.t==="audio"){gotAudio=true;liveEnqueue(j.b64,gen)}
+        else if(j.t==="error"){$("err2").textContent="Voice server: "+j.e}
+        else if(j.t==="done"){
+          live.hist.push({role:"user",content:text},{role:"assistant",content:j.reply||shown});
+          if(j.msg_id){live.spoken.add(String(j.msg_id));spokenReplies.add(j.msg_id)}
+          if(!gotAudio&&j.audio===false)$("err2").textContent=ag+": "+(j.reply||shown)+" (voice key not set yet)";
+          poll(true)
+        }
+      }
+    }
+  }catch(e){if(e&&e.name!=="AbortError")$("err2").textContent="Voice connection lost. Try again."}
+}
+function livePartial(text){
+  if(live.mode==="talk"){
+    if(liveSpeaking()&&text.trim().split(/\s+/).length>=2)liveStopPlayback();
+    $("tx").value=text;
+  }else{
+    var sep=live.draft&&text&&!/\s$/.test(live.draft)?" ":"";
+    $("tx").value=live.draft+sep+text;
+  }
+}
+function liveCommit(text){
+  text=(text||"").trim();
+  if(live.mode==="talk"){
+    $("tx").value="";
+    if(text.length>1)liveSend(text);
+  }else if(text){
+    var sep=live.draft&&!/\s$/.test(live.draft)?" ":"";
+    live.draft=live.draft+sep+text;$("tx").value=live.draft;
+  }
+}
+function liveStop(){
+  var was=live.on;live.on=false;
+  clearInterval(live.hb);live.hb=null;
+  if(ls("tina_voice_owner")&&ls("tina_voice_owner").split("|")[0]===live.tab)ls("tina_voice_owner","");
+  var ws=live.ws;live.ws=null;if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
+  if(live.node){try{live.node.disconnect()}catch(e){}live.node=null}
+  if(live.media){live.media.getTracks().forEach(function(t){t.stop()});live.media=null}
+  if(live.ctx){try{live.ctx.close()}catch(e){}live.ctx=null}
+  liveStopPlayback();
+  return was
+}
+async function liveStart(mode){
+  liveStop();
+  live.mode=mode;live.draft=mode==="dictate"?$("tx").value:"";
+  var tr=await api("/functions/v1/tina-voice?op=token",{method:"POST"}).then(function(r){return r.json()}).catch(function(){return null});
+  if(!tr||!tr.ok||!tr.token)return false;
+  var media;
+  try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch(e){$("err2").textContent="Allow microphone access for this site and try again.";return "denied"}
+  var ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.7&token="+encodeURIComponent(tr.token));
+  var opened=await new Promise(function(res){
+    var t=setTimeout(function(){res(false)},6000);
+    ws.onopen=function(){clearTimeout(t);res(true)};
+    ws.onerror=function(){clearTimeout(t);res(false)}
+  });
+  if(!opened){media.getTracks().forEach(function(t){t.stop()});try{ws.close()}catch(e){}return false}
+  var ctx=new (window.AudioContext||window.webkitAudioContext)(),rate=ctx.sampleRate,acc=[],accN=0;
+  function pcm(f){
+    acc.push(f);accN+=f.length;
+    if(accN<rate*0.1)return;
+    var all=new Float32Array(accN),o=0;acc.forEach(function(a){all.set(a,o);o+=a.length});acc=[];accN=0;
+    var ratio=rate/16000,n=Math.floor(all.length/ratio),out=new Int16Array(n);
+    for(var k=0;k<n;k++){var p=k*ratio,i0=Math.floor(p),fr=p-i0,a=all[i0],b=all[i0+1]===undefined?a:all[i0+1],v=a+(b-a)*fr;
+      v=Math.max(-1,Math.min(1,v));out[k]=v<0?v*32768:v*32767}
+    var bytes=new Uint8Array(out.buffer),s="";
+    for(var q=0;q<bytes.length;q+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(q,q+0x8000));
+    if(live.ws===ws&&ws.readyState===1)ws.send(JSON.stringify({message_type:"input_audio_chunk",audio_base_64:btoa(s)}))
+  }
+  var src=ctx.createMediaStreamSource(media),node;
+  try{
+    var code="class P extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('tina-pcm',P);";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:"application/javascript"})));
+    node=new AudioWorkletNode(ctx,"tina-pcm");node.port.onmessage=function(e){pcm(e.data)};src.connect(node)
+  }catch(e){
+    node=ctx.createScriptProcessor(4096,1,1);node.onaudioprocess=function(e){pcm(new Float32Array(e.inputBuffer.getChannelData(0)))};
+    src.connect(node);node.connect(ctx.destination)
+  }
+  live.ws=ws;live.media=media;live.ctx=ctx;live.node=node;live.on=true;live.tries=0;
+  liveBeat();live.hb=setInterval(liveBeat,2000);
+  ws.onmessage=function(e){
+    var m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.message_type==="session_started")$("err2").textContent=mode==="talk"?"Listening…":"Dictating…";
+    else if(m.message_type==="partial_transcript")livePartial(m.text||"");
+    else if(m.message_type==="committed_transcript")liveCommit(m.text||"");
+    else if(/error|rate_limited|quota/i.test(m.message_type||"")){$("err2").textContent="Speech service: "+(m.error||m.message||m.message_type)}
+  };
+  ws.onclose=function(){
+    if(live.ws!==ws||!live.on)return;
+    var wantTalk=talking,wantDict=dictating,m=live.mode;
+    liveStop();
+    if((wantTalk||wantDict)&&live.tries++<3){
+      $("err2").textContent="Reconnecting microphone…";
+      setTimeout(function(){if(talking||dictating)liveStart(m).then(function(ok){if(ok!==true&&(talking||dictating))listen()})},400)
+    }else if(talking||dictating){talking=false;dictating=false;ui();$("err2").textContent="Microphone stopped. Press Talk to restart."}
+  };
+  return true
+}
 function ui(){$("talk").setAttribute("aria-pressed",String(talking));$("dict").classList.toggle("on",dictating);$("dict").textContent=dictating?"Stop dictating":"Dictate";$("talk").classList.toggle("on",talking);$("talk").textContent=talking?"Stop talking":"Talk"}
-$("dict").onclick=function(){if(dictating){stopDictation(true);return}stopTalk();abortTalkRecognition();talkEpoch++;dictating=true;listen();ui()};
+$("dict").onclick=function(){
+  if(dictating){stopDictation(true);return}
+  stopTalk();abortTalkRecognition();talkEpoch++;dictating=true;ui();
+  liveStart("dictate").then(function(ok){if(!dictating||ok===true)return;if(ok==="denied"){dictating=false;ui();return}listen()})
+};
 $("talk").onclick=function(){
   cancelPlayback();
   if(window.speechSynthesis)speechSynthesis.cancel();
@@ -2056,8 +2209,8 @@ $("talk").onclick=function(){
   talkEpoch++;
   talking=true;
   if(!sound){sound=true;snd()}
-  listen();
   ui();
+  liveStart("talk").then(function(ok){if(!talking||ok===true)return;if(ok==="denied"){talking=false;ui();return}listen()})
 };
 $("rec").onclick=function(){
   if(mr&&mr.state==="recording"){mr.stop();return}

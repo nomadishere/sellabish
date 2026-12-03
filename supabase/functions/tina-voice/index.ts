@@ -1,0 +1,184 @@
+// tina-voice: streaming voice for Tina (Supabase Edge Function, God mode project).
+// op=token  -> single-use ElevenLabs realtime speech-to-text token for the browser (key stays server-side)
+// op=chat   -> Server-Sent Events: streams Tina's brain text, and speaks each sentence as soon as it is ready
+// Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const J = (o: unknown, s = 200) =>
+  new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+const DEFAULT_GLM = "accounts/fireworks/models/glm-5p3";
+const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
+const VOICE_TAIL =
+  "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji.";
+
+function render(g: any): string {
+  const out: string[] = [];
+  for (const rule of g?.core ?? []) out.push(`RULE ${rule.rule_no} ${rule.title ?? ""}: ${rule.body ?? ""}`);
+  if (g?.talk_mode) out.push(`TALK MODE NOW: ${g.talk_mode.name}. ${g.talk_mode.persona ?? ""} Voice: ${g.talk_mode.voice_hint ?? ""}. Length: ${g.talk_mode.length_hint ?? ""}.`);
+  if (g?.digest) out.push("YESTERDAY AND TODAY DIGEST: " + JSON.stringify(g.digest));
+  for (const k of ["triggered", "matched"]) for (const r of g?.[k] ?? []) out.push(`RULE ${r.rule_no} ${r.title ?? ""}: ${r.body ?? ""}`);
+  if (g?.rule_index) out.push("RULE INDEX (titles only):\n" + g.rule_index.join("\n"));
+  return out.join("\n\n");
+}
+
+function clean(s: string): string {
+  return s.replace(/[*_#`>~]/g, "").replace(/\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Pull the next speakable chunk off the front of the buffer, or null if not ready yet.
+function takeChunk(buf: string, first: boolean): [string, string] | null {
+  const min = first ? 14 : 28;
+  for (let i = min; i < buf.length; i++) {
+    const c = buf[i];
+    const next = buf[i + 1];
+    const sentenceEnd = (c === "." || c === "!" || c === "?" || c === "…") && (next === " " || next === "\n");
+    const nl = c === "\n";
+    const clause = first && (c === "," || c === ";" || c === ":" || c === "—") && i >= 24 && next === " ";
+    if (sentenceEnd || nl || clause) return [buf.slice(0, i + 1), buf.slice(i + 1)];
+  }
+  return null;
+}
+
+function b64(bytes: Uint8Array): string {
+  let s = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) s += String.fromCharCode(...bytes.subarray(i, i + step));
+  return btoa(s);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const op = new URL(req.url).searchParams.get("op") ?? "chat";
+  const EL = Deno.env.get("ELEVENLABS_API_KEY");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const H = { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" };
+
+  if (op === "status") return J({ ok: true, elevenlabs: Boolean(EL), fireworks: Boolean(Deno.env.get("FIREWORKS_API_KEY")) });
+
+  if (op === "token") {
+    if (!EL) return J({ ok: false, error: "ELEVENLABS_API_KEY not set" });
+    const r = await fetch("https://api.elevenlabs.io/v1/single-use-token/realtime_scribe", { method: "POST", headers: { "xi-api-key": EL } });
+    const d = await r.json().catch(() => ({}));
+    return J({ ok: r.ok && Boolean(d.token), token: d.token ?? null, status: r.status });
+  }
+
+  let body: any = {};
+  try { body = await req.json(); } catch { /* empty */ }
+  const agent: string = body.agent || "Tina";
+  const message: string = String(body.message || "").trim();
+  const history: any[] = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const conversation: string = body.conversation_id || DEFAULT;
+  const chat_ref: string = body.chat_ref || "tina-live";
+  const chat_title: string = body.chat_title || "Tina live voice";
+  if (!message) return J({ ok: false, error: "empty message" }, 400);
+
+  const key = Deno.env.get("FIREWORKS_API_KEY");
+  if (!key) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
+  const model = Deno.env.get("FIREWORKS_MODEL_GLM") || DEFAULT_GLM;
+
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(ctrl) {
+      const send = (o: unknown) => { try { ctrl.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`)); } catch { /* closed */ } };
+      const save = (speaker: string, words: string) =>
+        fetch(`${url}/rest/v1/rpc/gm_save_turn_svc`, {
+          method: "POST", headers: H,
+          body: JSON.stringify({ p_speaker: speaker, p_words: words, p_chat_ref: chat_ref, p_chat_title: chat_title, p_channel: "voice" }),
+        }).catch(() => null);
+      try {
+        const t0 = Date.now();
+        // voice for this agent
+        let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
+        const [vr, lr] = await Promise.all([
+          fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []),
+          fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message, p_agent: agent }) }).then((r) => r.json()).catch(() => ({})),
+        ]);
+        if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
+        save("woz", message);
+        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${render(lr)}${VOICE_TAIL}`;
+
+        const m = await fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model, stream: true, max_tokens: 400,
+            messages: [{ role: "system", content: sys }, ...history, { role: "user", content: message }],
+          }),
+        });
+        if (!m.ok || !m.body) { send({ t: "error", e: "model " + m.status }); ctrl.close(); return; }
+
+        let n = 0, buf = "", full = "", firstTok = 0;
+        let chain: Promise<void> = Promise.resolve();
+        const speak = (raw: string) => {
+          const text = clean(raw);
+          if (!text || !EL) return;
+          const idx = n++;
+          const p = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream?output_format=mp3_44100_64`, {
+            method: "POST",
+            headers: { "xi-api-key": EL, "Content-Type": "application/json" },
+            body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", voice_settings: { stability, speed } }),
+          }).then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null)).catch(() => null);
+          chain = chain.then(async () => {
+            const bytes = await p;
+            if (bytes) send({ t: "audio", n: idx, b64: b64(bytes), mime: "audio/mpeg", ms: Date.now() - t0 });
+          });
+        };
+
+        const reader = m.body.getReader();
+        const dec = new TextDecoder();
+        let sse = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          sse += dec.decode(value, { stream: true });
+          let nl;
+          while ((nl = sse.indexOf("\n")) >= 0) {
+            const line = sse.slice(0, nl).trim();
+            sse = sse.slice(nl + 1);
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            let j: any;
+            try { j = JSON.parse(payload); } catch { continue; }
+            const delta: string = j.choices?.[0]?.delta?.content ?? "";
+            if (!delta) continue;
+            if (!firstTok) { firstTok = Date.now() - t0; send({ t: "meta", first_token_ms: firstTok }); }
+            full += delta; buf += delta;
+            send({ t: "text", d: delta });
+            let c;
+            while ((c = takeChunk(buf, n === 0))) { buf = c[1]; speak(c[0]); }
+          }
+        }
+        if (buf.trim()) speak(buf);
+        await chain;
+
+        // persist transcript rows (speaker "Woz (live)" so the old wake queue does not answer twice)
+        let msgId: number | null = null;
+        if (full.trim()) {
+          save("claude", full.trim());
+          const ins = await fetch(`${url}/rest/v1/messages`, {
+            method: "POST", headers: { ...H, Prefer: "return=representation" },
+            body: JSON.stringify([
+              { conversation_id: conversation, speaker_name: "Woz (live)", words: message },
+              { conversation_id: conversation, speaker_name: agent, words: full.trim() },
+            ]),
+          }).then((r) => r.json()).catch(() => []);
+          if (Array.isArray(ins) && ins[1]) msgId = ins[1].id;
+        }
+        send({ t: "done", reply: full.trim(), msg_id: msgId, first_token_ms: firstTok, total_ms: Date.now() - t0, audio: Boolean(EL) });
+        ctrl.close();
+      } catch (e) {
+        send({ t: "error", e: String(e) });
+        try { ctrl.close(); } catch { /* closed */ }
+      }
+    },
+  });
+  return new Response(stream, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+});
