@@ -112,6 +112,31 @@ async function load() {
         nav.append(version);
       }
     }
+    const animations = doc.createElement('section');
+    animations.setAttribute('aria-labelledby', 'living-memory-web-animations');
+    const animationHeading = doc.createElement('h2');
+    animationHeading.id = 'living-memory-web-animations';
+    animationHeading.textContent = 'Living Memory Web animations';
+    const animationLinks = doc.createElement('ul');
+    for (const [version, label] of [
+      ['11', 'Version 11 · Walk into the Lotus Library'],
+      ['10', 'Version 10 · Animated concept art and worlds'],
+      ['9', 'Version 9 · Interactive 3D gyroscope']
+    ]) {
+      const item = doc.createElement('li');
+      if (version === versionRequest) {
+        item.textContent = label + ' (current)';
+      } else {
+        const link = doc.createElement('a');
+        link.href = new URL('?version=' + version, location.href).href;
+        link.textContent = label;
+        item.append(link);
+      }
+      animationLinks.append(item);
+    }
+    animations.append(animationHeading, animationLinks);
+    (doc.querySelector('main') ?? doc.body).prepend(animations);
+
     if (new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
@@ -129,7 +154,7 @@ async function load() {
         'Review the Living Memory Web animation against the approved concept.',
         'Reconcile Codex, Claude and Tina closeout evidence.',
         'Review and approve the exact Agentic Work Upgrade revision.',
-        'Verify Board Lock, worker proof and release before Circuit Board Go.'
+        'Verify current dispatch state and evidence of assignment release.'
       ]) {
         const item = doc.createElement('li');
         item.textContent = label;
