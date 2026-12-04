@@ -1,3 +1,4 @@
+import { installVersionNine } from "./version-nine.js?v=1";
 import { addSceneLab } from "./scene-lab.js?v=addons";
 
 import { addResearch } from "./research.js";
@@ -101,7 +102,7 @@ async function load() {
       brain.textContent = 'God Brain experience';
       brain.className = 'nav-chip';
       nav.append(brain);
-      for (const [query, label] of [['./', 'Version 7'], ['?version=6', 'Version 6'], ['?version=5', 'Version 5']]) {
+      for (const [query, label] of [['?version=9', 'Version 9'], ['./', 'Version 7'], ['?version=6', 'Version 6'], ['?version=5', 'Version 5']]) {
         const version = doc.createElement('a');
         version.href = new URL(query, location.href);
         version.textContent = label;
@@ -109,6 +110,7 @@ async function load() {
         nav.append(version);
       }
     }
+    if (versionRequest === '9') installVersionNine(doc);
     if (!versionRequest || versionRequest === "7") { addResearch(doc); addSceneLab(doc); }
 
     for (const link of doc.querySelectorAll('a[href^="https://"]')) {
