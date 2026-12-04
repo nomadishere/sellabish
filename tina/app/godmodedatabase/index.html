@@ -2130,10 +2130,68 @@ async function liveSend(text){
     }
   }catch(e){if(e&&e.name!=="AbortError")$("err2").textContent="Voice connection lost. Try again."}
 }
+function specKey(s){return String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function liveSpecCancel(){
+  clearTimeout(live.specT);
+  var sp=live.spec;live.spec=null;
+  if(sp){sp.dead=true;try{sp.ac.abort()}catch(e){}}
+}
+function liveSpecFinish(sp){
+  var ag=sp.ag,reply=sp.reply||sp.shown;
+  live.hist.push({role:"user",content:sp.text},{role:"assistant",content:reply});
+  if(!reply)return;
+  api("/functions/v1/tina-voice?op=persist",{method:"POST",body:JSON.stringify({message:sp.text,reply:reply,agent:ag,conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice"})})
+    .then(function(r){return r.json()}).then(function(j){if(j&&j.msg_id){live.spoken.add(String(j.msg_id));spokenReplies.add(j.msg_id)}poll(true)}).catch(function(){})
+}
+async function liveSpecStart(text){
+  var key=specKey(text);
+  if(live.spec&&live.spec.key===key)return;
+  liveSpecCancel();
+  var ag=AG.indexOf(target)>=0?target:"Tina";
+  var ac=new AbortController();
+  var sp=live.spec={key:key,text:text,ac:ac,ag:ag,buf:[],shown:"",reply:"",done:false,adopted:false,dead:false,gen:0,t0:performance.now()};
+  try{
+    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true,spec:true})});
+    if(!r.ok)return;
+    var rd=r.body.getReader(),dec=new TextDecoder(),buf="";
+    while(true){
+      var x=await rd.read();if(x.done||sp.dead)break;
+      buf+=dec.decode(x.value,{stream:true});
+      var i;
+      while((i=buf.indexOf("\n\n"))>=0){
+        var ev=buf.slice(0,i);buf=buf.slice(i+2);
+        if(ev.indexOf("data:")!==0)continue;
+        var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
+        if(sp.dead)return;
+        if(j.t==="pcm"){if(sp.adopted){if(sp.gen!==live.pa.gen)return;livePcm(j.b64,j.rate,sp.gen)}else sp.buf.push(j)}
+        else if(j.t==="text"){sp.shown+=j.d;if(sp.adopted)$("err2").textContent=ag+": "+sp.shown}
+        else if(j.t==="done"){sp.reply=j.reply||sp.shown;sp.done=true;if(sp.adopted)liveSpecFinish(sp)}
+      }
+    }
+  }catch(e){}
+}
+function liveAdopt(text){
+  var sp=live.spec;
+  if(!sp||sp.dead||sp.key!==specKey(text))return false;
+  clearTimeout(live.specT);
+  liveStopPlayback();
+  sp.adopted=true;sp.gen=live.pa.gen;
+  live.ac=sp.ac;
+  $("err2").textContent=sp.ag+": "+(sp.shown||"Thinking…");
+  var first=sp.buf.length?sp.buf[0]:null;
+  sp.buf.splice(0).forEach(function(j){livePcm(j.b64,j.rate,sp.gen)});
+  $("err2").title="Started "+Math.round(performance.now()-sp.t0)+" ms before commit finished; audio was "+(first?"ready":"not ready yet");
+  live.spec=null;
+  if(sp.done)liveSpecFinish(sp);
+  return true
+}
 function livePartial(text){
   if(live.mode==="talk"){
     if(liveSpeaking()&&text.trim().split(/\s+/).length>=2)liveStopPlayback();
     $("tx").value=text;
+    clearTimeout(live.specT);
+    if(live.spec&&live.spec.key!==specKey(text))liveSpecCancel();
+    if(!liveSpeaking()&&text.trim().split(/\s+/).length>=3)live.specT=setTimeout(function(){if(live.on&&live.mode==="talk")liveSpecStart(text)},320);
   }else{
     var sep=live.draft&&text&&!/\s$/.test(live.draft)?" ":"";
     $("tx").value=live.draft+sep+text;
@@ -2143,7 +2201,7 @@ function liveCommit(text){
   text=(text||"").trim();
   if(live.mode==="talk"){
     $("tx").value="";
-    if(text.length>1)liveSend(text);
+    if(text.length>1){if(!liveAdopt(text)){liveSpecCancel();liveSend(text)}}
   }else if(text){
     var sep=live.draft&&!/\s$/.test(live.draft)?" ":"";
     live.draft=live.draft+sep+text;$("tx").value=live.draft;
@@ -2151,6 +2209,7 @@ function liveCommit(text){
 }
 function liveStop(){
   var was=live.on;live.on=false;live.startId++;
+  liveSpecCancel();
   clearInterval(live.hb);live.hb=null;
   if(ls("tina_voice_owner")&&ls("tina_voice_owner").split("|")[0]===live.tab)ls("tina_voice_owner","");
   var ws=live.ws;live.ws=null;if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}

@@ -16,7 +16,7 @@ const DEFAULT_GLM = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafa
 const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast model errors
 const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
 const VOICE_TAIL =
-  "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji. HONESTY: in voice you cannot run tools or start work. Never say you are starting, building, running or checking something, or that you will report back, unless a line above shows it is already done. Say what you would do next, or that you will hand it to the typed side. NATURAL SPEECH: never say labels like Problem, Solution or Next out loud; fold the problem and the fix into plain talk, and use no line breaks.";
+  "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji. HONESTY: in voice you cannot run tools or start work. Never say you are starting, building, running or checking something, or that you will report back, unless a line above shows it is already done. Say what you would do next, or that you will hand it to the typed side. NATURAL SPEECH: never say labels like Problem, Solution or Next out loud; fold the problem and the fix into plain talk, and use no line breaks. WARMTH: if the person sounds worried, stressed, tired or upset, or is helping someone who is, open with one calm, kind sentence that acknowledges it before any step, then give one gentle next step. Never rush or lecture.";
 
 function render(g: any): string {
   const out: string[] = [];
@@ -106,6 +106,19 @@ Deno.serve(async (req) => {
   const conversation: string = body.conversation_id || DEFAULT;
   const chat_ref: string = body.chat_ref || "tina-live";
   const chat_title: string = body.chat_title || "Tina live voice";
+  if (op === "persist") {
+    const rp = String(body.reply || "").trim();
+    if (!message || !rp) return J({ ok: false, error: "empty" }, 400);
+    const sv = (speaker: string, words: string) =>
+      fetch(`${url}/rest/v1/rpc/gm_save_turn_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_speaker: speaker, p_words: words, p_chat_ref: chat_ref, p_chat_title: chat_title, p_channel: "voice" }) }).catch(() => null);
+    sv("woz", message); sv("claude", rp);
+    const ins = await fetch(`${url}/rest/v1/messages`, {
+      method: "POST", headers: { ...H, Prefer: "return=representation" },
+      body: JSON.stringify([{ conversation_id: conversation, speaker_name: "Woz (live)", words: message }, { conversation_id: conversation, speaker_name: agent, words: rp }]),
+    }).then((r) => r.json()).catch(() => []);
+    return J({ ok: true, msg_id: Array.isArray(ins) && ins[1] ? ins[1].id : null });
+  }
+  const spec: boolean = body.spec === true; // speculative run while the person is still finishing: nothing is saved
   if (!message) return J({ ok: false, error: "empty message" }, 400);
 
   const key = Deno.env.get("FIREWORKS_API_KEY");
@@ -136,7 +149,7 @@ Deno.serve(async (req) => {
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
-        save("woz", message);
+        if (!spec) save("woz", message);
         const tLoaded = Date.now() - t0;
         const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${render(lr)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
@@ -223,7 +236,7 @@ Deno.serve(async (req) => {
 
         // persist transcript rows (speaker "Woz (live)" so the old wake queue does not answer twice)
         let msgId: number | null = null;
-        if (full.trim()) {
+        if (full.trim() && !spec) {
           save("claude", full.trim());
           const ins = await fetch(`${url}/rest/v1/messages`, {
             method: "POST", headers: { ...H, Prefer: "return=representation" },
