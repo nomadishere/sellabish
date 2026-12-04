@@ -112,6 +112,36 @@ async function load() {
         nav.append(version);
       }
     }
+    if (new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
+      const panel = doc.createElement('section');
+      panel.setAttribute('aria-labelledby', 'december-rewind');
+      const heading = doc.createElement('h2');
+      heading.id = 'december-rewind';
+      heading.textContent = 'December 3 rewind';
+      const intro = doc.createElement('p');
+      intro.textContent = 'December 4 · Inner Work, Out Loud';
+      const tasks = doc.createElement('ol');
+      for (const label of [
+        'Read the halving ladder in order and agree on Level One.',
+        'Verify original turns, then close books, moments and experiences.',
+        'Verify Indra and Professor Indra with separate live receipts.',
+        'Complete and verify God Brain 5.1 mappings in both directions.',
+        'Review the Living Memory Web animation against the approved concept.',
+        'Reconcile Codex, Claude and Tina closeout evidence.',
+        'Review and approve the exact Agentic Work Upgrade revision.',
+        'Verify Board Lock, worker proof and release before Circuit Board Go.'
+      ]) {
+        const item = doc.createElement('li');
+        item.textContent = label;
+        tasks.append(item);
+      }
+      const checklist = doc.createElement('a');
+      checklist.href = 'https://chatgpt.com/space/page_09e569008c88819183edbc5fe2094200';
+      checklist.textContent = 'Morning Closeout Checklist';
+      panel.append(heading, intro, tasks, checklist);
+      const main = doc.querySelector('main') ?? doc.body;
+      main.prepend(panel);
+    }
     if (versionRequest === '9') installVersionNine(doc);
     if (versionRequest === '10') installVersionTen(doc);
     if (versionRequest === '11') installVersionEleven(doc);
