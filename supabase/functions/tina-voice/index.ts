@@ -16,7 +16,7 @@ const DEFAULT_GLM = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafa
 const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast model errors
 const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
 const VOICE_TAIL =
-  "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji.";
+  "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji. HONESTY: in voice you cannot run tools or start work. Never say you are starting, building, running or checking something, or that you will report back, unless a line above shows it is already done. Say what you would do next, or that you will hand it to the typed side. NATURAL SPEECH: never say labels like Problem, Solution or Next out loud; fold the problem and the fix into plain talk, and use no line breaks.";
 
 function render(g: any): string {
   const out: string[] = [];
@@ -29,7 +29,7 @@ function render(g: any): string {
 }
 
 function clean(s: string): string {
-  return s.replace(/[*_#`>~]/g, "").replace(/\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  return s.replace(/\b(Problem|Solution|Next step|Next)\s*[:\-—]\s*/gi, "").replace(/[*_#`>~]/g, "").replace(/\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
 }
 
 // Pull the next speakable chunk off the front of the buffer, or null if not ready yet.
@@ -186,7 +186,8 @@ Deno.serve(async (req) => {
           });
         };
 
-        const reader = m.body.getReader();
+        const consume = async (mm: Response) => {
+        const reader = mm.body!.getReader();
         const dec = new TextDecoder();
         let sse = "";
         while (true) {
@@ -210,6 +211,12 @@ Deno.serve(async (req) => {
             let c;
             while ((c = takeChunk(buf, n === 0))) { buf = c[1]; speak(c[0]); }
           }
+        }
+        };
+        await consume(m);
+        if (!full.trim() && model !== FALLBACK_GLM) {
+          const m2 = await callModel(FALLBACK_GLM);
+          if (m2.ok && m2.body) await consume(m2);
         }
         if (buf.trim()) speak(buf);
         await chain;
