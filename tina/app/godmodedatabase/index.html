@@ -2097,6 +2097,7 @@ async function liveSend(text){
   var ac=live.ac=new AbortController(),gen=live.pa.gen,ag=AG.indexOf(target)>=0?target:"Tina";
   var turnStarted=performance.now();
   $("err2").textContent="Thinking…";
+  var fillerT=setTimeout(function(){if(gen===live.pa.gen&&live.filler&&live.filler.b64&&!liveSpeaking())livePcm(live.filler.b64,live.filler.rate,gen)},450);
   try{
     var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true})});
     if(!r.ok){$("err2").textContent="Voice server error ("+r.status+").";return}
@@ -2110,7 +2111,7 @@ async function liveSend(text){
         if(ev.indexOf("data:")!==0)continue;
         var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
         if(gen!==live.pa.gen)return;
-        if(j.t==="text"){shown+=j.d;$("err2").textContent=ag+": "+shown}
+        if(j.t==="text"){clearTimeout(fillerT);shown+=j.d;$("err2").textContent=ag+": "+shown}
         else if(j.t==="audio"){
           if(!gotAudio)$("err2").title="First reply audio received "+Math.round(performance.now()-turnStarted)+" ms after transcription";
           gotAudio=true;liveEnqueue(j.b64,gen)
@@ -2164,6 +2165,7 @@ async function liveStart(mode){
   liveStop();
   live.mode=mode;live.draft=mode==="dictate"?$("tx").value:"";
   var startup=live.startId, started=performance.now();
+  if(!live.filler){live.filler=0;api("/functions/v1/tina-voice?op=filler&agent="+encodeURIComponent(AG.indexOf(target)>=0?target:"Tina"),{method:"POST"}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)live.filler=j}).catch(function(){})}
   var tokenRequest=api("/functions/v1/tina-voice?op=token",{method:"POST"}).then(function(r){return r.json()}).catch(function(){return null});
   var capture=Promise.resolve().then(function(){
     return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})
@@ -2174,7 +2176,7 @@ async function liveStart(mode){
     return startup!==live.startId?"cancelled":false
   }
   if(!media){$("err2").textContent="Allow microphone access for this site and try again.";return "denied"}
-  var ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.7&token="+encodeURIComponent(tr.token));
+  var ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.5&token="+encodeURIComponent(tr.token));
   var opened=await new Promise(function(res){
     var t=setTimeout(function(){res(false)},6000);
     ws.onopen=function(){clearTimeout(t);res(true)};

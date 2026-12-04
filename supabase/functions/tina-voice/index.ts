@@ -84,6 +84,20 @@ Deno.serve(async (req) => {
     return J({ ok: r.ok && Boolean(d.token), token: d.token ?? null, status: r.status });
   }
 
+  if (op === "filler") {
+    if (!EL) return J({ ok: false, error: "no voice key" });
+    const ag = new URL(req.url).searchParams.get("agent") || "Tina";
+    let vid = "vHECJvIyq0uejb0FPW09", stab = 0.35;
+    const vv = await fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(ag)}&select=voice_id,stability&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
+    if (Array.isArray(vv) && vv[0]) { vid = vv[0].voice_id; stab = Number(vv[0].stability) || stab; }
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=pcm_24000`, {
+      method: "POST", headers: { "xi-api-key": EL, "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Mm.", model_id: "eleven_flash_v2_5", voice_settings: { stability: stab } }),
+    }).catch(() => null);
+    if (!r || !r.ok) return J({ ok: false, error: "tts " + (r ? r.status : "fail") });
+    return J({ ok: true, rate: 24000, b64: b64(new Uint8Array(await r.arrayBuffer())) });
+  }
+
   let body: any = {};
   try { body = await req.json(); } catch { /* empty */ }
   const agent: string = body.agent || "Tina";
