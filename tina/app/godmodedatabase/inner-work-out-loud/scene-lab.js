@@ -11,6 +11,7 @@ export function addSceneLab(doc) {
   imports.type = 'importmap';
   imports.textContent = JSON.stringify({imports:{
     three:'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
+    'three/addons/':'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/',
     '@sparkjsdev/spark':'https://sparkjs.dev/releases/spark/2.4.0/spark.module.js',
     gsap:'https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js',
   }});

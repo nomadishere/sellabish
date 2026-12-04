@@ -1,4 +1,4 @@
-import { addSceneLab } from "./scene-lab.js";
+import { addSceneLab } from "./scene-lab.js?v=addons";
 
 import { addResearch } from "./research.js";
 
