@@ -2075,6 +2075,16 @@ function liveEnqueue(b64,gen){
     s.onended=function(){var k=live.pa.srcs.indexOf(s);if(k>=0)live.pa.srcs.splice(k,1)}
   }).catch(function(){live.pa.pending--})
 }
+function livePcm(b64,rate,gen){
+  var c=liveCtx(),bin=atob(b64),n=bin.length>>1;
+  if(!n||gen!==live.pa.gen)return;
+  var buf=c.createBuffer(1,n,rate||24000),ch=buf.getChannelData(0);
+  for(var i=0;i<n;i++){var v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}
+  var s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);
+  var at=Math.max(c.currentTime+0.02,live.pa.next);s.start(at);live.pa.next=at+buf.duration;
+  live.pa.srcs.push(s);
+  s.onended=function(){var k=live.pa.srcs.indexOf(s);if(k>=0)live.pa.srcs.splice(k,1)}
+}
 function liveSpeaking(){var c=live.pa.ctx;return live.pa.srcs.length>0||live.pa.pending>0||(c&&live.pa.next>c.currentTime)}
 function liveStopPlayback(){
   live.pa.gen++;
@@ -2088,7 +2098,7 @@ async function liveSend(text){
   var turnStarted=performance.now();
   $("err2").textContent="Thinking…";
   try{
-    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice"})});
+    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true})});
     if(!r.ok){$("err2").textContent="Voice server error ("+r.status+").";return}
     var rd=r.body.getReader(),dec=new TextDecoder(),buf="",shown="",gotAudio=false;
     while(true){
@@ -2104,6 +2114,10 @@ async function liveSend(text){
         else if(j.t==="audio"){
           if(!gotAudio)$("err2").title="First reply audio received "+Math.round(performance.now()-turnStarted)+" ms after transcription";
           gotAudio=true;liveEnqueue(j.b64,gen)
+        }
+        else if(j.t==="pcm"){
+          if(!gotAudio)$("err2").title="First reply audio received "+Math.round(performance.now()-turnStarted)+" ms after transcription";
+          gotAudio=true;livePcm(j.b64,j.rate,gen)
         }
         else if(j.t==="error"){$("err2").textContent="Voice server: "+j.e}
         else if(j.t==="done"){

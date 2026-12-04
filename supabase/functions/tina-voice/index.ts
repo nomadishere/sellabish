@@ -12,7 +12,8 @@ const cors = {
 const J = (o: unknown, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-const DEFAULT_GLM = "accounts/fireworks/models/glm-5p3";
+const DEFAULT_GLM = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"; // fastest measured Dec 3 2026: first sound 0.7 to 0.9 s
+const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast model errors
 const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
 const VOICE_TAIL =
   "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji.";
@@ -64,6 +65,8 @@ async function elKey(url: string, H: Record<string, string>): Promise<string | n
   return null;
 }
 
+const rulesCache: Record<string, { v: any; t: number }> = {};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const op = new URL(req.url).searchParams.get("op") ?? "chat";
@@ -93,7 +96,8 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get("FIREWORKS_API_KEY");
   if (!key) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
-  const model = Deno.env.get("FIREWORKS_MODEL_GLM") || DEFAULT_GLM;
+  const reqModel = typeof body.model === "string" && (body.model.startsWith("accounts/fireworks/models/") || body.model.startsWith("accounts/fireworks/routers/")) ? body.model : "";
+  const model = reqModel || Deno.env.get("TINA_VOICE_MODEL") || DEFAULT_GLM;
 
   const enc = new TextEncoder();
   const stream = new ReadableStream({
@@ -108,39 +112,63 @@ Deno.serve(async (req) => {
         const t0 = Date.now();
         // voice for this agent
         let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
-        const [vr, lr] = await Promise.all([
-          fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []),
-          fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message, p_agent: agent }) }).then((r) => r.json()).catch(() => ({})),
-        ]);
+        const rulesP = fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message, p_agent: agent }) })
+          .then((r) => r.json()).then((v) => { rulesCache[agent] = { v, t: Date.now() }; return v; }).catch(() => ({}));
+        const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
+        const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
+        // Do not let the rules lookup hold up the first word: use last turn's rules if the fresh load is slower than 250 ms.
+        const cached = rulesCache[agent]?.v;
+        const lr: any = cached ? await Promise.race([rulesP, new Promise((res) => setTimeout(() => res(cached), 250))]) : await rulesP;
+        const vr: any = await voiceP;
+        const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
         save("woz", message);
-        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${render(lr)}${VOICE_TAIL}`;
+        const tLoaded = Date.now() - t0;
+        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${render(lr)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
-        const m = await fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
+        const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model, stream: true, max_tokens: 400,
-            reasoning_effort: body.reasoning_effort ?? Deno.env.get("TINA_REASONING") ?? "low",
+            model: mdl, stream: true, max_tokens: 400,
+            ...(body.service_tier === "priority" ? { service_tier: "priority" } : {}),
+            ...(mdl.includes("glm") ? { reasoning_effort: body.reasoning_effort ?? Deno.env.get("TINA_REASONING") ?? "low" } : {}),
             messages: [{ role: "system", content: sys }, ...history, { role: "user", content: message }],
           }),
         });
+        let m = await callModel(model);
+        if ((!m.ok || !m.body) && model !== FALLBACK_GLM) m = await callModel(FALLBACK_GLM);
         if (!m.ok || !m.body) { send({ t: "error", e: "model " + m.status }); ctrl.close(); return; }
 
         let n = 0, buf = "", full = "", firstTok = 0;
         let chain: Promise<void> = Promise.resolve();
+        const pcm: boolean = body.pcm === true;
         const speak = (raw: string) => {
           const text = clean(raw);
           if (!text || !EL) return;
           const idx = n++;
-          const p = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream?output_format=mp3_44100_64`, {
+          const fmt = pcm ? "pcm_24000" : "mp3_44100_64";
+          const resP = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream?output_format=${fmt}&optimize_streaming_latency=3`, {
             method: "POST",
             headers: { "xi-api-key": EL, "Content-Type": "application/json" },
             body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", voice_settings: { stability, speed } }),
-          }).then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null)).catch(() => null);
+          }).catch(() => null);
           chain = chain.then(async () => {
-            const bytes = await p;
-            if (bytes) send({ t: "audio", n: idx, b64: b64(bytes), mime: "audio/mpeg", ms: Date.now() - t0 });
+            const r = await resP;
+            if (!r || !r.ok || !r.body) return;
+            if (!pcm) { send({ t: "audio", n: idx, b64: b64(new Uint8Array(await r.arrayBuffer())), mime: "audio/mpeg", ms: Date.now() - t0 }); return; }
+            // pieces go out the moment ElevenLabs makes them (raw 16-bit mono 24 kHz), in sentence order
+            const rd = r.body.getReader();
+            let carry: Uint8Array | null = null, seq = 0;
+            while (true) {
+              const { value, done } = await rd.read();
+              if (done) break;
+              if (!value || !value.length) continue;
+              let chunk: Uint8Array = value;
+              if (carry) { const m2 = new Uint8Array(carry.length + chunk.length); m2.set(carry); m2.set(chunk, carry.length); chunk = m2; carry = null; }
+              if (chunk.length % 2) { carry = chunk.slice(chunk.length - 1); chunk = chunk.slice(0, chunk.length - 1); }
+              if (chunk.length) send({ t: "pcm", n: idx, seq: seq++, b64: b64(chunk), rate: 24000, ms: Date.now() - t0 });
+            }
           });
         };
 
@@ -162,7 +190,7 @@ Deno.serve(async (req) => {
             try { j = JSON.parse(payload); } catch { continue; }
             const delta: string = j.choices?.[0]?.delta?.content ?? "";
             if (!delta) continue;
-            if (!firstTok) { firstTok = Date.now() - t0; send({ t: "meta", first_token_ms: firstTok }); }
+            if (!firstTok) { firstTok = Date.now() - t0; send({ t: "meta", first_token_ms: firstTok, rules_ms: tLoaded }); }
             full += delta; buf += delta;
             send({ t: "text", d: delta });
             let c;
