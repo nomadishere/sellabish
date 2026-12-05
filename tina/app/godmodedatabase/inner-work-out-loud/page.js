@@ -175,6 +175,7 @@ async function load() {
       rules.textContent += ".moment-v5{display:grid;gap:.8rem;color:var(--foreground)}\n.moment-v5 .viz-row{gap:.4rem}\n.moment-v5 .space{position:relative;isolation:isolate;height:clamp(470px,74vw,630px);overflow:hidden;touch-action:none;user-select:none;border-radius:1.1rem;background:radial-gradient(ellipse at 55% 44%,#21183c 0%,#141b33 39%,#080d1d 78%);color:#f9efff}\n.moment-v5 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.moment-v5 .point{position:absolute;left:0;top:0;max-width:min(14rem,34%);display:flex;align-items:center;gap:.36rem;padding:.22rem .36rem;border:1px solid transparent;border-radius:.4rem;background:rgba(12,17,35,.83);color:inherit;font-size:clamp(11px,1.85vw,14px);line-height:1.2;text-align:left;will-change:transform}\n.moment-v5 .point span{overflow-wrap:anywhere}\n.moment-v5 .point i{flex:none;width:.44rem;height:.44rem;border-radius:50%;background:var(--light,#a7ddff);box-shadow:0 0 .8rem var(--light,#a7ddff)}\n.moment-v5 .point[data-type=\"Call\"],.moment-v5 .point[data-type=\"Gestalt candidate\"]{--light:#ff93ce;font-weight:650}\n.moment-v5 .point[data-type=\"Snapshot\"],.moment-v5 .point[data-type=\"Nested experience\"]{--light:#ffdc99}\n.moment-v5 .point[data-type=\"Core word\"]{--light:#9df3da}\n.moment-v5 .point[data-type^=\"Future\"]{--light:#b8acf3}\n.moment-v5 .point[aria-pressed=true]{border-color:var(--light,#a7ddff);background:#252348}\n.moment-v5 section{display:grid;gap:.35rem;min-height:0}\n.moment-v5 .space{height:clamp(320px,62vw,490px)} .moment-v5 .controls{display:flex;gap:.5rem;flex-wrap:wrap} .moment-v5 .controls button{min-height:44px} .moment-v5 .point:focus-visible{outline:2px solid #fff}";
       rules.textContent += "\n.rewind-wiring-map{margin:1rem 0;color:#dbf0ff}\n.rewind-wiring-hub{display:table;margin:0 auto;padding:.5rem 1rem;border:1px solid #78bdff;border-radius:999px;background:#11355d;text-align:center}\n.rewind-wiring-trunk{width:2px;height:1rem;margin:auto;background:#75bdff}\n.rewind-wiring-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start;gap:1rem}\n#december-rewind-memories .rewind-wiring-card{margin:0;min-width:0;padding:.5rem .65rem;border:1px solid #5a9fe0;border-radius:1rem;background:#122a4a;box-shadow:0 .45rem 1.5rem #030e29}\n#december-rewind-memories .rewind-wiring-card summary{min-height:44px;color:#bde6ff}\n.rewind-wiring-card .rewind-wiring{max-height:18rem;overflow:scroll;scrollbar-gutter:stable;border-radius:.4rem;background:#0c2038}\n.rewind-wiring-card table{width:max-content;min-width:100%;border-collapse:collapse}\n.rewind-wiring-card th{position:sticky;top:0;background:#19395b;z-index:1}\n.rewind-wiring-card td:nth-child(2){max-width:23rem;white-space:normal}\n.rewind-edge{display:inline-flex;align-items:center;gap:.35rem;min-width:4rem;color:#c5e7ff;font-variant-numeric:tabular-nums}\n.rewind-edge i{display:block;width:2rem;height:var(--edge-size);background:#66b7ff;border-radius:999px}\n";
       rules.textContent += "\n.rewind-wiring-map{position:relative;isolation:isolate;padding-inline:.75rem}\n.rewind-wiring-hub,.rewind-wiring-cards{position:relative;z-index:1}\n.rewind-wiring-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}\n.rewind-wiring-trunk{width:auto;height:28px;background:none}\n.rewind-wiring-cards{gap:1.65rem}\n.rewind-wiring-card .rewind-wiring{overflow:auto;scrollbar-gutter:auto;scrollbar-color:#78bdff #183252}\n.rewind-wiring-card .rewind-wiring[data-x=true]{overflow-x:scroll}\n.rewind-wiring-card .rewind-wiring[data-y=true]{overflow-y:scroll}\n.rewind-scroll-hint,.rewind-wiring-legend{margin:.25rem 0 .5rem;color:#bbe0ff;font-size:.85rem}\n";
+      rules.textContent += "\n#december-rewind-memories .rewind-card-move{font:inherit;font-size:.82rem;min-height:44px;color:#cbe9ff;border:1px solid #5a9fe0;border-radius:.55rem;background:#19395b;padding:.3rem .7rem;cursor:grab;touch-action:none}\n#december-rewind-memories .rewind-card-move:active{cursor:grabbing}\n.rewind-wiring-card:has(.rewind-card-move:active){border-color:#e1f4ff!important}\n";
       doc.head.append(rules);
       const receiver = doc.createElement('script');
       receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
@@ -324,6 +325,7 @@ function receiveRewind(parentOrigin) {
     requestAnimationFrame(start);
   }
 
+  const cardOrders = new Map();
   function connectWiring(item, wiring, hub, cards) {
     const canvas = create('canvas');
     canvas.className = 'rewind-wiring-canvas';
@@ -390,6 +392,31 @@ function receiveRewind(parentOrigin) {
       observer.observe(card);
       observer.observe(card.querySelector('table'));
       card.addEventListener('toggle', schedule);
+      const handle = card.querySelector('.rewind-card-move');
+      function move(next, after) {
+        if (!next || next === card) return;
+        if (after) next.after(card);
+        else next.before(card);
+        cardOrders.set(item.dataset.key, [...cards.children].map(entry => entry.dataset.key));
+        schedule();
+      }
+      handle.addEventListener('pointerdown', event => {
+        if (event.button === 0) handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener('pointermove', event => {
+        if (!handle.hasPointerCapture(event.pointerId)) return;
+        const next = document.elementFromPoint(event.clientX, event.clientY)?.closest('.rewind-wiring-card');
+        if (!next || next.parentElement !== cards || next === card) return;
+        const siblings = [...cards.children];
+        move(next, siblings.indexOf(next) > siblings.indexOf(card));
+      });
+      handle.addEventListener('keydown', event => {
+        const backwards = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+        if (!backwards && event.key !== 'ArrowDown' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        move(backwards ? card.previousElementSibling : card.nextElementSibling, !backwards);
+        handle.focus({preventScroll: true});
+      });
     }
     item.addEventListener('toggle', schedule);
     disposers.push(() => {
@@ -471,13 +498,21 @@ function receiveRewind(parentOrigin) {
           for (const column of columns) row.insertCell().textContent = link[column] ?? '—';
         }
         scroll.append(grid);
-        group.append(scroll);
+        const handle = create('button', '↕ Move table');
+        handle.type = 'button';
+        handle.className = 'rewind-card-move';
+        handle.setAttribute('aria-label', 'Move ' + table + ' table with arrow keys or drag');
+        group.append(handle, scroll);
         const weights = links.map(link => link.weight).filter(Number.isFinite);
         group.dataset.maxWeight = weights.length ? Math.max(...weights) : '';
         const hint = create('p');
         hint.className = 'rewind-scroll-hint';
         group.insertBefore(hint, scroll);
         cards.append(group);
+      }
+      for (const key of cardOrders.get(item.dataset.key) ?? []) {
+        const card = [...cards.children].find(entry => entry.dataset.key === key);
+        if (card) cards.append(card);
       }
       connectWiring(item, wiring, hub, cards);
       next.append(item);
