@@ -137,7 +137,7 @@ async function load() {
     animations.append(animationHeading, animationLinks);
     (doc.querySelector('main') ?? doc.body).prepend(animations);
 
-    if (new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
+    if (!versionRequest || new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
       const heading = doc.createElement('h2');
@@ -163,7 +163,21 @@ async function load() {
       const checklist = doc.createElement('a');
       checklist.href = 'https://chatgpt.com/space/page_09e569008c88819183edbc5fe2094200';
       checklist.textContent = 'Morning Closeout Checklist';
-      panel.append(heading, intro, tasks, checklist);
+      const handoff = doc.createElement('li');
+      handoff.textContent = 'Review Claude’s handoff before committing Indra’s closing method.';
+      tasks.insertBefore(handoff, tasks.children[2]);
+      const memoryStatus = doc.createElement('p');
+      memoryStatus.id = 'december-rewind-status';
+      memoryStatus.textContent = 'Connecting to the closed moments…';
+      const minutes = doc.createElement('div');
+      minutes.id = 'december-rewind-memories';
+      const rules = doc.createElement('style');
+      rules.textContent = '#december-rewind-memories details{margin:.5rem 0;padding:.35rem .65rem;border:1px solid #545369;border-radius:.65rem} #december-rewind-memories summary{cursor:pointer;padding:.55rem 0} .rewind-wiring{max-height:18rem;max-width:100%;overflow:auto} .rewind-wiring th,.rewind-wiring td{padding:.5rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}';
+      doc.head.append(rules);
+      const receiver = doc.createElement('script');
+      receiver.textContent = '(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
+      doc.body.append(receiver);
+      panel.append(heading, intro, tasks, checklist, memoryStatus, minutes);
       const main = doc.querySelector('main') ?? doc.body;
       main.prepend(panel);
     }
@@ -178,6 +192,7 @@ async function load() {
     }
 
     if (!session()?.a) return;
+    rewindReady = false;
     page.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
     document.title = doc.title;
     page.hidden = false;
@@ -193,4 +208,116 @@ retry.addEventListener('click', load);
 window.addEventListener('storage', event => {
   if (event.key === sessionKey && !session()?.a) location.reload();
 });
+function receiveRewind(parentOrigin) {
+  const panel = document.getElementById('december-rewind-memories');
+  const status = document.getElementById('december-rewind-status');
+  const create = (name, value) => {
+    const element = document.createElement(name);
+    if (value != null) element.textContent = value;
+    return element;
+  };
+  const branch = (key, label) => {
+    const element = create('details');
+    element.dataset.key = key;
+    element.append(create('summary', label));
+    return element;
+  };
+  const columns = ['term', 'weight', 'kind', 'target', 'gestalt', 'turn', 'confidence', 'set_by'];
+  const labels = ['Word or phrase', 'Weight', 'Link kind', 'Target', 'Gestalt', 'Source turn', 'Confidence', 'Recorded by'];
+  let snapshot;
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.origin !== parentOrigin || event.data?.type !== 'inner-work-rewind') return;
+    const { moments } = event.data;
+    if (!Array.isArray(moments)) {
+      status.textContent = 'Could not sync. Retrying automatically.';
+      return;
+    }
+    status.textContent = moments.length + ' closed moments · updates automatically';
+    const current = JSON.stringify(moments);
+    if (current === snapshot) return;
+    snapshot = current;
+
+    const expanded = new Set(Array.from(panel.querySelectorAll('details[open]'), element => element.dataset.key));
+    const positions = new Map(Array.from(panel.querySelectorAll('.rewind-wiring'), element => [
+      element.dataset.key, [element.scrollTop, element.scrollLeft]
+    ]));
+    const viewport = [window.scrollX, window.scrollY];
+    const next = document.createDocumentFragment();
+    for (const moment of moments) {
+      const item = branch('moment-' + moment.id, moment.title);
+      item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
+      const groups = new Map();
+      for (const link of moment.links) {
+        const table = link.table ?? (link.gestalt ? 'Gestalts' : link.turn ? 'Source turns' : 'Other links');
+        if (!groups.has(table)) groups.set(table, []);
+        groups.get(table).push(link);
+      }
+      for (const [table, links] of groups) {
+        const key = moment.id + ':' + table;
+        const group = branch(key, table + ' · ' + links.length + ' links');
+        const scroll = create('div');
+        scroll.className = 'rewind-wiring';
+        scroll.dataset.key = key;
+        scroll.tabIndex = 0;
+        scroll.setAttribute('role', 'region');
+        scroll.setAttribute('aria-label', table + ' wiring');
+        const grid = create('table');
+        const keys = grid.createTHead().insertRow();
+        for (const label of labels) keys.append(create('th', label));
+        const body = grid.createTBody();
+        for (const link of links) {
+          const row = body.insertRow();
+          for (const column of columns) row.insertCell().textContent = link[column] ?? '—';
+        }
+        scroll.append(grid);
+        group.append(scroll);
+        item.append(group);
+      }
+      next.append(item);
+    }
+    for (const element of next.querySelectorAll('details')) element.open = expanded.has(element.dataset.key);
+    panel.replaceChildren(next);
+    for (const element of panel.querySelectorAll('.rewind-wiring')) {
+      const position = positions.get(element.dataset.key);
+      if (position) element.scrollTo(...position);
+    }
+    if (expanded.size) window.scrollTo(...viewport);
+  });
+  window.parent.postMessage({type: 'inner-work-rewind-ready'}, parentOrigin);
+}
+
+let rewindReady = false;
+let rewindBusy = false;
+
+async function syncRewind() {
+  if (!rewindReady || rewindBusy || document.hidden) return;
+  rewindBusy = true;
+  let moments = null;
+  try {
+    const token = await accessToken();
+    if (!token) return;
+    const response = await fetch(origin + '/rest/v1/rpc/inner_work_december_rewind', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    if (response.ok) moments = await response.json();
+  } catch {
+    // Retain the last successful snapshot during a connection failure.
+  } finally {
+    rewindBusy = false;
+    page.contentWindow.postMessage({type: 'inner-work-rewind', moments}, '*');
+  }
+}
+
+window.addEventListener('message', event => {
+  if (event.source !== page.contentWindow || event.data?.type !== 'inner-work-rewind-ready') return;
+  rewindReady = true;
+  void syncRewind();
+});
+window.addEventListener('online', syncRewind);
+document.addEventListener('visibilitychange', syncRewind);
+window.setInterval(syncRewind, 5000);
+
 load();
