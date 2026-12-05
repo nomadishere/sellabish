@@ -421,6 +421,19 @@ body.in:has(#tina-dispatch-view:not([hidden])) #main {margin-left:0}
   body.in #right-chat-divider:hover,body.in #right-chat-divider:focus-visible {background:#665423}
 }
 body.in.chat-expanded #tina-dispatch-view {display:none}
+#today-view[hidden],#library-main[hidden],#live-library #library-today-open[hidden],#today-retry[hidden]{display:none}
+#live-library .library-entry-points,#today-view nav{display:flex;flex-wrap:wrap;gap:8px;margin:.7rem 0}
+#live-library .library-entry-points .library-feature{margin:0}
+#today-view .pill,#live-library #library-today-open,#today-view nav a,#today-view summary{min-height:44px}
+#today-view nav a,#live-library #library-today-open{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+#today-view nav a{padding:6px 12px;border:1px solid var(--line);border-radius:10px}
+#today-view summary{padding:10px 2px}
+#today-view h3{margin:.65rem 0}
+#today-view .today-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:.25rem 0 .5rem;line-height:1.6}
+body.in:has(#bar-more[open]) #live-library:has(#today-view:not([hidden])),
+body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidden])){visibility:hidden}
+#today-view{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#today-view nav a{min-width:0;white-space:normal}
 #attach-photos:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
@@ -498,13 +511,25 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
   <div id="chat-divider" role="separator" aria-label="Resize People panel" aria-orientation="vertical" aria-valuemin="180" tabindex="0"></div>
   <section id="live-library" aria-labelledby="live-library-heading" hidden>
     <button class="pill" id="live-library-back" type="button">Back to chat</button>
+    <div id="library-main">
     <h2 id="live-library-heading">Ryan Awakens Library</h2>
-    <a class="library-feature" href="./inner-work-out-loud/">Inner Work, Out Loud</a>
+    <nav class="library-entry-points" aria-label="Library entry points">
+      <a class="pill library-feature" href="#today" id="library-today-open" hidden>Today</a>
+      <a class="library-feature" href="./inner-work-out-loud/">Inner Work, Out Loud</a>
+    </nav>
     <p id="library-status" role="status"></p>
     <p id="library-update" role="status" hidden></p>
     <div class="library-layout">
       <article><details class="library-navigation"><summary>Library tree</summary><div id="library-books"></div><div class="library-topics" id="library-levels"></div></details><h3 id="library-title"></h3><div id="library-content"></div></article>
       <aside tabindex="0" aria-label="Library notes and references"><nav class="library-references" id="library-references" aria-label="Reference documents"></nav><h3>Justin, this is for you</h3><div id="library-decisions"></div><p id="library-empty" hidden>No unanswered requests.</p><h3>Topics</h3><nav class="library-topics" id="library-topics" aria-label="Library topics"></nav></aside>
+    </div>
+    </div>
+    <div id="today-view" hidden>
+      <button class="pill" id="today-return" type="button">Back to Library</button>
+      <h2 id="today-heading" tabindex="-1">Today</h2>
+      <p id="today-status" role="status"></p>
+      <button class="pill" id="today-retry" type="button" hidden>Try again</button>
+      <div id="today-content"></div>
     </div>
   </section>
   <section id="agent-chats" aria-labelledby="agent-chats-heading" hidden>
@@ -711,7 +736,9 @@ function enter(){
     if(me==="Alexandra"||location.hash==="#creative-room"){location.replace("./creative-room/");return}
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
+    $("library-today-open").hidden=me!=="Woz";
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
+    if(me==="Woz"&&location.hash==="#today")openToday();
   }).catch(function(e){
     var expired=e.status===400||e.status===401;
     var savedSession=readSession();
@@ -808,10 +835,15 @@ async function checkAgentChatsAccess(){
   window.addEventListener("resize",function(){layout()});
 })();
 var libraryTimer=null,libraryRequest=0,librarySelected=null,librarySnapshot=null,libraryBooks=[],libraryLevel="",librarySeen=new Map();
-function closeLibrary(){
+function stopLibraryRefresh(){
   libraryRequest++;
   clearInterval(libraryTimer);
   libraryTimer=null;
+}
+function closeLibrary(){
+  stopLibraryRefresh();
+  clearToday();
+  setLibraryPane(false);
   $("live-library").hidden=true;
   $("main").hidden=false;
   librarySnapshot=null;
@@ -1061,17 +1093,22 @@ async function refreshLibrary(){
   }
 }
 document.addEventListener("visibilitychange",function(){
-  if(!document.hidden&&!$("live-library").hidden)refreshLibrary();
+  if(!document.hidden&&!$("live-library").hidden&&$("today-view").hidden)refreshLibrary();
 });
 window.addEventListener("focus",function(){
-  if(!$("live-library").hidden)refreshLibrary();
+  if(!$("live-library").hidden&&$("today-view").hidden)refreshLibrary();
 });
-function openLibrary(){
+function showLibrarySurface(){
   stopTalk();
   closeAgentChats();
   $("side").classList.remove("open");
   $("live-library").hidden=false;
   $("main").hidden=true;
+}
+function openLibrary(){
+  clearToday();
+  setLibraryPane(false);
+  showLibrarySurface();
   $("library-status").textContent="Loading library…";
   $("live-library-back").focus();
   clearInterval(libraryTimer);
@@ -1080,6 +1117,175 @@ function openLibrary(){
 }
 $("blib").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
+var todayRequest=0;
+function clearToday(){
+  todayRequest++;
+  $("today-content").replaceChildren();
+  $("today-status").textContent="";
+  $("today-retry").hidden=true;
+}
+function setLibraryPane(today){
+  $("library-main").hidden=today;
+  $("today-view").hidden=!today;
+  $("live-library").setAttribute("aria-labelledby",today?"today-heading":"live-library-heading");
+  if(!today&&location.hash==="#today")history.replaceState(null,"",location.pathname+location.search);
+}
+function todayElement(tag,text){
+  var element=document.createElement(tag);
+  element.textContent=text;
+  return element;
+}
+function todayWindowLabel(range){
+  var format=new Intl.DateTimeFormat(undefined,{timeZone:"America/Denver",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  var start=Date.parse(range.started_at),end=Date.parse(range.ended_at);
+  if(!Number.isFinite(start))return "";
+  if(range.is_open===true)return "Open since "+format.format(start);
+  if(Number.isFinite(end))return format.format(start)+" to "+format.format(end);
+  return "Started "+format.format(start);
+}
+function todayDriveLink(candidate){
+  if(typeof candidate!=="string")return null;
+  try{
+    var url=new URL(candidate);
+    if(url.protocol!=="https:"||url.username||url.password||url.port)return null;
+    var drive=url.hostname==="drive.google.com"&&/^\/file\/d\/[\w-]+\/view\/?$/.test(url.pathname);
+    var docs=url.hostname==="docs.google.com"&&/^\/document\/d\/[\w-]+(?:\/(?:edit|view))?\/?$/.test(url.pathname);
+    return drive||docs?url.origin+url.pathname:null;
+  }catch(error){
+    return null;
+  }
+}
+function todayExternalLink(label,url){
+  var link=todayElement("a",label);
+  link.href=url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  return link;
+}
+function todaySourceLinks(data,root){
+  var sources=new Map(),labels={audio:"Original audio",transcript:"Whisper transcript",archive_entry:"Archive entry"};
+  var fields={audio:"drive_original_url",transcript:"drive_transcript_url",archive_entry:"archive_entry_url"};
+  function add(kind,candidate){
+    if(!Object.hasOwn(labels,kind)||sources.has(kind))return;
+    var url=todayDriveLink(candidate);
+    if(url)sources.set(kind,url);
+  }
+  data.editions.forEach(function(edition){
+    var receipt=edition.receipt;
+    if(!receipt)return;
+    Object.keys(fields).forEach(function(kind){add(kind,receipt[fields[kind]])});
+    if(Array.isArray(receipt.source_refs))receipt.source_refs.forEach(function(ref){
+      if(ref)add(ref.kind,ref.url);
+    });
+  });
+  if(data.l0){
+    var rows={Original:"audio","Timed transcription":"transcript"};
+    String(data.l0.body_md||"").split("\n").forEach(function(line){
+      var match=line.match(/^\|\s*(Original|Timed transcription)\s*\|\s*(\S+)\s*\|\s*$/);
+      if(match)add(rows[match[1]],match[2]);
+    });
+  }
+  if(!sources.size)return;
+  var nav=document.createElement("nav");
+  nav.setAttribute("aria-label","Original sources");
+  Object.keys(labels).forEach(function(kind){
+    if(sources.has(kind))nav.append(todayExternalLink(labels[kind],sources.get(kind)));
+  });
+  root.append(nav);
+}
+function todayBooks(data,root){
+  var books=data.l0?[{level:0,body_md:data.l0.body_md}]:[];
+  books=books.concat(data.editions.filter(function(edition){return edition.level===1||edition.level===2}));
+  if(!books.length){
+    root.append(todayElement("p","No day book has been saved for this window yet."));
+    return;
+  }
+  var labels=["Level Zero · Source archive","Level One · Story","Level Two · Condensed edition"];
+  var nav=document.createElement("nav"),pages=document.createDocumentFragment();
+  nav.setAttribute("aria-label","Book editions");
+  books.forEach(function(book){
+    var details=document.createElement("details"),summary=todayElement("summary",labels[book.level]);
+    details.id="today-level-"+book.level;
+    details.append(summary);
+    if(typeof book.author==="string"&&book.author.trim())details.append(todayElement("p","By "+book.author));
+    var drive=todayDriveLink(book.receipt&&book.receipt.drive_url);
+    if(drive){
+      var files=document.createElement("nav");
+      files.setAttribute("aria-label",labels[book.level]+" files");
+      files.append(todayExternalLink("Open edition in Drive",drive));
+      details.append(files);
+    }
+    var copy=todayElement("div",book.body_md||"This edition has no text.");
+    copy.className="today-body";
+    details.append(copy);
+    var link=todayElement("a",labels[book.level]);
+    link.href="#"+details.id;
+    link.onclick=function(event){
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      details.open=true;
+      summary.focus();
+      details.scrollIntoView({block:"start"});
+    };
+    nav.append(link);
+    pages.append(details);
+  });
+  root.append(nav,pages);
+}
+function drawToday(data){
+  var root=$("today-content"),title=data.experience&&data.experience.title;
+  if(title)root.append(todayElement("h3",title));
+  var date=new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeZone:"America/Denver"});
+  $("today-status").textContent=[date.format(new Date(data.day+"T12:00:00Z")),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
+  todaySourceLinks(data,root);
+  todayBooks(data,root);
+}
+async function loadToday(){
+  if(!S||me!=="Woz"||$("today-view").hidden)return;
+  var request=++todayRequest,note=$("today-status");
+  $("today-content").replaceChildren();
+  $("today-retry").hidden=true;
+  note.textContent="Loading Today…";
+  try{
+    var response=await api("/rest/v1/rpc/gm_indra_today",{method:"POST",body:"{}",cache:"no-store"});
+    var data=await response.json().catch(function(){return null});
+    if(request!==todayRequest||$("today-view").hidden)return;
+    if(response.status===401||response.status===403||data&&data.code==="42501"){
+      note.textContent="Today is available to the owner.";
+      return;
+    }
+    if(!response.ok||!data||data.schema_version!==1||!data.window||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.day||"")||!Array.isArray(data.editions)){
+      throw new Error("Today unavailable");
+    }
+    drawToday(data);
+  }catch(error){
+    if(request!==todayRequest||$("today-view").hidden)return;
+    $("today-content").replaceChildren();
+    note.textContent=error.status===401?"Sign in again to open Today.":"Today is unavailable right now.";
+    $("today-retry").hidden=error.status===401;
+  }
+}
+function openToday(){
+  if(!S||me!=="Woz")return;
+  stopLibraryRefresh();
+  setLibraryPane(true);
+  showLibrarySurface();
+  $("today-heading").focus();
+  loadToday();
+}
+$("library-today-open").onclick=function(event){
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(!S||me!=="Woz")return;
+  history.replaceState(null,"","#today");
+  openToday();
+};
+$("today-return").onclick=function(){
+  openLibrary();
+  $("library-today-open").focus();
+};
+$("today-retry").onclick=loadToday;
 var agentChatsRequest=0;
 function closeAgentChats(){
   agentChatsRequest++;
