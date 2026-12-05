@@ -434,6 +434,12 @@ body.in:has(#bar-more[open]) #live-library:has(#today-view:not([hidden])),
 body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidden])){visibility:hidden}
 #today-view{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #today-view nav a{min-width:0;white-space:normal}
+#today-capture-form[hidden]{display:none}
+#today-capture-form{display:grid;gap:8px;margin:.7rem 0 1rem;min-width:0}
+#today-capture-form label{font-weight:600}
+#today-turn-text{display:block;width:100%;min-width:0;box-sizing:border-box;padding:8px 10px;min-height:86px;resize:vertical;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;font:inherit}
+#today-capture-submit{justify-self:start;max-width:100%}
+#today-capture-status{margin:0}
 #attach-photos:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 </style></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
@@ -529,6 +535,12 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
       <h2 id="today-heading" tabindex="-1">Today</h2>
       <p id="today-status" role="status"></p>
       <button class="pill" id="today-retry" type="button" hidden>Try again</button>
+      <form id="today-capture-form" hidden>
+        <label for="today-turn-text">Add a private turn</label>
+        <textarea id="today-turn-text" required rows="3" aria-describedby="today-capture-status"></textarea>
+        <button class="pill" id="today-capture-submit" type="submit">Save turn</button>
+        <p id="today-capture-status" role="status"></p>
+      </form>
       <div id="today-content"></div>
     </div>
   </section>
@@ -1118,8 +1130,129 @@ function openLibrary(){
 $("blib").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
 var todayRequest=0;
+var todayCaptureExperience=null,todayCaptureEpoch=0,todayCaptureRetry=null,todayJobWatch=null,todayBookReady=false,todayJobTimer=null;
+function resetTodayCapture(){
+  todayCaptureEpoch++;
+  clearTimeout(todayJobTimer);
+  todayCaptureExperience=null;
+  todayCaptureRetry=null;
+  todayJobWatch=null;
+  todayBookReady=false;
+  $("today-capture-form").hidden=true;
+  $("today-turn-text").value="";
+  $("today-turn-text").disabled=false;
+  $("today-capture-submit").disabled=false;
+  $("today-capture-status").textContent="";
+}
+function todayCaptureActive(){
+  return S&&me==="Woz"&&todayCaptureExperience!==null&&!$("today-capture-form").hidden&&!$("today-view").hidden&&!$("live-library").hidden;
+}
+function todayCaptureStatus(label){$("today-capture-status").textContent=label}
+function scheduleTodayJob(watch,delay){
+  if(todayJobWatch!==watch)return;
+  clearTimeout(todayJobTimer);
+  if(!watch.done&&!document.hidden)todayJobTimer=setTimeout(function(){readTodayJob(watch)},delay);
+}
+function watchTodayJob(id){
+  clearTimeout(todayJobTimer);
+  todayJobWatch={id:id,epoch:todayCaptureEpoch,busy:false,done:false,refreshed:false};
+  readTodayJob(todayJobWatch);
+}
+async function readTodayJob(watch){
+  if(todayJobWatch!==watch||watch.epoch!==todayCaptureEpoch||!todayCaptureActive()||watch.busy||watch.done||document.hidden)return;
+  watch.busy=true;
+  var delay=5000;
+  try{
+    var response=await api("/rest/v1/rpc/gm_indra_today_own_job",{method:"POST",cache:"no-store",body:JSON.stringify({
+      p_job_id:watch.id,p_experience_id:todayCaptureExperience
+    })});
+    if(todayJobWatch!==watch||watch.epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    var job=await response.json();
+    if(todayJobWatch!==watch||watch.epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    if(response.status===401||response.status===403){
+      watch.done=true;
+      todayCaptureStatus("Sign in again to check your capture.");
+      return;
+    }
+    if(!response.ok)throw new Error("Today job unavailable");
+    if(!job){watch.done=true;return;}
+    watch.id=job.id;
+    switch(job.state){
+      case "queued":
+      case "running":
+        if(job.is_current===false){watchTodayJob(null);return;}
+        todayCaptureStatus(job.state==="queued"?"Saved to Level Zero. Waiting for Indra.":"Saved to Level Zero. Indra and Professor Indra are working.");
+        break;
+      case "succeeded":
+        watch.done=true;
+        if(job.is_current===false){watchTodayJob(null);return;}
+        todayCaptureStatus("Indra and Professor Indra finished. The new editions are ready.");
+        if(!todayBookReady&&!watch.refreshed){watch.refreshed=true;loadToday();}
+        break;
+      case "failed":
+        watch.done=true;
+        if(job.is_current===false){watchTodayJob(null);return;}
+        todayCaptureStatus("The source is saved in Level Zero. Indra could not finish this edition.");
+        break;
+      default:
+        throw new Error("Unknown Today job state");
+    }
+  }catch(error){
+    if(todayJobWatch===watch&&watch.epoch===todayCaptureEpoch&&todayCaptureActive()){
+      todayCaptureStatus("Capture status is temporarily unavailable. Retrying…");
+      delay=15000;
+    }
+  }finally{
+    watch.busy=false;
+    scheduleTodayJob(watch,delay);
+  }
+}
+document.addEventListener("visibilitychange",function(){
+  clearTimeout(todayJobTimer);
+  if(!document.hidden&&todayJobWatch)readTodayJob(todayJobWatch);
+});
+$("today-capture-form").onsubmit=async function(event){
+  event.preventDefault();
+  if(!todayCaptureActive()||$("today-capture-submit").disabled)return;
+  var epoch=todayCaptureEpoch,area=$("today-turn-text"),button=$("today-capture-submit"),words=area.value;
+  if(!words.trim()||Array.from(words).length>4000){todayCaptureStatus("Enter 1 to 4,000 characters.");return;}
+  if(!todayCaptureRetry||todayCaptureRetry.words!==words){
+    todayCaptureRetry={client:crypto.randomUUID(),words:words};
+  }
+  var submission=todayCaptureRetry;
+  clearTimeout(todayJobTimer);
+  todayJobWatch=null;
+  area.disabled=true;
+  button.disabled=true;
+  todayCaptureStatus("Saving to Level Zero…");
+  try{
+    var response=await api("/rest/v1/rpc/gm_indra_today_capture",{method:"POST",cache:"no-store",body:JSON.stringify({
+      p_experience_id:todayCaptureExperience,p_client_id:submission.client,p_body:submission.words
+    })});
+    if(epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    if(response.status===401||response.status===403){
+      todayCaptureStatus("Sign in again to save this turn.");
+      return;
+    }
+    if(!response.ok)throw new Error("Today capture unavailable");
+    var saved=await response.json();
+    if(epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    if(!saved||!Number.isSafeInteger(saved.job_id))throw new Error("Today capture receipt unavailable");
+    todayCaptureRetry=null;
+    area.value="";
+    todayBookReady=false;
+    todayCaptureStatus("Saved to Level Zero. Waiting for Indra.");
+    watchTodayJob(saved.job_id);
+    loadToday();
+  }catch(error){
+    if(epoch===todayCaptureEpoch&&todayCaptureActive())todayCaptureStatus("Could not confirm the save. Tap Save turn again to retry safely.");
+  }finally{
+    if(epoch===todayCaptureEpoch){area.disabled=false;button.disabled=false;}
+  }
+};
 function clearToday(){
   todayRequest++;
+  resetTodayCapture();
   $("today-content").replaceChildren();
   $("today-status").textContent="";
   $("today-retry").hidden=true;
@@ -1239,6 +1372,12 @@ function drawToday(data){
   $("today-status").textContent=[date.format(new Date(data.day+"T12:00:00Z")),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   todaySourceLinks(data,root);
   todayBooks(data,root);
+  var captureId=data.window.is_open&&data.experience&&data.experience.status==="open"&&Number.isSafeInteger(data.experience.id)?data.experience.id:null;
+  if(captureId!==todayCaptureExperience)resetTodayCapture();
+  todayCaptureExperience=captureId;
+  todayBookReady=data.editions.some(function(book){return book.level===2});
+  $("today-capture-form").hidden=captureId===null;
+  if(captureId!==null&&!todayJobWatch)watchTodayJob(null);
 }
 async function loadToday(){
   if(!S||me!=="Woz"||$("today-view").hidden)return;
@@ -1251,6 +1390,7 @@ async function loadToday(){
     var data=await response.json().catch(function(){return null});
     if(request!==todayRequest||$("today-view").hidden)return;
     if(response.status===401||response.status===403||data&&data.code==="42501"){
+      resetTodayCapture();
       note.textContent="Today is available to the owner.";
       return;
     }
