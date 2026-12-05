@@ -172,9 +172,10 @@ async function load() {
       minutes.id = 'december-rewind-memories';
       const rules = doc.createElement('style');
       rules.textContent = '#december-rewind-memories details{margin:.5rem 0;padding:.35rem .65rem;border:1px solid #545369;border-radius:.65rem} #december-rewind-memories summary{cursor:pointer;padding:.55rem 0} .rewind-wiring{max-height:18rem;max-width:100%;overflow:auto} .rewind-wiring th,.rewind-wiring td{padding:.5rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}';
+      rules.textContent += ".moment-v5{display:grid;gap:.8rem;color:var(--foreground)}\n.moment-v5 .viz-row{gap:.4rem}\n.moment-v5 .space{position:relative;isolation:isolate;height:clamp(470px,74vw,630px);overflow:hidden;touch-action:none;user-select:none;border-radius:1.1rem;background:radial-gradient(ellipse at 55% 44%,#21183c 0%,#141b33 39%,#080d1d 78%);color:#f9efff}\n.moment-v5 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.moment-v5 .point{position:absolute;left:0;top:0;max-width:min(14rem,34%);display:flex;align-items:center;gap:.36rem;padding:.22rem .36rem;border:1px solid transparent;border-radius:.4rem;background:rgba(12,17,35,.83);color:inherit;font-size:clamp(11px,1.85vw,14px);line-height:1.2;text-align:left;will-change:transform}\n.moment-v5 .point span{overflow-wrap:anywhere}\n.moment-v5 .point i{flex:none;width:.44rem;height:.44rem;border-radius:50%;background:var(--light,#a7ddff);box-shadow:0 0 .8rem var(--light,#a7ddff)}\n.moment-v5 .point[data-type=\"Call\"],.moment-v5 .point[data-type=\"Gestalt candidate\"]{--light:#ff93ce;font-weight:650}\n.moment-v5 .point[data-type=\"Snapshot\"],.moment-v5 .point[data-type=\"Nested experience\"]{--light:#ffdc99}\n.moment-v5 .point[data-type=\"Core word\"]{--light:#9df3da}\n.moment-v5 .point[data-type^=\"Future\"]{--light:#b8acf3}\n.moment-v5 .point[aria-pressed=true]{border-color:var(--light,#a7ddff);background:#252348}\n.moment-v5 section{display:grid;gap:.35rem;min-height:0}\n.moment-v5 .space{height:clamp(320px,62vw,490px)} .moment-v5 .controls{display:flex;gap:.5rem;flex-wrap:wrap} .moment-v5 .controls button{min-height:44px} .moment-v5 .point:focus-visible{outline:2px solid #fff}";
       doc.head.append(rules);
       const receiver = doc.createElement('script');
-      receiver.textContent = '(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
+      receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
       doc.body.append(receiver);
       panel.append(heading, intro, tasks, checklist, memoryStatus, minutes);
       const main = doc.querySelector('main') ?? doc.body;
@@ -207,6 +208,36 @@ retry.addEventListener('click', load);
 window.addEventListener('storage', event => {
   if (event.key === sessionKey && !session()?.a) location.reload();
 });
+function mountV5(el, data) { const space=el.querySelector('.space'),canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d'),points=[...el.querySelectorAll('[data-point]')],motion=el.querySelector('[data-motion]'),panel=el.querySelector('section');if(!ctx)return;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');const fingers=new Map();const camera={yaw:-.16,pitch:.09,zoom:1,panX:0,panY:0};const backdrop=document.createElement('canvas'),bg=backdrop.getContext('2d');const measures=points.map(()=>[0,0]);const positions=data.map(()=>[0,0,0,0]);const order=data.map((_,i)=>i);const written=points.map(()=>({}));let raf=0,inView=true;
+function wake(){if(!raf&&inView&&!document.hidden)raf=requestAnimationFrame(frame);}
+let selected=0,width=1,height=1,ratio=1,enabled=!reduce.matches,quietUntil=0,clock=0,last=0,dragged=false;const stars=Array.from({length:105},(_,i)=>[(Math.sin(i*79.21)*10000)%1,(Math.sin(i*21.331)*10000)%1,(i%7+1)/7]);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const wait=()=>{quietUntil=performance.now()+2300;wake();};const setZoom=f=>{camera.zoom=clamp(camera.zoom*f,.68,2.75);wait();};function size(){const r=space.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=backdrop.width=Math.ceil(width*ratio);canvas.height=backdrop.height=Math.ceil(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);bg.setTransform(ratio,0,0,ratio,0,0);stars.forEach(([x,y,a],i)=>{bg.fillStyle='rgba(182,192,251,'+(.14+a*.38)+')';bg.beginPath();bg.arc((x+1)*.5*width,(y+1)*.5*height,i%13===0?1.35:.65,0,Math.PI*2);bg.fill();});points.forEach((point,i)=>{measures[i][0]=point.offsetWidth;measures[i][1]=point.offsetHeight;});wake();}
+function choose(i){selected=i;wake();points.forEach((e,j)=>e.setAttribute('aria-pressed',String(i===j)));const type=panel.querySelector('[data-type-label]');type.hidden=i===0;type.textContent=i===0?'':data[i][1];panel.querySelector('h3').textContent=data[i][0];panel.querySelector('[data-detail]').textContent=data[i][2];const link=panel.querySelector('a');link.hidden=!data[i][3];link.dataset.row=data[i][3];}
+function frame(t){raf=0;if(!inView||document.hidden){last=0;return;}const dt=Math.min(40,t-(last||t));last=t;if(enabled&&t>quietUntil&&!fingers.size){camera.yaw+=dt*.00010;clock+=dt;}ctx.clearRect(0,0,width,height);const cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cx=Math.cos(camera.pitch),sx=Math.sin(camera.pitch),scale=Math.min(width/6.55,height/5.1)*camera.zoom*(1+(enabled?Math.sin(clock*.00024)*.035:0));const project=([x,y,z],out)=>{let rx=x*cy+z*sy,rz=z*cy-x*sy,ry=y*cx-rz*sx;rz=rz*cx+y*sx;let k=7/(7-rz);out[0]=width/2+camera.panX+rx*scale*k;out[1]=height*.49+camera.panY+ry*scale*k;out[2]=rz;out[3]=k;};ctx.drawImage(backdrop,0,0,width,height);data.forEach((v,i)=>project(v[5],positions[i]));const loc=positions;loc.forEach(([x,y,z],i)=>{const parent=data[i][4];if(parent<0)return;const q=loc[parent];ctx.strokeStyle=i===selected||parent===selected?'rgba(246,156,220,.86)':'rgba(140,174,243,.43)';ctx.lineWidth=i===selected?1.8:1;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.quadraticCurveTo((q[0]+x)/2+12,(q[1]+y)/2-14,x,y);ctx.stroke();});
+const occupied=[];order.sort((a,b)=>((b===selected?20:b<3?10:0)+loc[b][2])-((a===selected?20:a<3?10:0)+loc[a][2])).forEach(i=>{const [x,y,z,k]=loc[i],e=points[i],w=measures[i][0],h=measures[i][1];let left=clamp(x-5,2,Math.max(2,width-w-2)),top=y-h/2;let found=false;for(const offset of [0,-h-3,h+3,-2*h-6,2*h+6]){let yy=top+offset;if(yy<1||yy+h>height||occupied.some(q=>left<q[0]+q[2]+3&&left+w+3>q[0]&&yy<q[1]+q[3]+3&&yy+h+3>q[1]))continue;top=yy;found=true;break;}const state=written[i];const visibility=found?'visible':'hidden';if(state.visibility!==visibility)e.style.visibility=state.visibility=visibility;if(found){occupied.push([left,top,w,h]);const position='translate('+Math.round(left)+'px,'+Math.round(top)+'px)';const zIndex=String(25+Math.round(z*5)+(i===selected?50:0));const opacity=i===selected?1:Math.round(clamp(.88+z*.08,.68,1)*20)/20;if(state.position!==position)e.style.transform=state.position=position;if(state.z!==zIndex)e.style.zIndex=state.z=zIndex;if(state.opacity!==opacity)e.style.opacity=state.opacity=opacity;}ctx.fillStyle=i===selected?'#ff9bd9':'rgba(171,207,255,.7)';ctx.beginPath();ctx.arc(x,y,i===selected?4:Math.max(1,k*2),0,Math.PI*2);ctx.fill();if(found&&Math.abs(top+h/2-y)>8){ctx.strokeStyle='rgba(168,194,250,.38)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left+5,top+h/2);ctx.stroke();}});
+if(enabled)wake();}
+function gap(){let [a,b]=[...fingers.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;}
+space.addEventListener('pointerdown',e=>{if(!fingers.size)dragged=false;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,target:e.target});if(fingers.size>1)dragged=true;wait();});
+space.addEventListener('pointermove',e=>{const old=fingers.get(e.pointerId);if(!old)return;const before=gap(),dx=e.clientX-old.x,dy=e.clientY-old.y;if(Math.abs(dx)+Math.abs(dy)>2)dragged=true;if(dragged&&!space.hasPointerCapture(e.pointerId))space.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});const after=gap();if(before&&after)setZoom(after/before);else if(dragged&&e.shiftKey){camera.panX+=dx;camera.panY+=dy;}else if(dragged){camera.yaw+=dx*.008;camera.pitch=clamp(camera.pitch+dy*.006,-1,1);}wait();});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])space.addEventListener(event,e=>{fingers.delete(e.pointerId);wait();});
+space.addEventListener('pointerleave',e=>{if(!space.hasPointerCapture(e.pointerId))fingers.delete(e.pointerId);});
+space.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(-clamp(e.deltaY,-150,150)*.003));},{passive:false});
+points.forEach((e,i)=>e.addEventListener('click',event=>{if(event.detail===0||!dragged)choose(i);}));
+
+el.querySelector('[data-reset]').addEventListener('click',()=>{Object.assign(camera,{yaw:-.16,pitch:.09,zoom:1,panX:0,panY:0});choose(0);wait();});
+function toggle(state){enabled=state;last=0;motion.textContent=state?'Pause orbit':'Resume orbit';wake();}
+motion.addEventListener('click',()=>toggle(!enabled));
+const controller=new AbortController();
+reduce.addEventListener('change',()=>{if(reduce.matches)toggle(false);},{signal:controller.signal});
+const resize=new ResizeObserver(size);resize.observe(space);
+const viewport=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;last=0;if(inView)wake();});viewport.observe(space);
+document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden)wake();},{signal:controller.signal});
+choose(0);toggle(enabled);size();
+return ()=>{controller.abort();viewport.disconnect();resize.disconnect();cancelAnimationFrame(raf);};
+}
+
+
 function receiveRewind(parentOrigin) {
   const panel = document.getElementById('december-rewind-memories');
   const status = document.getElementById('december-rewind-status');
@@ -223,6 +254,74 @@ function receiveRewind(parentOrigin) {
   };
   const columns = ['term', 'weight', 'kind', 'target', 'gestalt', 'turn', 'confidence', 'set_by'];
   const labels = ['Word or phrase', 'Weight', 'Link kind', 'Target', 'Gestalt', 'Source turn', 'Confidence', 'Recorded by'];
+  const disposers = [];
+  function addWeb(item, moment) {
+    const scene = create('div');
+    scene.className = 'moment-v5';
+    const controls = create('div');
+    controls.className = 'controls';
+    for (const [name, label] of [['motion', 'Pause orbit'], ['reset', 'Reset view']]) {
+      const button = create('button', label);
+      button.type = 'button';
+      button.dataset[name] = '';
+      controls.append(button);
+    }
+    const space = create('div');
+    space.className = 'space';
+    space.setAttribute('aria-label', 'V5 memory web for ' + moment.title);
+    const canvas = create('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    space.append(canvas);
+    const detail = create('section');
+    const type = create('p');
+    type.dataset.typeLabel = '';
+    const description = create('p');
+    description.dataset.detail = '';
+    const jump = create('a', 'Show wiring row');
+    jump.href = '#';
+    jump.addEventListener('click', event => {
+      event.preventDefault();
+      const row = document.getElementById(jump.dataset.row);
+      if (!row) return;
+      row.closest('details').open = true;
+      row.scrollIntoView({block: 'nearest'});
+    });
+    detail.append(type, create('h3'), description, jump);
+    const links = [...moment.links].sort((a, b) =>
+      Number(Boolean(b.table || b.gestalt || b.turn)) - Number(Boolean(a.table || a.gestalt || a.turn)) ||
+      (b.weight ?? 0) - (a.weight ?? 0)
+    ).slice(0, 12);
+    const nodes = [[moment.title, 'Call', 'V5 memory web · ' + links.length + ' of ' + moment.links.length + ' links shown. Full wiring below.', '', -1, [0, 0, 0]]];
+    links.forEach((link, index) => {
+      const angle = 2 * Math.PI * index / links.length;
+      const radius = index % 2 ? 2.2 : 1.55;
+      nodes.push([link.term || link.kind || 'Linked record', link.kind === 'root' ? 'Core word' : link.kind || 'Linked record',
+        'Stored weight ' + (link.weight ?? '—') + (link.table ? ' · ' + link.table : ''), 'rewind-link-' + link.id,
+        0, [Math.cos(angle) * radius, Math.sin(angle) * radius * .8, index % 2 ? .55 : -.55]]);
+    });
+    nodes.forEach(([name, kind], index) => {
+      const point = create('button');
+      point.type = 'button';
+      point.className = 'point';
+      point.dataset.point = index;
+      point.dataset.type = kind;
+      const light = create('i');
+      light.setAttribute('aria-hidden', 'true');
+      point.append(light, create('span', name));
+      space.append(point);
+    });
+    scene.append(controls, space, detail);
+    item.append(scene);
+    const start = () => {
+      if (!item.open || scene.dataset.mounted) return;
+      scene.dataset.mounted = 'true';
+      const dispose = mountV5(scene, nodes);
+      if (dispose) disposers.push(dispose);
+    };
+    item.addEventListener('toggle', start);
+    requestAnimationFrame(start);
+  }
+
   let snapshot;
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.origin !== parentOrigin || event.data?.type !== 'inner-work-rewind') return;
@@ -245,6 +344,7 @@ function receiveRewind(parentOrigin) {
     for (const moment of moments) {
       const item = branch('moment-' + moment.id, moment.title);
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
+      addWeb(item, moment);
       const groups = new Map();
       for (const link of moment.links) {
         const table = link.table ?? (link.gestalt ? 'Gestalts' : link.turn ? 'Source turns' : 'Other links');
@@ -266,6 +366,7 @@ function receiveRewind(parentOrigin) {
         const body = grid.createTBody();
         for (const link of links) {
           const row = body.insertRow();
+          row.id = 'rewind-link-' + link.id;
           for (const column of columns) row.insertCell().textContent = link[column] ?? '—';
         }
         scroll.append(grid);
@@ -275,6 +376,7 @@ function receiveRewind(parentOrigin) {
       next.append(item);
     }
     for (const element of next.querySelectorAll('details')) element.open = expanded.has(element.dataset.key);
+    for (const dispose of disposers.splice(0)) dispose();
     panel.replaceChildren(next);
     for (const element of panel.querySelectorAll('.rewind-wiring')) {
       const position = positions.get(element.dataset.key);
