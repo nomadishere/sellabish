@@ -174,6 +174,7 @@ async function load() {
       rules.textContent = '#december-rewind-memories details{margin:.5rem 0;padding:.35rem .65rem;border:1px solid #545369;border-radius:.65rem} #december-rewind-memories summary{cursor:pointer;padding:.55rem 0} .rewind-wiring{max-height:18rem;max-width:100%;overflow:auto} .rewind-wiring th,.rewind-wiring td{padding:.5rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}';
       rules.textContent += ".moment-v5{display:grid;gap:.8rem;color:var(--foreground)}\n.moment-v5 .viz-row{gap:.4rem}\n.moment-v5 .space{position:relative;isolation:isolate;height:clamp(470px,74vw,630px);overflow:hidden;touch-action:none;user-select:none;border-radius:1.1rem;background:radial-gradient(ellipse at 55% 44%,#21183c 0%,#141b33 39%,#080d1d 78%);color:#f9efff}\n.moment-v5 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.moment-v5 .point{position:absolute;left:0;top:0;max-width:min(14rem,34%);display:flex;align-items:center;gap:.36rem;padding:.22rem .36rem;border:1px solid transparent;border-radius:.4rem;background:rgba(12,17,35,.83);color:inherit;font-size:clamp(11px,1.85vw,14px);line-height:1.2;text-align:left;will-change:transform}\n.moment-v5 .point span{overflow-wrap:anywhere}\n.moment-v5 .point i{flex:none;width:.44rem;height:.44rem;border-radius:50%;background:var(--light,#a7ddff);box-shadow:0 0 .8rem var(--light,#a7ddff)}\n.moment-v5 .point[data-type=\"Call\"],.moment-v5 .point[data-type=\"Gestalt candidate\"]{--light:#ff93ce;font-weight:650}\n.moment-v5 .point[data-type=\"Snapshot\"],.moment-v5 .point[data-type=\"Nested experience\"]{--light:#ffdc99}\n.moment-v5 .point[data-type=\"Core word\"]{--light:#9df3da}\n.moment-v5 .point[data-type^=\"Future\"]{--light:#b8acf3}\n.moment-v5 .point[aria-pressed=true]{border-color:var(--light,#a7ddff);background:#252348}\n.moment-v5 section{display:grid;gap:.35rem;min-height:0}\n.moment-v5 .space{height:clamp(320px,62vw,490px)} .moment-v5 .controls{display:flex;gap:.5rem;flex-wrap:wrap} .moment-v5 .controls button{min-height:44px} .moment-v5 .point:focus-visible{outline:2px solid #fff}";
       rules.textContent += "\n.rewind-wiring-map{margin:1rem 0;color:#dbf0ff}\n.rewind-wiring-hub{display:table;margin:0 auto;padding:.5rem 1rem;border:1px solid #78bdff;border-radius:999px;background:#11355d;text-align:center}\n.rewind-wiring-trunk{width:2px;height:1rem;margin:auto;background:#75bdff}\n.rewind-wiring-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start;gap:1rem}\n#december-rewind-memories .rewind-wiring-card{margin:0;min-width:0;padding:.5rem .65rem;border:1px solid #5a9fe0;border-radius:1rem;background:#122a4a;box-shadow:0 .45rem 1.5rem #030e29}\n#december-rewind-memories .rewind-wiring-card summary{min-height:44px;color:#bde6ff}\n.rewind-wiring-card .rewind-wiring{max-height:18rem;overflow:scroll;scrollbar-gutter:stable;border-radius:.4rem;background:#0c2038}\n.rewind-wiring-card table{width:max-content;min-width:100%;border-collapse:collapse}\n.rewind-wiring-card th{position:sticky;top:0;background:#19395b;z-index:1}\n.rewind-wiring-card td:nth-child(2){max-width:23rem;white-space:normal}\n.rewind-edge{display:inline-flex;align-items:center;gap:.35rem;min-width:4rem;color:#c5e7ff;font-variant-numeric:tabular-nums}\n.rewind-edge i{display:block;width:2rem;height:var(--edge-size);background:#66b7ff;border-radius:999px}\n";
+      rules.textContent += "\n.rewind-wiring-map{position:relative;isolation:isolate;padding-inline:.75rem}\n.rewind-wiring-hub,.rewind-wiring-cards{position:relative;z-index:1}\n.rewind-wiring-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}\n.rewind-wiring-trunk{width:auto;height:28px;background:none}\n.rewind-wiring-cards{gap:1.65rem}\n.rewind-wiring-card .rewind-wiring{overflow:auto;scrollbar-gutter:auto;scrollbar-color:#78bdff #183252}\n.rewind-wiring-card .rewind-wiring[data-x=true]{overflow-x:scroll}\n.rewind-wiring-card .rewind-wiring[data-y=true]{overflow-y:scroll}\n.rewind-scroll-hint,.rewind-wiring-legend{margin:.25rem 0 .5rem;color:#bbe0ff;font-size:.85rem}\n";
       doc.head.append(rules);
       const receiver = doc.createElement('script');
       receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
@@ -323,6 +324,81 @@ function receiveRewind(parentOrigin) {
     requestAnimationFrame(start);
   }
 
+  function connectWiring(item, wiring, hub, cards) {
+    const canvas = create('canvas');
+    canvas.className = 'rewind-wiring-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    wiring.prepend(canvas);
+    const context = canvas.getContext('2d');
+    if (!context) return;
+
+    let frame = 0;
+    const observer = new ResizeObserver(schedule);
+    function schedule() {
+      if (!frame && item.open && wiring.isConnected) frame = requestAnimationFrame(draw);
+    }
+    function draw() {
+      frame = 0;
+      const area = wiring.getBoundingClientRect();
+      if (!area.width || !area.height) return;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.ceil(area.width * scale);
+      canvas.height = Math.ceil(area.height * scale);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      const root = hub.getBoundingClientRect();
+      const startX = (root.left + root.right) / 2 - area.left;
+      const startY = root.bottom - area.top;
+      for (const card of cards.children) {
+        const box = card.getBoundingClientRect();
+        const endX = (box.left + box.right) / 2 - area.left;
+        const endY = box.top - area.top;
+        const weight = card.dataset.maxWeight;
+        const edgeX = Math.max(6, box.left - area.left - 9);
+        context.strokeStyle = '#62bbf5';
+        context.lineWidth = 1 + Math.min(10, Math.max(0, Number(weight) || 0)) * .4;
+        context.beginPath();
+        context.moveTo(startX, startY);
+        context.bezierCurveTo(startX, startY + 16, edgeX, startY + 16, edgeX, startY + 22);
+        context.lineTo(edgeX, endY - 10);
+        context.quadraticCurveTo(edgeX, endY - 5, edgeX + 8, endY - 5);
+        context.lineTo(endX, endY - 5);
+        context.lineTo(endX, endY);
+        context.stroke();
+
+        const label = weight === '' ? '—' : weight;
+        context.font = '600 11px system-ui';
+        const labelWidth = context.measureText(label).width + 10;
+        context.fillStyle = '#102848';
+        context.fillRect(endX - labelWidth / 2, endY - 19, labelWidth, 15);
+        context.fillStyle = '#d3eeff';
+        context.textAlign = 'center';
+        context.fillText(label, endX, endY - 8);
+      }
+      for (const scroll of wiring.querySelectorAll('.rewind-wiring')) {
+        if (!scroll.clientHeight || !scroll.clientWidth) continue;
+        let x = scroll.scrollWidth > scroll.clientWidth + 1;
+        let y = scroll.scrollHeight > scroll.clientHeight + 1;
+        scroll.dataset.x = String(x);
+        scroll.dataset.y = String(y);
+        const hint = scroll.previousElementSibling;
+        const message = x && y ? 'Scroll ↔ and ↕' : x ? 'Scroll ↔ for more columns' : y ? 'Scroll ↕ for more rows' : 'All rows and columns visible';
+        if (hint.textContent !== message) hint.textContent = message;
+      }
+    }
+    observer.observe(wiring);
+    for (const card of cards.children) {
+      observer.observe(card);
+      observer.observe(card.querySelector('table'));
+      card.addEventListener('toggle', schedule);
+    }
+    item.addEventListener('toggle', schedule);
+    disposers.push(() => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    });
+    schedule();
+  }
+
   let snapshot;
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.origin !== parentOrigin || event.data?.type !== 'inner-work-rewind') return;
@@ -341,6 +417,7 @@ function receiveRewind(parentOrigin) {
       element.dataset.key, [element.scrollTop, element.scrollLeft]
     ]));
     const viewport = [window.scrollX, window.scrollY];
+    for (const dispose of disposers.splice(0)) dispose();
     const next = document.createDocumentFragment();
     for (const moment of moments) {
       const item = branch('moment-' + moment.id, moment.title);
@@ -356,7 +433,7 @@ function receiveRewind(parentOrigin) {
       const cards = create('div');
       cards.className = 'rewind-wiring-cards';
       wiring.append(hub, trunk, cards);
-      item.append(wiring);
+      item.append(create('p', 'Table lines show the highest saved link weight in each card. Each row shows its own weight.'), wiring);
       const groups = new Map();
       for (const link of moment.links) {
         const table = link.table ? link.table.replaceAll('_', ' ') :
@@ -395,12 +472,17 @@ function receiveRewind(parentOrigin) {
         }
         scroll.append(grid);
         group.append(scroll);
+        const weights = links.map(link => link.weight).filter(Number.isFinite);
+        group.dataset.maxWeight = weights.length ? Math.max(...weights) : '';
+        const hint = create('p');
+        hint.className = 'rewind-scroll-hint';
+        group.insertBefore(hint, scroll);
         cards.append(group);
       }
+      connectWiring(item, wiring, hub, cards);
       next.append(item);
     }
     for (const element of next.querySelectorAll('details')) element.open = expanded.has(element.dataset.key);
-    for (const dispose of disposers.splice(0)) dispose();
     panel.replaceChildren(next);
     for (const element of panel.querySelectorAll('.rewind-wiring')) {
       const position = positions.get(element.dataset.key);
