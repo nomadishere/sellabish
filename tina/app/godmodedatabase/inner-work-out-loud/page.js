@@ -173,6 +173,7 @@ async function load() {
       const rules = doc.createElement('style');
       rules.textContent = '#december-rewind-memories details{margin:.5rem 0;padding:.35rem .65rem;border:1px solid #545369;border-radius:.65rem} #december-rewind-memories summary{cursor:pointer;padding:.55rem 0} .rewind-wiring{max-height:18rem;max-width:100%;overflow:auto} .rewind-wiring th,.rewind-wiring td{padding:.5rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}';
       rules.textContent += ".moment-v5{display:grid;gap:.8rem;color:var(--foreground)}\n.moment-v5 .viz-row{gap:.4rem}\n.moment-v5 .space{position:relative;isolation:isolate;height:clamp(470px,74vw,630px);overflow:hidden;touch-action:none;user-select:none;border-radius:1.1rem;background:radial-gradient(ellipse at 55% 44%,#21183c 0%,#141b33 39%,#080d1d 78%);color:#f9efff}\n.moment-v5 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.moment-v5 .point{position:absolute;left:0;top:0;max-width:min(14rem,34%);display:flex;align-items:center;gap:.36rem;padding:.22rem .36rem;border:1px solid transparent;border-radius:.4rem;background:rgba(12,17,35,.83);color:inherit;font-size:clamp(11px,1.85vw,14px);line-height:1.2;text-align:left;will-change:transform}\n.moment-v5 .point span{overflow-wrap:anywhere}\n.moment-v5 .point i{flex:none;width:.44rem;height:.44rem;border-radius:50%;background:var(--light,#a7ddff);box-shadow:0 0 .8rem var(--light,#a7ddff)}\n.moment-v5 .point[data-type=\"Call\"],.moment-v5 .point[data-type=\"Gestalt candidate\"]{--light:#ff93ce;font-weight:650}\n.moment-v5 .point[data-type=\"Snapshot\"],.moment-v5 .point[data-type=\"Nested experience\"]{--light:#ffdc99}\n.moment-v5 .point[data-type=\"Core word\"]{--light:#9df3da}\n.moment-v5 .point[data-type^=\"Future\"]{--light:#b8acf3}\n.moment-v5 .point[aria-pressed=true]{border-color:var(--light,#a7ddff);background:#252348}\n.moment-v5 section{display:grid;gap:.35rem;min-height:0}\n.moment-v5 .space{height:clamp(320px,62vw,490px)} .moment-v5 .controls{display:flex;gap:.5rem;flex-wrap:wrap} .moment-v5 .controls button{min-height:44px} .moment-v5 .point:focus-visible{outline:2px solid #fff}";
+      rules.textContent += "\n.rewind-wiring-map{margin:1rem 0;color:#dbf0ff}\n.rewind-wiring-hub{display:table;margin:0 auto;padding:.5rem 1rem;border:1px solid #78bdff;border-radius:999px;background:#11355d;text-align:center}\n.rewind-wiring-trunk{width:2px;height:1rem;margin:auto;background:#75bdff}\n.rewind-wiring-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start;gap:1rem}\n#december-rewind-memories .rewind-wiring-card{margin:0;min-width:0;padding:.5rem .65rem;border:1px solid #5a9fe0;border-radius:1rem;background:#122a4a;box-shadow:0 .45rem 1.5rem #030e29}\n#december-rewind-memories .rewind-wiring-card summary{min-height:44px;color:#bde6ff}\n.rewind-wiring-card .rewind-wiring{max-height:18rem;overflow:scroll;scrollbar-gutter:stable;border-radius:.4rem;background:#0c2038}\n.rewind-wiring-card table{width:max-content;min-width:100%;border-collapse:collapse}\n.rewind-wiring-card th{position:sticky;top:0;background:#19395b;z-index:1}\n.rewind-wiring-card td:nth-child(2){max-width:23rem;white-space:normal}\n.rewind-edge{display:inline-flex;align-items:center;gap:.35rem;min-width:4rem;color:#c5e7ff;font-variant-numeric:tabular-nums}\n.rewind-edge i{display:block;width:2rem;height:var(--edge-size);background:#66b7ff;border-radius:999px}\n";
       doc.head.append(rules);
       const receiver = doc.createElement('script');
       receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
@@ -345,15 +346,29 @@ function receiveRewind(parentOrigin) {
       const item = branch('moment-' + moment.id, moment.title);
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
       addWeb(item, moment);
+      const wiring = create('section');
+      wiring.className = 'rewind-wiring-map';
+      const hub = create('h4', moment.title + ' · table wiring');
+      hub.className = 'rewind-wiring-hub';
+      const trunk = create('div');
+      trunk.className = 'rewind-wiring-trunk';
+      trunk.setAttribute('aria-hidden', 'true');
+      const cards = create('div');
+      cards.className = 'rewind-wiring-cards';
+      wiring.append(hub, trunk, cards);
+      item.append(wiring);
       const groups = new Map();
       for (const link of moment.links) {
-        const table = link.table ?? (link.gestalt ? 'Gestalts' : link.turn ? 'Source turns' : 'Other links');
+        const table = link.table ? link.table.replaceAll('_', ' ') :
+          link.gestalt ? 'gestalts' : link.turn ? 'source turns' :
+          ({root: 'core words', kind: 'kinds', quality: 'qualities', 'trigger word': 'recall phrases'}[link.kind] ?? (link.kind || 'other links'));
         if (!groups.has(table)) groups.set(table, []);
         groups.get(table).push(link);
       }
       for (const [table, links] of groups) {
         const key = moment.id + ':' + table;
         const group = branch(key, table + ' · ' + links.length + ' links');
+        group.className = 'rewind-wiring-card';
         const scroll = create('div');
         scroll.className = 'rewind-wiring';
         scroll.dataset.key = key;
@@ -362,16 +377,25 @@ function receiveRewind(parentOrigin) {
         scroll.setAttribute('aria-label', table + ' wiring');
         const grid = create('table');
         const keys = grid.createTHead().insertRow();
+        keys.append(create('th', 'Weighted link'));
         for (const label of labels) keys.append(create('th', label));
         const body = grid.createTBody();
         for (const link of links) {
           const row = body.insertRow();
           row.id = 'rewind-link-' + link.id;
+          const edge = create('span');
+          edge.className = 'rewind-edge';
+          const line = create('i');
+          const weight = link.weight;
+          line.setAttribute('aria-hidden', 'true');
+          line.style.setProperty('--edge-size', (1 + Math.min(10, Math.max(0, Number(weight) || 0)) * .55) + 'px');
+          edge.append(line, create('span', weight ?? '—'));
+          row.insertCell().append(edge);
           for (const column of columns) row.insertCell().textContent = link[column] ?? '—';
         }
         scroll.append(grid);
         group.append(scroll);
-        item.append(group);
+        cards.append(group);
       }
       next.append(item);
     }
