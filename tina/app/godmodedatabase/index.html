@@ -708,6 +708,7 @@ function enter(){
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;
+    if(me==="Alexandra"||location.hash==="#creative-room"){location.replace("./creative-room/");return}
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
