@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Creative Room</title>
+<link rel="stylesheet" href="./room.css?v=1">
+<body>
+<header id="dock" aria-label="Talk with Tina">
+  <div id="dockTop">
+    <span class="diamond"></span>
+    <b id="hello">Creative Room</b>
+    <span id="who" class="muted"></span>
+    <span id="status" class="muted" role="status">Checking sign-in…</span>
+    <button id="fold" class="pill small" type="button" aria-expanded="true">Hide chat</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <form id="chatForm" autocomplete="off">
+    <textarea id="chatIn" rows="2" placeholder="Type to Tina, or press Dictate or Talk to Tina" enterkeyhint="send"></textarea>
+    <div class="row">
+      <button id="send" class="pill gold" type="submit">Send</button>
+      <button id="dict" class="pill" type="button" aria-pressed="false">Dictate</button>
+      <button id="talk" class="pill gold" type="button" aria-pressed="false">Talk to Tina</button>
+    </div>
+  </form>
+</header>
+<main id="board" aria-label="Creative board, pinch or drag to move, buttons to zoom">
+  <div id="track"></div>
+  <div id="zoom">
+    <button class="pill small" id="zin" type="button" aria-label="Zoom in">+</button>
+    <button class="pill small" id="zout" type="button" aria-label="Zoom out">−</button>
+    <button class="pill small" id="zfit" type="button">Fit</button>
+    <button class="pill small" id="znew" type="button">Newest</button>
+  </div>
+</main>
+<section id="gate" hidden>
+  <h1>Creative Room</h1>
+  <p>Sign in to God Mode first, then come back here.</p>
+  <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
+  <button class="pill" id="retry" type="button">Try again</button>
+</section>
+<script type="module" src="./room.js?v=1"></script>
+</html>

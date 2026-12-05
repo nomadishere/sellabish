@@ -1,0 +1,342 @@
+// Creative Room: Alex and Woz, Tina at the top, the board below. Source of truth is the God brain.
+const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
+const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const SK = 'godmode_session_v1';
+const BOARD = 'HB mission and marks';
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- session (same sign-in as God Mode) ---------- */
+const session = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
+async function accessToken() {
+  const renew = async () => {
+    const s = session();
+    if (!s?.a) return null;
+    if (s.e > Date.now() / 1000 + 30) return s.a;
+    if (!s.r) return null;
+    const r = await fetch(origin + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.r }) });
+    if (session()?.a !== s.a) return session()?.a ?? null;
+    if (!r.ok) return null;
+    const n = await r.json();
+    localStorage.setItem(SK, JSON.stringify({ a: n.access_token, r: n.refresh_token, e: n.expires_at }));
+    return n.access_token;
+  };
+  return navigator.locks ? navigator.locks.request(SK, renew) : renew();
+}
+async function api(path, opt = {}) {
+  const t = await accessToken();
+  if (!t) throw new Error('signed out');
+  return fetch(origin + path, { ...opt, headers: { apikey: key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+}
+const getJSON = async (path) => { const r = await api(path); if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); };
+const post = async (path, body) => { const r = await api(path, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('save failed ' + r.status); return r.json(); };
+
+/* ---------- animation: GSAP if it loads, else the browser's own ---------- */
+let gsap = null;
+import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm').then((m) => { gsap = m.gsap || m.default; }).catch(() => {});
+function animate(node, from, to, ms = 700, delay = 0) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (gsap) gsap.fromTo(node, from, { ...to, duration: ms / 1000, delay: delay / 1000, ease: 'power2.out', clearProps: 'opacity,transform' });
+  else node.animate([from, to], { duration: ms, delay, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+}
+
+/* ---------- state ---------- */
+const S = { me: null, rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
+const status = (t) => { $('status').textContent = t; };
+
+/* ---------- board: zoom and pan ---------- */
+const V = { x: 0, y: 0, k: 1 };
+const applyView = () => { $('track').style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`; };
+const clampK = (k) => Math.min(2.5, Math.max(0.25, k));
+function zoomAt(cx, cy, factor) {
+  const k = clampK(V.k * factor), f = k / V.k;
+  V.x = cx - (cx - V.x) * f; V.y = cy - (cy - V.y) * f; V.k = k; applyView();
+}
+function viewTo(x, y, k, ms = 900) {
+  const from = { ...V };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { Object.assign(V, { x, y, k }); applyView(); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    V.x = from.x + (x - from.x) * e; V.y = from.y + (y - from.y) * e; V.k = from.k + (k - from.k) * e; applyView();
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function showNewest(ms) {
+  const tr = $('track'), b = $('board').getBoundingClientRect();
+  const w = tr.scrollWidth, k = Math.min(1, V.k || 1);
+  viewTo(Math.min(0, b.width - w * k - 12), 0, k, ms);
+}
+function fitAll() {
+  const tr = $('track'), b = $('board').getBoundingClientRect();
+  const k = clampK(Math.min(b.width / tr.scrollWidth, b.height / tr.scrollHeight));
+  viewTo(0, 0, k);
+}
+(function wireBoard() {
+  const b = $('board'), ptrs = new Map();
+  let pinch = 0;
+  b.addEventListener('pointerdown', (e) => { if (e.target.closest('textarea,button,a,input')) return; b.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); b.style.cursor = 'grabbing'; });
+  b.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, e);
+    if (ptrs.size === 2) {
+      const [a, c] = [...ptrs.values()], d = Math.hypot(a.clientX - c.clientX, a.clientY - c.clientY);
+      if (pinch) { const r = b.getBoundingClientRect(); zoomAt((a.clientX + c.clientX) / 2 - r.left, (a.clientY + c.clientY) / 2 - r.top, d / pinch); }
+      pinch = d;
+    } else if (ptrs.size === 1) { V.x += e.clientX - prev.clientX; V.y += e.clientY - prev.clientY; applyView(); }
+  });
+  const up = (e) => { ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) b.style.cursor = 'grab'; };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('wheel', (e) => { e.preventDefault(); const r = b.getBoundingClientRect(); if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.01)); else { V.x -= e.deltaX; V.y -= e.deltaY; applyView(); } }, { passive: false });
+  const mid = () => { const r = b.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+  $('zin').onclick = () => zoomAt(...mid(), 1.25);
+  $('zout').onclick = () => zoomAt(...mid(), 0.8);
+  $('zfit').onclick = fitAll;
+  $('znew').onclick = () => showNewest();
+})();
+
+/* ---------- rounds and notes ---------- */
+const when = (iso) => { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+function renderNotes(box, roundNo) {
+  box.replaceChildren();
+  const list = S.notes.get(roundNo) || [];
+  if (!list.length) return;
+  box.append(el('h4', null, "Alex's comments and questions"));
+  for (const n of list) {
+    const d = el('div', 'note' + (n.status === 'answered' ? ' answered' : ''));
+    d.append(el('small', null, `${n.author} · ${n.kind} · ${when(n.created_at)}${n.status === 'answered' ? ' · answered' : ''}`), el('span', null, n.words));
+    if (n.answer) d.append(el('small', null, `${n.answered_by || 'Reply'}: ${n.answer}`));
+    box.append(d);
+  }
+}
+function buildRound(r, isNewest) {
+  const col = el('section', 'round'); col.dataset.round = r.round_no;
+  const ask = el('div', 'ask');
+  const ta = el('textarea'); ta.rows = 2; ta.placeholder = `Ask or comment on round ${r.round_no}`; ta.setAttribute('aria-label', `Question for round ${r.round_no}`);
+  const btns = el('div', 'btns');
+  const send = el('button', 'pill gold small', 'Ask'); send.type = 'button';
+  const dict = el('button', 'pill small', 'Dictate'); dict.type = 'button'; dict.setAttribute('aria-pressed', 'false');
+  btns.append(send, dict); ask.append(ta, btns);
+  const card = el('article', 'card' + (isNewest ? ' current' : ''));
+  card.append(el('div', 'no', `ROUND ${r.round_no}`), el('h3', null, r.title || ''), el('p', null, r.summary || ''));
+  if (r.status) card.append(el('span', 'chip' + (/WRONG|RECONSTRUCTED/i.test(r.status) ? ' warn' : ''), r.status.length > 60 ? r.status.slice(0, 57) + '…' : r.status));
+  const notes = el('div', 'notes'); notes.dataset.notes = r.round_no;
+  col.append(ask, card, notes);
+  send.onclick = async () => {
+    const words = ta.value.trim(); if (!words) return;
+    send.disabled = true;
+    try { const [row] = await post('/rest/v1/room_round_notes', { board_name: BOARD, round_no: r.round_no, author: S.me, kind: words.endsWith('?') ? 'question' : 'comment', words }); ta.value = ''; addNote(row); status('Saved to round ' + r.round_no); }
+    catch (e) { status('Not saved: ' + e.message); }
+    send.disabled = false;
+  };
+  dict.onclick = () => toggleDictation(dict, ta);
+  renderNotes(notes, r.round_no);
+  return col;
+}
+function addNote(n) {
+  if (!n || n.id <= 0) return;
+  const list = S.notes.get(n.round_no) || [];
+  const i = list.findIndex((x) => x.id === n.id);
+  if (i >= 0) list[i] = n; else list.push(n);
+  list.sort((a, b) => a.id - b.id); S.notes.set(n.round_no, list);
+  S.lastNote = Math.max(S.lastNote, n.id);
+  const box = document.querySelector(`[data-notes="${n.round_no}"]`);
+  if (box) renderNotes(box, n.round_no);
+}
+function renderRounds(rows, first) {
+  const track = $('track'), have = new Set([...track.children].map((c) => +c.dataset.round));
+  const max = rows.reduce((m, r) => Math.max(m, r.round_no), 0);
+  const added = [];
+  for (const r of rows) {
+    const col = track.querySelector(`[data-round="${r.round_no}"]`);
+    if (!col) {
+      const fresh = buildRound(r, r.round_no === max);
+      const next = [...track.children].find((c) => +c.dataset.round > r.round_no);
+      track.insertBefore(fresh, next || null); added.push(fresh);
+    } else {
+      const card = col.querySelector('.card');
+      card.classList.toggle('current', r.round_no === max);
+      card.querySelector('h3').textContent = r.title || ''; card.querySelector('p').textContent = r.summary || '';
+      const chip = card.querySelector('.chip'); if (chip) chip.textContent = (r.status || '').slice(0, 60);
+    }
+  }
+  if (!first && added.length) {
+    // a finished round: slide the whole board over slowly, then trickle the new round in piece by piece
+    showNewest(1400);
+    for (const col of added) [...col.children].forEach((c, i) => animate(c, { opacity: 0, y: -26, x: 0 }, { opacity: 1, y: 0 }, 900, 500 + i * 260));
+  } else if (first) {
+    const cols = [...track.children];
+    cols.forEach((c, i) => animate(c, { opacity: 0, y: 24 }, { opacity: 1, y: 0 }, 600, Math.min(i, 12) * 70));
+    requestAnimationFrame(() => showNewest(1200));
+  }
+}
+
+/* ---------- chat log ---------- */
+function addLog(m) {
+  if (S.log.some((x) => x.id === m.id)) return;
+  S.log.push(m); S.lastLog = Math.max(S.lastLog, m.id);
+  const L = $('log'), line = el('div', 'line ' + (m.speaker === 'System' ? 'sys' : m.speaker));
+  line.append(el('b', null, m.speaker + ': '), document.createTextNode(m.words), el('small', null, ` ${m.channel !== 'text' ? m.channel + ' · ' : ''}${when(m.said_at)}`));
+  L.append(line); L.scrollTop = L.scrollHeight;
+  while (L.children.length > 60) L.firstChild.remove();
+}
+async function saveLog(speaker, channel, words, round_no) {
+  const [row] = await post('/rest/v1/room_log', { room: 'creative-room', speaker, channel, words, round_no: round_no ?? null });
+  addLog(row); return row;
+}
+
+/* ---------- Tina: streaming voice, barge-in ---------- */
+const T = { ctx: null, next: 0, srcs: [], gen: 0, ac: null, busy: false };
+const tCtx = () => { if (!T.ctx) T.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (T.ctx.state === 'suspended') T.ctx.resume(); return T.ctx; };
+function playPcm(b64, rate, gen) {
+  const c = tCtx(), bin = atob(b64), n = bin.length >> 1;
+  if (!n || gen !== T.gen) return;
+  const buf = c.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
+  const at = Math.max(c.currentTime + 0.02, T.next); s.start(at); T.next = at + buf.duration; T.srcs.push(s);
+  s.onended = () => { const k = T.srcs.indexOf(s); if (k >= 0) T.srcs.splice(k, 1); };
+}
+const tinaSpeaking = () => T.srcs.length > 0 || (T.ctx && T.next > T.ctx.currentTime);
+function stopTina() { T.gen++; T.srcs.splice(0).forEach((s) => { try { s.stop(); } catch {} }); T.next = 0; if (T.ac) { try { T.ac.abort(); } catch {} T.ac = null; } }
+const CONTEXT = () => `[Room context, not from Alex] You are Tina in the Creative Room with ${S.me === 'Alex' ? 'Alex (Woz\'s wife)' : 'Woz'}. They are working on the HEAL B♥TCH hoodie fronts, round ${S.rounds.at(-1)?.round_no ?? ''}. Everything said here is saved to the board and read by Michelle, Claude and Woz. Be warm and short. You cannot change the board yourself; say you are passing it to Michelle.`;
+async function askTina(text, spoken) {
+  stopTina();
+  const ac = (T.ac = new AbortController()), gen = T.gen;
+  const hist = [{ role: 'user', content: CONTEXT() }, { role: 'assistant', content: 'Got it.' }, ...S.log.slice(-8).map((m) => ({ role: m.speaker === 'Tina' ? 'assistant' : 'user', content: m.speaker === 'Tina' ? m.words : `${m.speaker}: ${m.words}` }))];
+  status('Tina is thinking…');
+  let shown = '', ok = false;
+  try {
+    const r = await api('/functions/v1/tina-voice', { method: 'POST', signal: ac.signal, body: JSON.stringify({ message: text, agent: 'Tina', history: hist, chat_ref: 'creative-room-voice', chat_title: 'Creative Room voice scratch', pcm: spoken, spec: false }) });
+    if (!r.ok) throw new Error('voice server ' + r.status);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const x = await rd.read(); if (x.done) break;
+      buf += dec.decode(x.value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!ev.startsWith('data:')) continue;
+        let j; try { j = JSON.parse(ev.slice(5)); } catch { continue; }
+        if (gen !== T.gen) return;
+        if (j.t === 'text') { shown += j.d; status('Tina: ' + shown.slice(-90)); }
+        else if (j.t === 'pcm' && spoken) playPcm(j.b64, j.rate, gen);
+        else if (j.t === 'error') throw new Error(j.e);
+        else if (j.t === 'done') { ok = true; shown = j.reply || shown; }
+      }
+    }
+    if (ok && shown.trim()) { await saveLog('Tina', spoken ? 'voice' : 'text', shown.trim()); status(M.on ? 'Listening…' : 'Ready'); }
+    else if (!ok) status('Tina did not answer. Try again, your words are saved.');
+  } catch (e) { if (e.name !== 'AbortError') status('Tina is not answering right now (' + e.message + '). Your words are saved and Michelle can still read them.'); }
+}
+async function userSays(words, channel) {
+  words = words.trim(); if (!words) return;
+  try { await saveLog(S.me, channel, words); } catch (e) { status('Not saved: ' + e.message); return; }
+  // Alex's words always go to Tina. When Woz chats, Tina only answers if he says her name; otherwise it is just Woz and Alex talking, and both see it live.
+  if (S.me === 'Alex' || /\btina\b/i.test(words)) askTina(words, channel === 'voice');
+  else status('Sent. Alex and the team can see it.');
+}
+
+/* ---------- microphone: realtime speech to text (same engine as Tina's page) ---------- */
+const M = { on: false, mode: null, ws: null, media: null, ctx: null, node: null, draft: '', id: 0, handlers: null };
+async function micStart(mode, handlers) {
+  micStop(); M.mode = mode; M.handlers = handlers; const id = ++M.id;
+  if (window.__ROOM_MIC__) { M.on = true; window.__ROOM_MIC__.attach(handlers); return true; }
+  const tok = await api('/functions/v1/tina-voice?op=token', { method: 'POST' }).then((r) => r.json()).catch(() => null);
+  let media = null;
+  try { media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  catch { status('Allow the microphone for this site, then try again.'); return false; }
+  if (id !== M.id) { media.getTracks().forEach((t) => t.stop()); return false; }
+  if (!tok?.ok || !tok.token) { media.getTracks().forEach((t) => t.stop()); status('Voice is not available right now. You can still type to Tina.'); return false; }
+  const ws = new WebSocket('wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.6&token=' + encodeURIComponent(tok.token));
+  const opened = await new Promise((res) => { const t = setTimeout(() => res(false), 6000); ws.onopen = () => { clearTimeout(t); res(true); }; ws.onerror = () => { clearTimeout(t); res(false); }; });
+  if (!opened || id !== M.id) { media.getTracks().forEach((t) => t.stop()); try { ws.close(); } catch {} if (!opened) status('Voice did not connect. You can still type to Tina.'); return false; }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), rate = ctx.sampleRate; let acc = [], accN = 0;
+  const pcm = (f) => {
+    acc.push(f); accN += f.length; if (accN < rate * 0.1) return;
+    const all = new Float32Array(accN); let o = 0; acc.forEach((a) => { all.set(a, o); o += a.length; }); acc = []; accN = 0;
+    const ratio = rate / 16000, n = Math.floor(all.length / ratio), out = new Int16Array(n);
+    for (let k = 0; k < n; k++) { const p = k * ratio, i0 = Math.floor(p), fr = p - i0, a = all[i0], b = all[i0 + 1] ?? a, v = Math.max(-1, Math.min(1, a + (b - a) * fr)); out[k] = v < 0 ? v * 32768 : v * 32767; }
+    const bytes = new Uint8Array(out.buffer); let s = ''; for (let q = 0; q < bytes.length; q += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(q, q + 0x8000));
+    if (M.ws === ws && ws.readyState === 1) ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: btoa(s) }));
+  };
+  const src = ctx.createMediaStreamSource(media); let node;
+  try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob(["class P extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('room-pcm',P);"], { type: 'application/javascript' }))); node = new AudioWorkletNode(ctx, 'room-pcm'); node.port.onmessage = (e) => pcm(e.data); src.connect(node); }
+  catch { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = (e) => pcm(new Float32Array(e.inputBuffer.getChannelData(0))); src.connect(node); node.connect(ctx.destination); }
+  Object.assign(M, { on: true, ws, media, ctx, node });
+  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.message_type === 'session_started') status(mode === 'talk' ? 'Listening… talk to Tina' : 'Dictating…'); else if (m.message_type === 'partial_transcript') handlers.partial(m.text || ''); else if (m.message_type === 'committed_transcript') handlers.commit(m.text || ''); else if (/error|quota|rate_limited/i.test(m.message_type || '')) status('Speech service: ' + (m.error || m.message_type)); };
+  ws.onclose = () => { if (M.ws === ws && M.on) { micStop(); status('Microphone stopped. Press the button to restart.'); syncButtons(); } };
+  return true;
+}
+function micStop() {
+  M.id++; M.on = false;
+  if (window.__ROOM_MIC__) window.__ROOM_MIC__.detach?.();
+  const ws = M.ws; M.ws = null; if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} }
+  try { M.node?.disconnect(); } catch {} M.node = null;
+  M.media?.getTracks().forEach((t) => t.stop()); M.media = null;
+  try { M.ctx?.close(); } catch {} M.ctx = null;
+}
+let dictBtn = null;
+function syncButtons() {
+  $('talk').setAttribute('aria-pressed', String(M.on && M.mode === 'talk')); $('talk').textContent = M.on && M.mode === 'talk' ? 'Stop talking' : 'Talk to Tina';
+  $('dict').setAttribute('aria-pressed', String(M.on && M.mode === 'dictate' && dictBtn === $('dict'))); $('dict').textContent = M.on && M.mode === 'dictate' && dictBtn === $('dict') ? 'Stop dictating' : 'Dictate';
+  document.querySelectorAll('.ask .btns button[aria-pressed]').forEach((b) => { const on = M.on && M.mode === 'dictate' && dictBtn === b; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Stop' : 'Dictate'; });
+}
+async function toggleDictation(btn, target) {
+  if (M.on && M.mode === 'dictate' && dictBtn === btn) { micStop(); dictBtn = null; syncButtons(); status('Ready'); return; }
+  dictBtn = btn; let draft = target.value; if (draft && !/\s$/.test(draft)) draft += ' ';
+  const ok = await micStart('dictate', { partial: (t) => { target.value = draft + t; }, commit: (t) => { draft += t.trim() + ' '; target.value = draft; } });
+  if (!ok) dictBtn = null; syncButtons();
+}
+async function toggleTalk() {
+  if (M.on && M.mode === 'talk') { micStop(); syncButtons(); stopTina(); status('Ready'); return; }
+  tCtx(); // unlock audio on this tap
+  const ok = await micStart('talk', {
+    // Alex keeps talking: Tina goes quiet at once. Alex pauses: the committed sentence goes to Tina, who answers.
+    partial: (t) => { $('chatIn').value = t; if (tinaSpeaking() && t.trim().split(/\s+/).length >= 2) stopTina(); },
+    commit: (t) => { $('chatIn').value = ''; if (t.trim().length > 1) userSays(t, 'voice'); },
+  });
+  syncButtons();
+}
+
+/* ---------- polling: the board and the chat stay live ---------- */
+async function pull(first) {
+  const [log, notes, rounds] = await Promise.all([
+    getJSON(`/rest/v1/room_log?room=eq.creative-room&id=gt.${S.lastLog}&order=id.asc&limit=${first ? 400 : 100}`),
+    getJSON(`/rest/v1/room_round_notes?board_name=eq.${encodeURIComponent(BOARD)}&id=gt.${S.lastNote}&order=id.asc&limit=500`),
+    getJSON(`/rest/v1/room_rounds?select=round_no,title,summary,status,board_version,saved_at&order=round_no.asc`),
+  ]);
+  notes.forEach(addNote);
+  const startAt = first ? Math.max(0, log.length - 12) : 0; log.slice(startAt).forEach(addLog);
+  if (first) log.slice(0, startAt).forEach((m) => { S.log.push(m); S.lastLog = Math.max(S.lastLog, m.id); });
+  const sig = JSON.stringify(rounds.map((r) => [r.round_no, r.title, r.summary, r.status]));
+  if (first || sig !== S.sig) { S.sig = sig; S.rounds = rounds; renderRounds(rounds, first); }
+}
+async function loop() {
+  while (true) {
+    await new Promise((r) => setTimeout(r, document.hidden ? 4000 : 1200));
+    try { await pull(false); } catch (e) { if (/signed out/.test(e.message)) { location.reload(); return; } }
+  }
+}
+
+/* ---------- start ---------- */
+async function start() {
+  $('gate').hidden = true; status('Checking sign-in…');
+  try {
+    const who = await api('/rest/v1/rpc/room_member', { method: 'POST', body: '{}' }).then((r) => r.json());
+    if (!who) { $('gate').hidden = false; status('This room is only for Woz and Alex.'); return; }
+    S.me = who; $('who').textContent = 'You are ' + who;
+    $('hello').textContent = who === 'Alex' ? 'Hi Alex, I\'m Tina' : 'Creative Room';
+    await pull(true); status('Ready'); loop();
+    if (!S.log.length) addLog({ id: -1, speaker: 'Tina', channel: 'text', words: who === 'Alex' ? 'Hi Alex, I\'m Tina. Ask anything above a round, or talk to me here. Woz can see what we do.' : 'Room is live. Alex and Tina will show up here.', said_at: new Date().toISOString() });
+  } catch (e) { $('gate').hidden = false; status('Sign in to God Mode, then try again.'); }
+}
+$('retry').onclick = start;
+$('fold').onclick = () => { const f = $('dock').classList.toggle('folded'); $('fold').textContent = f ? 'Show chat' : 'Hide chat'; $('fold').setAttribute('aria-expanded', String(!f)); };
+$('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('chatIn').value; $('chatIn').value = ''; userSays(t, 'text'); });
+$('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
+$('dict').onclick = () => toggleDictation($('dict'), $('chatIn'));
+$('talk').onclick = toggleTalk;
+window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
+start();
