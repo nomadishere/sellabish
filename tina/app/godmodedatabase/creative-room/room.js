@@ -65,7 +65,7 @@ function viewTo(x, y, k, ms = 900) {
 }
 function showNewest(ms) {
   const tr = $('track'), b = $('board').getBoundingClientRect();
-  const w = tr.scrollWidth, k = Math.min(1, V.k || 1);
+  const w = tr.scrollWidth, k = 1; // always full size so the newest rounds are readable on a vertical iPad
   viewTo(Math.min(0, b.width - w * k - 12), 0, k, ms);
 }
 function fitAll() {
@@ -169,6 +169,7 @@ function renderRounds(rows, first) {
     const cols = [...track.children];
     cols.forEach((c, i) => animate(c, { opacity: 0, y: 24 }, { opacity: 1, y: 0 }, 600, Math.min(i, 12) * 70));
     requestAnimationFrame(() => showNewest(1200));
+    setTimeout(() => showNewest(600), 1500); setTimeout(() => showNewest(400), 3500); // layout can settle late on tall screens
   }
 }
 
