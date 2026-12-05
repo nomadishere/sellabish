@@ -104,39 +104,38 @@ async function load() {
       brain.textContent = 'God Brain experience';
       brain.className = 'nav-chip';
       nav.append(brain);
-      for (const [query, label] of [['?version=11', 'Version 11'], ['?version=10', 'Version 10'], ['?version=9', 'Version 9'], ['./', 'Version 7'], ['?version=6', 'Version 6'], ['?version=5', 'Version 5']]) {
-        const version = doc.createElement('a');
-        version.href = new URL(query, location.href);
-        version.textContent = label;
-        version.className = 'nav-chip';
-        nav.append(version);
-      }
-    }
-    const animations = doc.createElement('section');
-    animations.setAttribute('aria-labelledby', 'living-memory-web-animations');
-    const animationHeading = doc.createElement('h2');
-    animationHeading.id = 'living-memory-web-animations';
-    animationHeading.textContent = 'Living Memory Web animations';
-    const animationLinks = doc.createElement('ul');
-    for (const [version, label] of [
-      ['11', 'Version 11 · Walk into the Lotus Library'],
-      ['10', 'Version 10 · Animated concept art and worlds'],
-      ['9', 'Version 9 · Interactive 3D gyroscope']
-    ]) {
-      const item = doc.createElement('li');
-      if (version === versionRequest) {
-        item.textContent = label + ' (current)';
-      } else {
+      const versions = doc.createElement('nav');
+      versions.className = 'animation-version-row';
+      versions.setAttribute('aria-label', 'Codex web animation versions');
+      const label = doc.createElement('span');
+      label.textContent = 'Codex web animation';
+      versions.append(label);
+      const archive = 'https://chatgpt.com/space/page_0b15d194404c819181b70955fb0ee24e';
+      for (let number = 1; number <= 11; number += 1) {
         const link = doc.createElement('a');
-        link.href = new URL('?version=' + version, location.href).href;
-        link.textContent = label;
-        item.append(link);
+        const url = new URL('./', location.href);
+        if (number < 5) {
+          link.href = archive + '#:~:text=' + encodeURIComponent('Version ' + number);
+        } else if (number === 8) {
+          link.href = new URL('version-ten-worlds.jpg', url).href;
+          link.setAttribute('aria-label', 'V8 concept still');
+        } else {
+          if (number !== 7) url.searchParams.set('version', number);
+          link.href = url.href;
+        }
+        link.textContent = 'V' + number;
+        link.className = 'nav-chip';
+        if ((versionRequest || '7') === String(number)) {
+          link.classList.add('current');
+          link.setAttribute('aria-current', 'page');
+        }
+        versions.append(link);
       }
-      animationLinks.append(item);
+      const style = doc.createElement('style');
+      style.textContent = 'header nav.animation-version-row{display:flex;flex-wrap:nowrap;align-items:center;gap:.45rem;max-width:100%;overflow-x:auto;padding:.35rem .2rem .5rem;margin-top:.3rem} .animation-version-row>*{flex:none;white-space:nowrap} header .animation-version-row .nav-chip{min-width:44px;min-height:44px;justify-content:center;padding:.25rem .45rem} .animation-version-row span{color:#ffd1e8;font-size:.8rem}';
+      doc.head.append(style);
+      nav.after(versions);
     }
-    animations.append(animationHeading, animationLinks);
-    (doc.querySelector('main') ?? doc.body).prepend(animations);
-
     if (!versionRequest || new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
