@@ -1532,7 +1532,7 @@ function todaySourceLinks(data,root){
   });
   root.append(nav);
 }
-function todayEditionInline(container,source){
+function todayEditionInline(container,source,day){
   var tokens=/\[([^\]\n]+)\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
   var end=0;
   for(var token of source.matchAll(tokens)){
@@ -1548,7 +1548,13 @@ function todayEditionInline(container,source){
       var external=false;
       try{
         var url=new URL(href);
-        external=url.protocol==="https:"&&!url.username&&!url.password;
+        var edition=url.hash.match(/^#today-level-([0-2])$/);
+        if(edition&&url.origin===location.origin&&url.pathname===location.pathname){
+          href="#today-"+day+"-level-"+edition[1];
+          local=true;
+        }else{
+          external=url.protocol==="https:"&&!url.username&&!url.password;
+        }
       }catch(error){}
       if(local||chat||external){
         var link=todayElement("a",token[1]);
@@ -1566,7 +1572,7 @@ function todayEditionInline(container,source){
   }
   container.append(source.slice(end));
 }
-function todayEditionBody(source){
+function todayEditionBody(source,day){
   var body=document.createElement("div");
   body.className="today-body today-edition";
   var blocks=/^(#{1,6})[ \t]+(.+)$|^>[ \t]?(.*)$|^```[ \t]*[\w-]*[ \t]*$/;
@@ -1597,7 +1603,7 @@ function todayEditionBody(source){
       while(index<lines.length&&lines[index].trim()&&!blocks.test(lines[index]))paragraph.push(lines[index++]);
       content=paragraph.join("\n");
     }
-    todayEditionInline(node,content);
+    todayEditionInline(node,content,day);
     body.append(node);
   }
   return body;
@@ -1625,7 +1631,7 @@ function todayBooks(data,root){
       details.append(files);
     }
     var source=book.body_md||"This edition has no text.";
-    var copy=book.level===0?todayElement("div",source):todayEditionBody(source);
+    var copy=book.level===0?todayElement("div",source):todayEditionBody(source,data.day);
     if(book.level===0)copy.className="today-body";
     details.append(copy);
     var link=todayElement("a",labels[book.level]);
