@@ -458,6 +458,18 @@ html[data-mode=night] #today-calendar input[type="date"]{color-scheme:dark}
 #today-view .today-library-symbol::before{left:0;border-radius:3px 1px 1px 3px;transform:skewY(9deg)}
 #today-view .today-library-symbol::after{right:0;border-radius:1px 3px 3px 1px;transform:skewY(-9deg)}
 #today-view .today-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:.25rem 0 .5rem;line-height:1.6}
+#today-view .today-edition{white-space:normal}
+.today-edition :is(h3,h4,h5,h6){margin:1.4em 0 .35em;color:var(--gold);line-height:1.25}
+.today-edition h3{font:600 1.45rem/1.2 Georgia,serif}
+.today-edition h4{font-size:1.15rem}
+.today-edition h5{font-size:1rem}
+.today-edition p{margin:.65em 0;white-space:pre-line}
+.today-edition :is(blockquote,pre){margin:1em 0 1em clamp(.35rem,3vw,1.25rem);padding:.7em .9em;border:1px solid var(--line);border-radius:8px;background:var(--in);box-shadow:0 3px 10px #0002}
+.today-edition blockquote{border-inline-start:3px solid var(--gold);white-space:pre-line}
+.today-edition pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.today-edition code{font-size:.9em}
+.today-edition a{color:var(--turq);text-decoration:underline;text-underline-offset:.16em}
+
 body.in:has(#bar-more[open]) #live-library:has(#today-view:not([hidden])),
 body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidden])){visibility:hidden}
 #today-view{min-width:0;max-width:100%;overflow-wrap:anywhere}
@@ -1520,6 +1532,76 @@ function todaySourceLinks(data,root){
   });
   root.append(nav);
 }
+function todayEditionInline(container,source){
+  var tokens=/\[([^\]\n]+)\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+  var end=0;
+  for(var token of source.matchAll(tokens)){
+    container.append(source.slice(end,token.index));
+    if(token[3]){
+      container.append(todayElement("code",token[3]));
+    }else if(token[4]){
+      container.append(todayElement("strong",token[4]));
+    }else{
+      var href=token[2];
+      var local=/^#today-\d{4}-\d{2}-\d{2}(?:-level-[0-2])?$/.test(href);
+      var chat=/^codex:\/\/threads\/[\da-f-]{36}$/i.test(href);
+      var external=false;
+      try{
+        var url=new URL(href);
+        external=url.protocol==="https:"&&!url.username&&!url.password;
+      }catch(error){}
+      if(local||chat||external){
+        var link=todayElement("a",token[1]);
+        link.href=href;
+        if(external){
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+        }
+        container.append(link);
+      }else{
+        container.append(token[0]);
+      }
+    }
+    end=token.index+token[0].length;
+  }
+  container.append(source.slice(end));
+}
+function todayEditionBody(source){
+  var body=document.createElement("div");
+  body.className="today-body today-edition";
+  var blocks=/^(#{1,6})[ \t]+(.+)$|^>[ \t]?(.*)$|^```[ \t]*[\w-]*[ \t]*$/;
+  var lines=source.split(/\r?\n/),index=0;
+  while(index<lines.length){
+    var line=lines[index++];
+    if(!line.trim())continue;
+    var block=line.match(blocks),node,content=line;
+    if(block&&block[1]){
+      node=document.createElement("h"+Math.min(6,block[1].length+2));
+      content=block[2];
+    }else if(block&&block[3]!==undefined){
+      node=document.createElement("blockquote");
+      var quoted=[block[3]];
+      while(index<lines.length&&lines[index].startsWith(">"))quoted.push(lines[index++].replace(/^>[ \t]?/,""));
+      content=quoted.join("\n");
+    }else if(block){
+      node=document.createElement("pre");
+      var code=[];
+      while(index<lines.length&&!/^```[ \t]*$/.test(lines[index]))code.push(lines[index++]);
+      if(index<lines.length)index++;
+      node.append(todayElement("code",code.join("\n")));
+      body.append(node);
+      continue;
+    }else{
+      node=document.createElement("p");
+      var paragraph=[line];
+      while(index<lines.length&&lines[index].trim()&&!blocks.test(lines[index]))paragraph.push(lines[index++]);
+      content=paragraph.join("\n");
+    }
+    todayEditionInline(node,content);
+    body.append(node);
+  }
+  return body;
+}
 function todayBooks(data,root){
   var books=data.l0?[{level:0,body_md:data.l0.body_md}]:[];
   books=books.concat(data.editions.filter(function(edition){return edition.level===1||edition.level===2}));
@@ -1542,8 +1624,9 @@ function todayBooks(data,root){
       files.append(todayExternalLink("Open edition in Drive",drive));
       details.append(files);
     }
-    var copy=todayElement("div",book.body_md||"This edition has no text.");
-    copy.className="today-body";
+    var source=book.body_md||"This edition has no text.";
+    var copy=book.level===0?todayElement("div",source):todayEditionBody(source);
+    if(book.level===0)copy.className="today-body";
     details.append(copy);
     var link=todayElement("a",labels[book.level]);
     link.href="#today-"+data.day+"-level-"+book.level;
