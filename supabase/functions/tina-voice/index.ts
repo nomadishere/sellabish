@@ -3,6 +3,7 @@
 // op=chat   -> Server-Sent Events: streams Tina's brain text, and speaks each sentence as soon as it is ready
 // Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,16 +18,6 @@ const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast mo
 const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
 const VOICE_TAIL =
   "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji. HONESTY: in voice you cannot run tools or start work. Never say you are starting, building, running or checking something, or that you will report back, unless a line above shows it is already done. Say what you would do next, or that you will hand it to the typed side. NATURAL SPEECH: never say labels like Problem, Solution or Next out loud; fold the problem and the fix into plain talk, and use no line breaks. WARMTH: if the person sounds worried, stressed, tired or upset, or is helping someone who is, open with one calm, kind sentence that acknowledges it before any step, then give one gentle next step. Never rush or lecture.";
-
-function render(g: any): string {
-  const out: string[] = [];
-  for (const rule of g?.core ?? []) out.push(`RULE ${rule.rule_no} ${rule.title ?? ""}: ${rule.body ?? ""}`);
-  if (g?.talk_mode) out.push(`TALK MODE NOW: ${g.talk_mode.name}. ${g.talk_mode.persona ?? ""} Voice: ${g.talk_mode.voice_hint ?? ""}. Length: ${g.talk_mode.length_hint ?? ""}.`);
-  if (g?.digest) out.push("YESTERDAY AND TODAY DIGEST: " + JSON.stringify(g.digest));
-  for (const k of ["triggered", "matched"]) for (const r of g?.[k] ?? []) out.push(`RULE ${r.rule_no} ${r.title ?? ""}: ${r.body ?? ""}`);
-  if (g?.rule_index) out.push("RULE INDEX (titles only):\n" + g.rule_index.join("\n"));
-  return out.join("\n\n");
-}
 
 function clean(s: string): string {
   return s.replace(/\b(Problem|Solution|Next step|Next)\s*[:\-—]\s*/gi, "").replace(/[*_#`>~]/g, "").replace(/\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
@@ -145,13 +136,17 @@ Deno.serve(async (req) => {
         const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
         // Do not let the rules lookup hold up the first word: use last turn's rules if the fresh load is slower than 250 ms.
         const cached = rulesCache[agent]?.v;
-        const lr: any = cached ? await Promise.race([rulesP, new Promise((res) => setTimeout(() => res(cached), 250))]) : await rulesP;
+        const lr = cached && !requestedSuperUltraMode(message)
+          ? await Promise.race([rulesP, new Promise((res) => setTimeout(() => res(cached), 250))])
+          : await rulesP;
+        const selectedMode = resolveVoiceMode(lr ?? {}, message);
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
+        speed = voiceSpeedForMode(selectedMode, speed);
         if (!spec) save("woz", message);
         const tLoaded = Date.now() - t0;
-        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${render(lr)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
+        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderVoiceTurn(lr ?? {}, selectedMode)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
         const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
           method: "POST",
