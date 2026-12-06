@@ -233,6 +233,8 @@ body.in:has(#bar-more[open]) #app,body.in:has(#bar-more[open]) #ppl,body.in:has(
 #live-library textarea{display:block;width:100%;min-height:76px;margin:10px 0;background:#0b0a08;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
 #live-library .library-topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #live-library .library-references{display:grid;gap:8px;margin-bottom:14px}
+#live-library .cutoff-review-links:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#live-library .cutoff-review-links a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .bucket-feedback{display:grid;gap:8px;margin-top:12px;white-space:normal}
 .bucket-feedback textarea{margin:0}
 .bucket-feedback-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -982,6 +984,11 @@ function decisionCard(item){
   var approve=document.createElement("button");
   approve.type="button";approve.className="pill";approve.textContent="👍";
   approve.setAttribute("aria-label","Approve request "+item.number);
+  var reviewLinks=document.createElement("nav");
+  reviewLinks.className="cutoff-review-links";reviewLinks.hidden=true;
+  reviewLinks.setAttribute("aria-label","December 5 cutoff drafts");
+  var choosesCutoff=item.key==="december-5-book-cutoff-20261205";
+  approve.hidden=choosesCutoff;
   var explanation=document.createElement("details"),explanationLabel=document.createElement("summary"),explanationText=document.createElement("p");
   explanation.dataset.explanation="true";
   explanationLabel.textContent="Learn more";
@@ -991,16 +998,29 @@ function decisionCard(item){
   approve.onclick=function(){saveReply("Approved")};
   async function saveReply(value){
     if(!value.trim()||submit.disabled)return;
+    var endpoint="/rest/v1/rpc/gm_web_reply_library_card",payload={p_number:item.number,p_reply:value};
+    if(choosesCutoff){
+      var label=value.trim().toLowerCase();
+      var key=label==="midnight"?"midnight":(["12:46 a.m.","12:46 am"].includes(label)?"late":null);
+      if(!key){status.textContent="Reply with midnight or 12:46 a.m.";return}
+      var manifest=card.reviewOptions?.[key]?.manifest_sha256;
+      if(!/^[a-f0-9]{64}$/.test(manifest||"")){status.textContent="The review draft is unavailable. Reopen Library to try again.";return}
+      endpoint="/rest/v1/rpc/gm_web_choose_library_review_cutoff";
+      payload.p_manifest=manifest;
+    }
     submit.disabled=approve.disabled=true;status.textContent="Saving reply…";
     try{
-      var response=await api("/rest/v1/rpc/gm_web_reply_library_card",{method:"POST",body:JSON.stringify({p_number:item.number,p_reply:value})});
+      var response=await api(endpoint,{method:"POST",body:JSON.stringify(payload)});
       if(!response.ok||await response.json()!==true)throw new Error("Reply not saved");
       card.remove();
       $("library-empty").hidden=Boolean($("library-decisions").childElementCount);
       await refreshLibrary();
-    }catch(error){status.textContent="Reply not saved. Try again.";submit.disabled=approve.disabled=false}
+    }catch(error){
+      status.textContent=choosesCutoff?"Choice not saved. Reopen Library and verify the current drafts.":"Reply not saved. Try again.";
+      submit.disabled=approve.disabled=false
+    }
   };
-  card.append(summary,question,explanation,form);
+  card.append(summary,question,reviewLinks,explanation,form);
   return card;
 }
 var bucketView=false,bucketItems=[];
@@ -1119,6 +1139,26 @@ function drawLibrary(rows){
   decisions.forEach(function(item,index){
     var id="library-decision-"+item.number,card=existing.get(id)||decisionCard(item);
     card.querySelector("[data-question]").textContent=item.text;
+    if(item.key==="december-5-book-cutoff-20261205"){
+      var review=card.querySelector(".cutoff-review-links"),options=item.review_options;
+      if(card.reviewOptions?.midnight?.manifest_sha256!==options?.midnight?.manifest_sha256||
+         card.reviewOptions?.late?.manifest_sha256!==options?.late?.manifest_sha256){
+        card.reviewOptions=options;
+        review.replaceChildren();
+        [["midnight","Midnight draft"],["late","12:46 a.m. draft"]].forEach(function(entry){
+          var option=options?.[entry[0]];
+          if(!option?.preview_url||!/^[a-f0-9]{64}$/.test(option.manifest_sha256||""))return;
+          var href;
+          try{href=new URL(option.preview_url,location.href)}catch(error){return}
+          var route=todayRoute(href.hash);
+          if(href.origin!==location.origin||href.pathname!==location.pathname||
+             route?.day!=="2026-12-05"||route.draft!==entry[0]||route.level!=="1")return;
+          var link=document.createElement("a");
+          link.className="pill";link.href=href.hash;link.textContent=entry[1];review.append(link);
+        });
+        review.hidden=!review.childElementCount;
+      }
+    }
     var explanation=card.querySelector("[data-explanation]");
     explanation.hidden=!item.explanation;
     explanation.querySelector("p").textContent=item.explanation||"";
