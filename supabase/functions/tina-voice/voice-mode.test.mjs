@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import fs from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
+
+const guru = { rule_no: 81, version: "v2.61", body: "Guru" };
+const listening = { rule_no: 1153, version: "v1", body: "Listen first and wait." };
+const turn = {
+  core: [{ rule_no: 0, version: "v8", body: "First Core" }, guru],
+  triggered: [listening],
+  matched: [{ rule_no: 500, version: "v4", body: "Other eligible rule" }],
+  talk_mode: { name: "ultra god mode", note: "default: no explicit mode" },
+};
+
+test("a direct owner mode puts the exact two saved rules first and slows synthesis", () => {
+  const request = requestedSuperUltraMode("No, go back to super ultra god mode. Remember the earlier turn.");
+  assert.equal(request, "Super Ultra God Mode");
+  const selected = resolveVoiceMode(turn, request, { name: request, rules: [listening, guru] });
+  assert.equal(voiceSpeedForMode(selected, 1.05), 0.7);
+  const prompt = renderVoiceTurn(turn, selected);
+  assert.match(prompt, /^RULE 1153 \[v1\][\s\S]+RULE 81 \[v2.61\][\s\S]+RULE 0 \[v8\][\s\S]+TALK MODE NOW: Super Ultra God Mode[\s\S]+RULE 500 \[v4\]/);
+  assert.equal((prompt.match(/RULE 1153 /g) ?? []).length, 1);
+  assert.equal((prompt.match(/RULE 81 /g) ?? []).length, 1);
+});
+
+test("Calm Freakout, quoted and negated cues, and missing owner proof stay distinct", () => {
+  assert.equal(requestedSuperUltraMode("Enter Calm Freakout!"), "Calm Freakout");
+  for (const message of ["Is this SUGM?", "She said “Enter Super Ultra God Mode.”", "Do not use SUGM.", "Ultra God Mode"]) {
+    assert.equal(requestedSuperUltraMode(message), undefined);
+  }
+  assert.equal(resolveVoiceMode(turn), turn.talk_mode);
+  assert.equal(voiceSpeedForMode(turn.talk_mode, 1.05), 1.05);
+  assert.match(renderVoiceTurn(turn, resolveVoiceMode(turn, "Super Ultra God Mode")), /MODE SELECTION NOTE: Fresh owner mode was unavailable/);
+});
+
+test("voice mode asks the owner-only route with caller credentials and rejects wrong or incomplete modes", async () => {
+  const prior = globalThis.fetch;
+  const caller = new Request("https://voice.fixture.test", {
+    headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" },
+  });
+  const valid = { name: "Calm Freakout", rules: [listening, guru] };
+  let answer = valid;
+  let calls = 0;
+  globalThis.fetch = async (url, init) => {
+    calls++;
+    assert.equal(url, "https://db.fixture.test/rest/v1/rpc/gm_tina_owner_talk_mode");
+    assert.equal(init.headers.authorization, "Bearer fixture-owner");
+    assert.deepEqual(JSON.parse(init.body), { p_conversation_id: "room", p_words: "Enter Calm Freakout." });
+    return Response.json(answer);
+  };
+  try {
+    const load = () => loadOwnerVoiceMode("https://db.fixture.test", caller, "room", "Enter Calm Freakout.");
+    assert.deepEqual(await load(), valid);
+    answer = { ...valid, rules: [listening] };
+    assert.equal(await load(), undefined);
+    assert.equal(await loadOwnerVoiceMode("https://db.fixture.test", caller, "room", "A quote about Calm Freakout"), undefined);
+    assert.equal(calls, 2);
+    globalThis.fetch = async () => Response.json({}, { status: 403 });
+    assert.equal(await load(), undefined);
+  } finally {
+    globalThis.fetch = prior;
+  }
+});
+
+test("the Edge handler applies mode speed only after owner admission", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousDeno = globalThis.Deno;
+  let handler;
+  const env = {
+    SUPABASE_URL: "https://db.fixture.test", SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
+    ELEVENLABS_API_KEY: "fixture-voice", FIREWORKS_API_KEY: "fixture-model",
+  };
+  const selected = { name: "Super Ultra God Mode", rules: [listening, guru] };
+  const prompts = [];
+  const speeds = [];
+  let ownerLookups = 0;
+  globalThis.Deno = {
+    env: { get: (name) => env[name] },
+    serve: (callback) => { handler = callback; },
+  };
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith("/gm_tina_named_wake")) return Response.json("reply");
+    if (url.endsWith("/gm_tina_owner_talk_mode")) {
+      ownerLookups++;
+      assert.equal(init.headers.authorization, "Bearer fixture-owner");
+      return Response.json(selected);
+    }
+    if (url.endsWith("/gm_load_turn_svc")) return Response.json(turn);
+    if (url.includes("gm_agent_voices")) return Response.json([{voice_id: "fixture", speed: 1.02}]);
+    if (url.endsWith("/gm_live_facts_svc")) return Response.json("");
+    if (url.startsWith("https://api.fireworks.ai/")) {
+      prompts.push(JSON.parse(init.body).messages[0].content);
+      return new Response('data: {"choices":[{"delta":{"content":"I’m here."}}]}\n\n');
+    }
+    if (url.startsWith("https://api.elevenlabs.io/")) {
+      speeds.push(JSON.parse(init.body).voice_settings.speed);
+      return new Response(new Uint8Array([1, 2]));
+    }
+    throw new Error("Unexpected fixture request "+url);
+  };
+  try {
+    const source = fs.readFileSync(new URL("./index.ts", import.meta.url), "utf8")
+      .replace(/^import "jsr:[^"]+";$/m, "")
+      .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
+    await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
+    async function speak(message, guarded) {
+      const response = await handler(new Request("https://voice.fixture.test/", {
+        headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
+        body: JSON.stringify({message, spec: true, named_wake_context: guarded ? "" : undefined}),
+      }));
+      assert.match(await response.text(), /"t":"done"/);
+    }
+    await speak("No, go back to super ultra god mode. Remember.", true);
+    await speak("She said “Enter Super Ultra God Mode.”", true);
+    await speak("Enter Super Ultra God Mode.", false);
+    assert.equal(ownerLookups, 1);
+    assert.match(prompts[0], /TALK MODE NOW: Super Ultra God Mode/);
+    assert.equal(prompts.slice(1).some(prompt => prompt.includes("TALK MODE NOW: Super Ultra God Mode")), false);
+    assert.deepEqual(speeds, [0.7, 1.02, 1.02]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.Deno = previousDeno;
+  }
+});

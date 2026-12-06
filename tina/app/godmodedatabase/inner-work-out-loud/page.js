@@ -16,6 +16,10 @@ const gate = document.querySelector('#gate');
 const status = document.querySelector('#status');
 const page = document.querySelector('#page');
 const retry = document.querySelector('#retry');
+const parameters = new URLSearchParams(location.search);
+const decemberFive = parameters.get('rewind') === '2026-12-05';
+const requestedMoment = decemberFive && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
+  ? Number(parameters.get('moment')) : null;
 
 function session() {
   try {
@@ -136,14 +140,15 @@ async function load() {
       doc.head.append(style);
       nav.after(versions);
     }
-    if (!versionRequest || new URLSearchParams(location.search).get('rewind') === '2026-12-03') {
+    const rewindNonce = crypto.randomUUID();
+    if (!versionRequest || decemberFive || parameters.get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
       const heading = doc.createElement('h2');
       heading.id = 'december-rewind';
-      heading.textContent = 'December 3 rewind';
+      heading.textContent = decemberFive ? 'December 5 rewind' : 'December 3 rewind';
       const intro = doc.createElement('p');
-      intro.textContent = 'December 4 · Inner Work, Out Loud';
+      intro.textContent = decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
       const tasks = doc.createElement('ol');
       for (const label of [
         'Read the halving ladder in order and agree on Level One.',
@@ -167,7 +172,7 @@ async function load() {
       tasks.insertBefore(handoff, tasks.children[2]);
       const memoryStatus = doc.createElement('p');
       memoryStatus.id = 'december-rewind-status';
-      memoryStatus.textContent = 'Connecting to the closed moments…';
+      memoryStatus.textContent = 'Connecting to God Brain moments…';
       const minutes = doc.createElement('div');
       minutes.id = 'december-rewind-memories';
       const rules = doc.createElement('style');
@@ -176,11 +181,35 @@ async function load() {
       rules.textContent += "\n.rewind-wiring-map{margin:1rem 0;color:#dbf0ff}\n.rewind-wiring-hub{display:table;margin:0 auto;padding:.5rem 1rem;border:1px solid #78bdff;border-radius:999px;background:#11355d;text-align:center}\n.rewind-wiring-trunk{width:2px;height:1rem;margin:auto;background:#75bdff}\n.rewind-wiring-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start;gap:1rem}\n#december-rewind-memories .rewind-wiring-card{margin:0;min-width:0;padding:.5rem .65rem;border:1px solid #5a9fe0;border-radius:1rem;background:#122a4a;box-shadow:0 .45rem 1.5rem #030e29}\n#december-rewind-memories .rewind-wiring-card summary{min-height:44px;color:#bde6ff}\n.rewind-wiring-card .rewind-wiring{max-height:18rem;overflow:scroll;scrollbar-gutter:stable;border-radius:.4rem;background:#0c2038}\n.rewind-wiring-card table{width:max-content;min-width:100%;border-collapse:collapse}\n.rewind-wiring-card th{position:sticky;top:0;background:#19395b;z-index:1}\n.rewind-wiring-card td:nth-child(2){max-width:23rem;white-space:normal}\n.rewind-edge{display:inline-flex;align-items:center;gap:.35rem;min-width:4rem;color:#c5e7ff;font-variant-numeric:tabular-nums}\n.rewind-edge i{display:block;width:2rem;height:var(--edge-size);background:#66b7ff;border-radius:999px}\n";
       rules.textContent += "\n.rewind-wiring-map{position:relative;isolation:isolate;padding-inline:.75rem}\n.rewind-wiring-hub,.rewind-wiring-cards{position:relative;z-index:1}\n.rewind-wiring-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}\n.rewind-wiring-trunk{width:auto;height:28px;background:none}\n.rewind-wiring-cards{gap:1.65rem}\n.rewind-wiring-card .rewind-wiring{overflow:auto;scrollbar-gutter:auto;scrollbar-color:#78bdff #183252}\n.rewind-wiring-card .rewind-wiring[data-x=true]{overflow-x:scroll}\n.rewind-wiring-card .rewind-wiring[data-y=true]{overflow-y:scroll}\n.rewind-scroll-hint,.rewind-wiring-legend{margin:.25rem 0 .5rem;color:#bbe0ff;font-size:.85rem}\n";
       rules.textContent += "\n#december-rewind-memories .rewind-card-move{font:inherit;font-size:.82rem;min-height:44px;color:#cbe9ff;border:1px solid #5a9fe0;border-radius:.55rem;background:#19395b;padding:.3rem .7rem;cursor:grab;touch-action:none}\n#december-rewind-memories .rewind-card-move:active{cursor:grabbing}\n.rewind-wiring-card:has(.rewind-card-move:active){border-color:#e1f4ff!important}\n";
+      rules.textContent += "\n.rewind-dates{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.4rem}.rewind-dates a{display:inline-flex;align-items:center;min-height:44px}.rewind-dates [aria-current=page]{font-weight:700}";
       doc.head.append(rules);
       const receiver = doc.createElement('script');
-      receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' + JSON.stringify(location.origin) + ');';
+      receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' +
+        [location.origin, rewindNonce, requestedMoment].map(value => JSON.stringify(value)).join(',') + ');';
       doc.body.append(receiver);
-      panel.append(heading, intro, tasks, checklist, memoryStatus, minutes);
+      const dayNav = doc.createElement('nav');
+      dayNav.setAttribute('aria-label', 'Rewind dates');
+      dayNav.className = 'rewind-dates';
+      for (const day of ['2026-12-05','2026-12-03']) {
+        const link = doc.createElement('a');
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set('rewind',day);
+        link.href = url.href;
+        link.className = 'nav-chip';
+        link.textContent = day === '2026-12-05' ? 'December 5' : 'December 3';
+        if ((decemberFive ? '2026-12-05' : '2026-12-03') === day) link.setAttribute('aria-current','page');
+        dayNav.append(link);
+      }
+      panel.append(heading, dayNav, intro);
+      if (decemberFive) {
+        const dayBook = doc.createElement('a');
+        dayBook.href = new URL('../#today-2026-12-05', location.href).href;
+        dayBook.textContent = 'December 5 day book';
+        panel.append(dayBook);
+      } else {
+        panel.append(tasks, checklist);
+      }
+      panel.append(memoryStatus, minutes);
       const main = doc.querySelector('main') ?? doc.body;
       main.prepend(panel);
     }
@@ -195,7 +224,9 @@ async function load() {
     }
 
     if (!session()?.a) return;
-    rewindReady = false;
+    rewindPort?.close();
+    rewindPort = null;
+    currentRewindNonce = rewindNonce;
     page.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
     document.title = doc.title;
     page.hidden = false;
@@ -241,7 +272,7 @@ return ()=>{controller.abort();viewport.disconnect();resize.disconnect();cancelA
 }
 
 
-function receiveRewind(parentOrigin) {
+function receiveRewind(parentOrigin, nonce, requested) {
   const panel = document.getElementById('december-rewind-memories');
   const status = document.getElementById('december-rewind-status');
   const create = (name, value) => {
@@ -426,15 +457,17 @@ function receiveRewind(parentOrigin) {
     schedule();
   }
 
+  const channel = new MessageChannel();
   let snapshot;
-  window.addEventListener('message', event => {
-    if (event.source !== window.parent || event.origin !== parentOrigin || event.data?.type !== 'inner-work-rewind') return;
+  let jumpPending = requested !== null;
+  channel.port1.onmessage = event => {
     const { moments } = event.data;
     if (!Array.isArray(moments)) {
       status.textContent = 'Could not sync. Retrying automatically.';
       return;
     }
-    status.textContent = moments.length + ' closed moments · updates automatically';
+    const open = moments.filter(moment => moment.status === 'open').length;
+    status.textContent = moments.length + ' moments' + (open ? ' · '+open+' open' : '') + ' · updates automatically';
     const current = JSON.stringify(moments);
     if (current === snapshot) return;
     snapshot = current;
@@ -447,8 +480,11 @@ function receiveRewind(parentOrigin) {
     for (const dispose of disposers.splice(0)) dispose();
     const next = document.createDocumentFragment();
     for (const moment of moments) {
-      const item = branch('moment-' + moment.id, moment.title);
+      const badge = moment.status ? moment.status[0].toUpperCase()+moment.status.slice(1)+' · ' : '';
+      const item = branch('moment-' + moment.id, badge+moment.title);
+      item.id = 'rewind-moment-' + moment.id;
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
+      if (moment.day && moment.day !== '2026-12-05') item.append(create('p','Carryover from '+moment.day));
       addWeb(item, moment);
       const wiring = create('section');
       wiring.className = 'rewind-wiring-map';
@@ -524,39 +560,70 @@ function receiveRewind(parentOrigin) {
       if (position) element.scrollTo(...position);
     }
     if (expanded.size) window.scrollTo(...viewport);
-  });
-  window.parent.postMessage({type: 'inner-work-rewind-ready'}, parentOrigin);
+    const selected = jumpPending && document.getElementById('rewind-moment-' + requested);
+    if (selected) {
+      jumpPending = false;
+      selected.open = true;
+      selected.querySelector('summary').focus({preventScroll:true});
+      selected.scrollIntoView({block:'start'});
+    }
+  };
+  window.parent.postMessage({type:'inner-work-rewind-ready',nonce},parentOrigin,[channel.port2]);
 }
 
-let rewindReady = false;
+let rewindPort = null;
+let currentRewindNonce = null;
 let rewindBusy = false;
 
+function clearPrivateRewind(port) {
+  if (rewindPort !== port) return;
+  port.close();
+  rewindPort = null;
+  page.hidden = true;
+  page.srcdoc = '';
+  gate.hidden = false;
+  status.textContent = 'Sign in to God Mode, then return here.';
+}
+
 async function syncRewind() {
-  if (!rewindReady || rewindBusy || document.hidden) return;
+  if (!rewindPort || rewindBusy || document.hidden) return;
+  const port = rewindPort;
   rewindBusy = true;
   let moments = null;
   try {
     const token = await accessToken();
-    if (!token) return;
-    const response = await fetch(origin + '/rest/v1/rpc/inner_work_december_rewind', {
+    if (!token) { clearPrivateRewind(port); return; }
+    const route = decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
+    const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
       headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: '{}'
     });
-    if (response.ok) moments = await response.json();
+    if (response.status === 401 || response.status === 403) { clearPrivateRewind(port); return; }
+    if (response.ok) {
+      moments = await response.json();
+      if (moments === null || !session()?.a) { clearPrivateRewind(port); return; }
+      if (session()?.a !== token) moments = null;
+    }
   } catch {
     // Retain the last successful snapshot during a connection failure.
   } finally {
     rewindBusy = false;
-    page.contentWindow.postMessage({type: 'inner-work-rewind', moments}, '*');
+    if (port === rewindPort) port.postMessage({moments});
   }
 }
 
 window.addEventListener('message', event => {
-  if (event.source !== page.contentWindow || event.data?.type !== 'inner-work-rewind-ready') return;
-  rewindReady = true;
+  if (event.source !== page.contentWindow || event.origin !== 'null' ||
+      event.data?.type !== 'inner-work-rewind-ready' || event.data.nonce !== currentRewindNonce ||
+      !event.ports[0]) return;
+  rewindPort?.close();
+  rewindPort = event.ports[0];
   void syncRewind();
+});
+window.addEventListener('storage', event => {
+  if (event.key === sessionKey && !session()?.a && rewindPort) clearPrivateRewind(rewindPort);
 });
 window.addEventListener('online', syncRewind);
 document.addEventListener('visibilitychange', syncRewind);
