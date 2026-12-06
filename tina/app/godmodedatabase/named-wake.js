@@ -18,6 +18,10 @@
       isQuiet(route) {
         return quietRoutes.has(route);
       },
+      setQuiet(route, quiet) {
+        if (quiet) quietRoutes.add(route);
+        else quietRoutes.delete(route);
+      },
       canSpeculate(route, text, agent) {
         return !quietRoutes.has(route) && !read(text, agent).quiet;
       },

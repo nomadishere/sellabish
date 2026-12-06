@@ -40,7 +40,7 @@ test("typing the cue holds committed speech until the addressed wake", async () 
   const context = vm.createContext({
     window: { createNamedWakeGate: createGate },
     $: () => input,
-    me: "Fixture owner",
+    me: "Woz",
     conv: "Test conversation",
     saved: null,
     target: "Tina",
@@ -54,16 +54,28 @@ test("typing the cue holds committed speech until the addressed wake", async () 
     liveAdopt() { return false; },
     liveSend(text) { replies.push(text); },
     cancelPlayback() { cancelledPlayback++; },
+    rearmTalk() {},
+    async api(path, request) {
+      assert.equal(path, "/rest/v1/rpc/gm_tina_named_wake");
+      const input = JSON.parse(request.body);
+      assert.equal(input.p_conversation_id, "Test conversation");
+      assert.equal(input.p_agent, "Tina");
+      assert.equal(input.p_commit, true);
+      const action = server.commit("owner test route", input.p_message, input.p_agent);
+      return { ok: true, async json() { return action; } };
+    },
   });
+  const server = createGate();
   const composer = page.slice(page.indexOf("var messageSending=false;"), page.indexOf('$("send").onclick=function(){send()}'));
-  const voiceCommit = page.slice(page.indexOf("function liveCommit("), page.indexOf("function liveStop(){"));
+  const voiceCommit = page.slice(page.indexOf("async function liveCommit("), page.indexOf("function liveStop(){"));
   vm.runInContext(composer + voiceCommit, context);
 
   await vm.runInContext("send()", context);
   assert.equal(cancelledPlayback, 1);
   assert.equal(input.value, "");
-  vm.runInContext('liveCommit("What do you think?"); liveCommit("Hey Ryan.");', context);
+  await vm.runInContext('liveCommit("What do you think?")', context);
+  await vm.runInContext('liveCommit("Hey Ryan.")', context);
   assert.deepEqual(replies, []);
-  vm.runInContext('liveCommit("Hey, Tina.");', context);
+  await vm.runInContext('liveCommit("Hey, Tina.")', context);
   assert.deepEqual(replies, ["Hey, Tina."]);
 });

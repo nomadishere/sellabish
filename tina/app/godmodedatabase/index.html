@@ -2188,22 +2188,46 @@ var namedWakeGate=window.createNamedWakeGate();
 function namedWakeRoute(agent){
   return JSON.stringify([me,conv,saved,agent])
 }
-function holdNamedWake(text,agent){
-  if(!me||!agent||agent==="ALL")return false;
-  var action=namedWakeGate.commit(namedWakeRoute(agent),text,agent);
-  if(action==="quiet"){
+async function namedWakeAction(text,agent,commit){
+  if(!me||!agent||agent==="ALL")return "reply";
+  var route=namedWakeRoute(agent),action;
+  if(me==="Woz"){
+    try{
+      var response=await api("/rest/v1/rpc/gm_tina_named_wake",{method:"POST",body:JSON.stringify({
+        p_conversation_id:conv,p_context_ref:saved,p_agent:agent,p_message:text,p_commit:commit
+      })});
+      if(!response.ok)return "unavailable";
+      action=await response.json();
+      if(!["quiet","hold","reply"].includes(action))return "unavailable";
+      if(commit)namedWakeGate.setQuiet(route,action!=="reply")
+    }catch(error){return "unavailable"}
+  }else if(commit){
+    action=namedWakeGate.commit(route,text,agent)
+  }else{
+    action=namedWakeGate.canSpeculate(route,text,agent)?"reply":"hold"
+  }
+  if(action==="quiet"&&commit){
     liveSpecCancel();
     cancelPlayback()
   }
-  return action!=="reply"
+  return action
 }
 async function send(text){
   if(ryanUploading||messageSending)return;
   if(dictating||(!talking&&recog))stopDictation(false);
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
-  if(value&&holdNamedWake(value,target)){
-    if(input.value===draft)input.value="";
-    return
+  if(value){
+    var route=namedWakeRoute(target);
+    messageSending=true;
+    var action=await namedWakeAction(value,target,true);
+    messageSending=false;
+    if(route!==namedWakeRoute(target))return;
+    if(action!=="reply"){
+      if(action==="unavailable")$("err2").textContent="Could not check quiet status. Try again.";
+      else if(input.value===draft)input.value="";
+      rearmTalk();
+      return
+    }
   }
   if(!text&&ryanQueue.length&&ryanQueueRoute===attachKey()&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
   if(!value){$("err2").textContent="Type a message first.";input.focus();return}
@@ -2563,8 +2587,14 @@ async function liveSpecStart(text){
   liveSpecCancel();
   var ag=AG.indexOf(target)>=0?target:"Tina";
   var ac=new AbortController();
-  var sp=live.spec={key:key,text:text,ac:ac,ag:ag,buf:[],shown:"",reply:"",done:false,adopted:false,dead:false,gen:0,t0:performance.now()};
+  var route=namedWakeRoute(ag);
+  var sp=live.spec={key:key,text:text,ac:ac,ag:ag,route:route,buf:[],shown:"",reply:"",done:false,adopted:false,dead:false,gen:0,t0:performance.now()};
   try{
+    if(await namedWakeAction(text,ag,false)!=="reply"){
+      if(live.spec===sp)liveSpecCancel();
+      return
+    }
+    if(sp.dead||route!==namedWakeRoute(ag))return;
     var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true,spec:true})});
     if(!r.ok)return;
     var rd=r.body.getReader(),dec=new TextDecoder(),buf="";
@@ -2586,7 +2616,8 @@ async function liveSpecStart(text){
 }
 function liveAdopt(text){
   var sp=live.spec;
-  if(!sp||sp.dead||sp.key!==specKey(text))return false;
+  var agent=AG.indexOf(target)>=0?target:"Tina";
+  if(!sp||sp.dead||sp.route!==namedWakeRoute(agent)||sp.key!==specKey(text))return false;
   clearTimeout(live.specT);
   liveStopPlayback();
   sp.adopted=true;sp.gen=live.pa.gen;
@@ -2616,12 +2647,20 @@ function livePartial(text){
     $("tx").value=live.draft+sep+text;
   }
 }
-function liveCommit(text){
+async function liveCommit(text){
   text=(text||"").trim();
   if(live.mode==="talk"){
     $("tx").value="";
     var agent=AG.indexOf(target)>=0?target:"Tina";
-    if(text&&holdNamedWake(text,agent))return;
+    var route=namedWakeRoute(agent), epoch=live.startId;
+    if(text){
+      var action=await namedWakeAction(text,agent,true);
+      if(route!==namedWakeRoute(AG.indexOf(target)>=0?target:"Tina")||epoch!==live.startId)return;
+      if(action!=="reply"){
+        if(action==="unavailable")$("err2").textContent="Could not check quiet status. Try again.";
+        return
+      }
+    }
     if(text.length>1){if(!liveAdopt(text)){liveSpecCancel();liveSend(text)}}
   }else if(text){
     var sep=live.draft&&!/\s$/.test(live.draft)?" ":"";
