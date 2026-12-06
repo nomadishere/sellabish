@@ -432,6 +432,19 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
 #today-view .today-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:.4em 0 .7rem}
 #live-library .today-header h2{margin:0}
 #today-view .today-navigation{margin:0;gap:10px}
+#today-view .today-recent-days{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 .5rem}
+#today-view .today-recent-days[hidden]{display:none}
+#today-view .today-recent-days a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+#today-calendar[hidden]{display:none}
+#today-view .today-calendar-nav{align-items:center;gap:6px}
+#today-calendar input[type="date"]{min-height:44px;width:9.4rem;max-width:100%;min-width:0;box-sizing:border-box;padding:5px 8px;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;font:inherit}
+#today-calendar .today-date-step{min-width:44px;padding:0 8px}
+html[data-mode=night] #today-calendar input[type="date"]{color-scheme:dark}
+#today-range{margin:.5rem 0 .9rem;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+#today-range-form{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+#today-range-form label{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+#today-range-list{margin:.25rem 0 .6rem;padding-left:20px}
+#today-range-list a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
 #today-view .today-chip{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;color:var(--chip-ink);background:var(--chip-fill);border:1px solid var(--chip-border);border-radius:13px;box-shadow:inset 0 1px 0 #ffffff26,inset 0 -7px 13px var(--chip-glow),0 0 9px var(--chip-glow)}
 #today-view .today-chat-chip{--chip-ink:#d8fff8;--chip-fill:#123837;--chip-border:#519f9d;--chip-glow:#40e0d04d}
 #today-view .today-library-chip{--chip-ink:#fff2ce;--chip-fill:#47351d;--chip-border:#b6955b;--chip-glow:#e3c06a47}
@@ -445,6 +458,18 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
 #today-view .today-library-symbol::before{left:0;border-radius:3px 1px 1px 3px;transform:skewY(9deg)}
 #today-view .today-library-symbol::after{right:0;border-radius:1px 3px 3px 1px;transform:skewY(-9deg)}
 #today-view .today-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:.25rem 0 .5rem;line-height:1.6}
+#today-view .today-edition{white-space:normal}
+.today-edition :is(h3,h4,h5,h6){margin:1.4em 0 .35em;color:var(--gold);line-height:1.25}
+.today-edition h3{font:600 1.45rem/1.2 Georgia,serif}
+.today-edition h4{font-size:1.15rem}
+.today-edition h5{font-size:1rem}
+.today-edition p{margin:.65em 0;white-space:pre-line}
+.today-edition :is(blockquote,pre){margin:1em 0 1em clamp(.35rem,3vw,1.25rem);padding:.7em .9em;border:1px solid var(--line);border-radius:8px;background:var(--in);box-shadow:0 3px 10px #0002}
+.today-edition blockquote{border-inline-start:3px solid var(--gold);white-space:pre-line}
+.today-edition pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.today-edition code{font-size:.9em}
+.today-edition a{color:var(--turq);text-decoration:underline;text-underline-offset:.16em}
+
 body.in:has(#bar-more[open]) #live-library:has(#today-view:not([hidden])),
 body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidden])){visibility:hidden}
 #today-view{min-width:0;max-width:100%;overflow-wrap:anywhere}
@@ -554,7 +579,30 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
           <button class="today-chip today-library-chip" id="today-return" type="button" aria-label="Back to Library"><span class="today-chip-symbol today-library-symbol" aria-hidden="true"></span></button>
         </nav>
       </header>
+      <nav class="today-recent-days" id="today-recent-days" aria-label="Recent day books" hidden>
+        <a id="today-yesterday">Yesterday</a>
+        <a id="today-day-before">Day before</a>
+      </nav>
       <p id="today-status" role="status"></p>
+      <div id="today-calendar" hidden>
+        <nav class="today-calendar-nav" aria-label="Today calendar">
+          <button class="pill today-date-step" id="today-date-previous" type="button" aria-label="Previous day">‹</button>
+          <input id="today-date" type="date" aria-label="Day" min="0001-01-01" max="9999-12-31">
+          <button class="pill today-date-step" id="today-date-next" type="button" aria-label="Next day">›</button>
+          <button class="pill" id="today-date-reset" type="button">Today</button>
+          <a href="./inner-work-out-loud/">Inner Work, Out Loud</a>
+        </nav>
+        <details id="today-range">
+          <summary>Find saved days in a date range</summary>
+          <form id="today-range-form">
+            <label>Start date<input id="today-range-start" type="date" min="0001-01-01" max="9999-12-31" required></label>
+            <label>End date<input id="today-range-end" type="date" min="0001-01-01" max="9999-12-31" required></label>
+            <button class="pill" type="submit">Show saved days</button>
+          </form>
+          <p id="today-range-status" role="status"></p>
+          <ul id="today-range-list" aria-label="Saved days"></ul>
+        </details>
+      </div>
       <button class="pill" id="today-retry" type="button" hidden>Try again</button>
       <form id="today-capture-form" hidden>
         <label for="today-turn-text">Add a private turn</label>
@@ -1156,7 +1204,7 @@ function openLibrary(){
 }
 $("blib").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
-var todayRequest=0;
+var todayRequest=0,todayCalendarDay=null,todaySavedDates=[],todayRangeSelection=null;
 var todayCaptureExperience=null,todayCaptureEpoch=0,todayCaptureRetry=null,todayJobWatch=null,todayJobTimer=null;
 function resetTodayCapture(){
   todayCaptureEpoch++;
@@ -1171,13 +1219,19 @@ function resetTodayCapture(){
   $("today-capture-status").textContent="";
 }
 function todayCaptureActive(){
-  return S&&me==="Woz"&&todayCaptureExperience!==null&&!$("today-capture-form").hidden&&!$("today-view").hidden&&!$("live-library").hidden;
+  var route=todayRoute(location.hash);
+  return S&&me==="Woz"&&route&&!route.day&&todayCaptureExperience!==null&&
+    !$("today-capture-form").hidden&&!$("today-view").hidden&&!$("live-library").hidden;
+}
+function suspendTodayCapture(){
+  clearTimeout(todayJobTimer);
+  $("today-capture-form").hidden=true;
 }
 function todayCaptureStatus(label){$("today-capture-status").textContent=label}
 function scheduleTodayJob(watch,delay){
   if(todayJobWatch!==watch)return;
   clearTimeout(todayJobTimer);
-  if(!watch.done&&!document.hidden)todayJobTimer=setTimeout(function(){readTodayJob(watch)},delay);
+  if(!watch.done&&!document.hidden&&todayCaptureActive())todayJobTimer=setTimeout(function(){readTodayJob(watch)},delay);
 }
 function watchTodayJob(id){
   clearTimeout(todayJobTimer);
@@ -1241,6 +1295,7 @@ $("today-capture-form").onsubmit=async function(event){
   event.preventDefault();
   if(!todayCaptureActive()||$("today-capture-submit").disabled)return;
   var epoch=todayCaptureEpoch,area=$("today-turn-text"),button=$("today-capture-submit"),words=area.value;
+  function isCurrent(){return S&&me==="Woz"&&epoch===todayCaptureEpoch}
   if(!words.trim()||Array.from(words).length>4000){todayCaptureStatus("Enter 1 to 4,000 characters.");return;}
   if(!todayCaptureRetry||todayCaptureRetry.words!==words){
     todayCaptureRetry={client:crypto.randomUUID(),words:words};
@@ -1255,34 +1310,160 @@ $("today-capture-form").onsubmit=async function(event){
     var response=await api("/rest/v1/rpc/gm_indra_today_capture",{method:"POST",cache:"no-store",body:JSON.stringify({
       p_experience_id:todayCaptureExperience,p_client_id:submission.client,p_body:submission.words
     })});
-    if(epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    if(!isCurrent())return;
     if(response.status===401||response.status===403){
-      todayCaptureStatus("Sign in again to save this turn.");
+      lockToday("Sign in again to save this turn.");
       return;
     }
     if(!response.ok)throw new Error("Today capture unavailable");
     var saved=await response.json();
-    if(epoch!==todayCaptureEpoch||!todayCaptureActive())return;
+    if(!isCurrent())return;
     if(!saved||!Number.isSafeInteger(saved.job_id))throw new Error("Today capture receipt unavailable");
     todayCaptureRetry=null;
     area.value="";
     todayCaptureStatus("Saved to Level Zero. Waiting for Indra.");
     watchTodayJob(saved.job_id);
-    loadToday();
+    if(todayCaptureActive())loadToday();
   }catch(error){
-    if(epoch===todayCaptureEpoch&&todayCaptureActive())todayCaptureStatus("Could not confirm the save. Tap Save turn again to retry safely.");
+    if(!isCurrent())return;
+    if(error.status===400||error.status===401||error.status===403)lockToday("Sign in again to save this turn.");
+    else todayCaptureStatus("Could not confirm the save. Tap Save turn again to retry safely.");
   }finally{
     if(epoch===todayCaptureEpoch){area.disabled=false;button.disabled=false;}
   }
 };
 function clearToday(){
   todayRequest++;
+  clearTodayCalendar();
   resetTodayCapture();
   $("today-content").replaceChildren();
   $("today-status").textContent="";
   $("today-retry").hidden=true;
 }
-function isTodayRoute(){return /^#today(?:-level-[012])?$/.test(location.hash)}
+function lockToday(label){
+  clearToday();
+  $("today-status").textContent=label;
+}
+function validTodayDay(day){
+  if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+  var parsed=new Date(day+"T12:00:00Z");
+  return Number.isFinite(parsed.getTime())&&parsed.getUTCFullYear()>0&&parsed.toISOString().slice(0,10)===day;
+}
+function todayRoute(hash){
+  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-level-([012]))?$/.exec(hash);
+  if(!match)return null;
+  var day=match[1]||null;
+  if(day&&!validTodayDay(day))return null;
+  return {day:day,level:match[2]??null};
+}
+function isTodayRoute(){return todayRoute(location.hash)!==null}
+function todayDateLabel(day){
+  return new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeZone:"America/Denver"})
+    .format(new Date(day+"T12:00:00Z"));
+}
+function todayNeighbor(day,step){
+  if(!validTodayDay(day))return null;
+  var date=new Date(day+"T12:00:00Z");
+  date.setUTCDate(date.getUTCDate()+step);
+  var year=date.getUTCFullYear();
+  return year<1||year>9999?null:date.toISOString().slice(0,10);
+}
+function syncTodayCalendar(){
+  var route=todayRoute(location.hash),day=route?.day||todayCalendarDay;
+  $("today-date").value=day||"";
+  $("today-date-previous").disabled=!todayNeighbor(day,-1);
+  $("today-date-next").disabled=!todayNeighbor(day,1);
+  $("today-date-reset").disabled=!route?.day;
+}
+function drawRecentTodayDays(){
+  var mountainParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"})
+    .formatToParts(new Date());
+  var calendarDay=["year","month","day"].map(function(key){
+    return mountainParts.find(function(part){return part.type===key}).value
+  }).join("-");
+  var dateLabel=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",timeZone:"America/Denver"});
+  [["today-yesterday","Yesterday",-1],["today-day-before","Day before",-2]].forEach(function(item){
+    var link=$(item[0]),day=todayNeighbor(calendarDay,item[2]);
+    link.href="#today-"+day;
+    link.textContent=item[1]+" · "+dateLabel.format(new Date(day+"T12:00:00Z"));
+    if(todayCalendarDay===day)link.setAttribute("aria-current","date");
+    else link.removeAttribute("aria-current")
+  });
+  $("today-recent-days").hidden=false
+}
+function clearTodayCalendar(){
+  todayCalendarDay=null;
+  todaySavedDates=[];
+  todayRangeSelection=null;
+  $("today-calendar").hidden=true;
+  $("today-recent-days").hidden=true;
+  $("today-range").open=false;
+  $("today-range-form").reset();
+  $("today-range-status").textContent="";
+  $("today-range-list").replaceChildren();
+  syncTodayCalendar();
+}
+function renderTodayRange(){
+  var list=$("today-range-list"),status=$("today-range-status");
+  list.replaceChildren();
+  if(!todayRangeSelection){status.textContent="";return}
+  var matching=todaySavedDates.filter(function(saved){
+    return saved.day>=todayRangeSelection.start&&saved.day<=todayRangeSelection.end;
+  });
+  status.textContent=matching.length?matching.length+" saved "+(matching.length===1?"day":"days"):"No saved days in that range.";
+  matching.forEach(function(saved){
+    var item=document.createElement("li"),link=todayElement("a",todayDateLabel(saved.day));
+    link.href="#today-"+saved.day+(saved.level===null?"":"-level-"+saved.level);
+    item.append(link);
+    list.append(item);
+  });
+}
+function drawTodayCalendar(data){
+  todayCalendarDay=data.day;
+  var dates=new Map();
+  if(Array.isArray(data.index))data.index.forEach(function(saved){
+    if(!validTodayDay(saved?.day)||dates.has(saved.day))return;
+    var levels=Array.isArray(saved.available_levels)?saved.available_levels:[];
+    var level=[1,2,0].find(function(candidate){return levels.includes(candidate)})??null;
+    dates.set(saved.day,{day:saved.day,level:level});
+  });
+  var next=Array.from(dates.values()).sort(function(a,b){return b.day.localeCompare(a.day)});
+  if(JSON.stringify(next)!==JSON.stringify(todaySavedDates)){
+    todaySavedDates=next;
+    if(todayRangeSelection)renderTodayRange();
+  }
+  $("today-calendar").hidden=false;
+  drawRecentTodayDays();
+  syncTodayCalendar();
+  if(!$("today-range-start").value)$("today-range-start").value=data.day;
+  if(!$("today-range-end").value)$("today-range-end").value=data.day;
+}
+function goToTodayDate(day){
+  if(S&&me==="Woz"&&validTodayDay(day))location.hash="#today-"+day;
+}
+$("today-date").onchange=function(){goToTodayDate(this.value);syncTodayCalendar()};
+$("today-date-previous").onclick=function(){goToTodayDate(todayNeighbor(todayRoute(location.hash)?.day||todayCalendarDay,-1))};
+$("today-date-next").onclick=function(){goToTodayDate(todayNeighbor(todayRoute(location.hash)?.day||todayCalendarDay,1))};
+$("today-date-reset").onclick=function(){if(S&&me==="Woz")location.hash="#today"};
+$("today-range-form").onsubmit=function(event){
+  event.preventDefault();
+  if(!S||me!=="Woz"||$("today-calendar").hidden)return;
+  var start=$("today-range-start").value,end=$("today-range-end").value;
+  if(!validTodayDay(start)||!validTodayDay(end)||end<start){
+    todayRangeSelection=null;
+    $("today-range-list").replaceChildren();
+    $("today-range-status").textContent="Choose an end date on or after the start date.";
+    return;
+  }
+  todayRangeSelection={start:start,end:end};
+  renderTodayRange();
+};
+$("today-range").addEventListener("keydown",function(event){
+  if(event.key!=="Escape"||!this.open)return;
+  event.preventDefault();
+  this.open=false;
+  this.querySelector("summary").focus();
+});
 function setLibraryPane(today){
   $("library-main").hidden=today;
   $("today-view").hidden=!today;
@@ -1352,6 +1533,82 @@ function todaySourceLinks(data,root){
   });
   root.append(nav);
 }
+function todayEditionInline(container,source,day){
+  var tokens=/\[([^\]\n]+)\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+  var end=0;
+  for(var token of source.matchAll(tokens)){
+    container.append(source.slice(end,token.index));
+    if(token[3]){
+      container.append(todayElement("code",token[3]));
+    }else if(token[4]){
+      container.append(todayElement("strong",token[4]));
+    }else{
+      var href=token[2];
+      var local=/^#today-\d{4}-\d{2}-\d{2}(?:-level-[0-2])?$/.test(href);
+      var chat=/^codex:\/\/threads\/[\da-f-]{36}$/i.test(href);
+      var external=false;
+      try{
+        var url=new URL(href);
+        var edition=url.hash.match(/^#today-level-([0-2])$/);
+        if(edition&&url.origin===location.origin&&url.pathname===location.pathname){
+          href="#today-"+day+"-level-"+edition[1];
+          local=true;
+        }else{
+          external=url.protocol==="https:"&&!url.username&&!url.password;
+        }
+      }catch(error){}
+      if(local||chat||external){
+        var link=todayElement("a",token[1]);
+        link.href=href;
+        if(external){
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+        }
+        container.append(link);
+      }else{
+        container.append(token[0]);
+      }
+    }
+    end=token.index+token[0].length;
+  }
+  container.append(source.slice(end));
+}
+function todayEditionBody(source,day){
+  var body=document.createElement("div");
+  body.className="today-body today-edition";
+  var blocks=/^(#{1,6})[ \t]+(.+)$|^>[ \t]?(.*)$|^```[ \t]*[\w-]*[ \t]*$/;
+  var lines=source.split(/\r?\n/),index=0;
+  while(index<lines.length){
+    var line=lines[index++];
+    if(!line.trim())continue;
+    var block=line.match(blocks),node,content=line;
+    if(block&&block[1]){
+      node=document.createElement("h"+Math.min(6,block[1].length+2));
+      content=block[2];
+    }else if(block&&block[3]!==undefined){
+      node=document.createElement("blockquote");
+      var quoted=[block[3]];
+      while(index<lines.length&&lines[index].startsWith(">"))quoted.push(lines[index++].replace(/^>[ \t]?/,""));
+      content=quoted.join("\n");
+    }else if(block){
+      node=document.createElement("pre");
+      var code=[];
+      while(index<lines.length&&!/^```[ \t]*$/.test(lines[index]))code.push(lines[index++]);
+      if(index<lines.length)index++;
+      node.append(todayElement("code",code.join("\n")));
+      body.append(node);
+      continue;
+    }else{
+      node=document.createElement("p");
+      var paragraph=[line];
+      while(index<lines.length&&lines[index].trim()&&!blocks.test(lines[index]))paragraph.push(lines[index++]);
+      content=paragraph.join("\n");
+    }
+    todayEditionInline(node,content,day);
+    body.append(node);
+  }
+  return body;
+}
 function todayBooks(data,root){
   var books=data.l0?[{level:0,body_md:data.l0.body_md}]:[];
   books=books.concat(data.editions.filter(function(edition){return edition.level===1||edition.level===2}));
@@ -1374,11 +1631,12 @@ function todayBooks(data,root){
       files.append(todayExternalLink("Open edition in Drive",drive));
       details.append(files);
     }
-    var copy=todayElement("div",book.body_md||"This edition has no text.");
-    copy.className="today-body";
+    var source=book.body_md||"This edition has no text.";
+    var copy=book.level===0?todayElement("div",source):todayEditionBody(source,data.day);
+    if(book.level===0)copy.className="today-body";
     details.append(copy);
     var link=todayElement("a",labels[book.level]);
-    link.href="#"+details.id;
+    link.href="#today-"+data.day+"-level-"+book.level;
     link.onclick=function(event){
       if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       event.preventDefault();
@@ -1394,41 +1652,48 @@ function todayBooks(data,root){
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
-  var date=new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeZone:"America/Denver"});
-  $("today-status").textContent=[date.format(new Date(data.day+"T12:00:00Z")),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
+  $("today-status").textContent=[todayDateLabel(data.day),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
+  drawTodayCalendar(data);
   todaySourceLinks(data,root);
   todayBooks(data,root);
+  if(todayRoute(location.hash)?.day){suspendTodayCapture();return}
   var captureId=data.window.is_open&&data.experience&&data.experience.status==="open"&&Number.isSafeInteger(data.experience.id)?data.experience.id:null;
   if(captureId!==todayCaptureExperience)resetTodayCapture();
   todayCaptureExperience=captureId;
   $("today-capture-form").hidden=captureId===null;
-  if(captureId!==null&&!todayJobWatch)watchTodayJob(null);
+  if(captureId!==null){
+    if(todayJobWatch)readTodayJob(todayJobWatch);
+    else if(!$("today-capture-submit").disabled)watchTodayJob(null);
+  }
 }
 async function loadToday(inPlace){
   if(!S||me!=="Woz"||$("today-view").hidden)return;
+  var route=todayRoute(location.hash);
+  if(!route)return;
   var request=++todayRequest,note=$("today-status"),content=$("today-content");
+  function isCurrent(){return S&&me==="Woz"&&request===todayRequest&&!$("today-view").hidden&&todayRoute(location.hash)?.day===route.day}
   if(inPlace!==true){
     content.replaceChildren();
     note.textContent="Loading Today…";
   }
   $("today-retry").hidden=true;
   try{
-    var response=await api("/rest/v1/rpc/gm_indra_today",{method:"POST",body:"{}",cache:"no-store"});
+    var body=route.day?JSON.stringify({p_day:route.day}):"{}";
+    var response=await api("/rest/v1/rpc/gm_indra_today",{method:"POST",body:body,cache:"no-store"});
     var data=await response.json().catch(function(){return null});
-    if(request!==todayRequest||$("today-view").hidden)return;
+    if(!isCurrent())return;
     if(response.status===401||response.status===403||data&&data.code==="42501"){
-      resetTodayCapture();
-      content.replaceChildren();
-      note.textContent="Today is available to the owner.";
+      lockToday("Today is available to the owner.");
       return;
     }
     if(!response.ok||!data||data.schema_version!==1||!data.window||
-        !/^\d{4}-\d{2}-\d{2}$/.test(data.day||"")||!Array.isArray(data.editions)){
+        !validTodayDay(data.day)||(route.day&&data.day!==route.day)||!Array.isArray(data.editions)){
       throw new Error("Today unavailable");
     }
     var opened=Array.from(content.querySelectorAll("details[open]"),function(book){return book.id});
-    var requestedBook=!content.children.length&&/^#(today-level-[012])$/.exec(location.hash);
-    if(requestedBook)opened.push(requestedBook[1]);
+    var selected=todayRoute(location.hash)?.level;
+    var requestedBook=!content.children.length&&selected!=null?"today-level-"+selected:null;
+    if(requestedBook)opened.push(requestedBook);
     var focusedBook=document.activeElement.closest("details");
     focusedBook=focusedBook&&content.contains(focusedBook)?focusedBook.id:null;
     var scrollPosition=$("live-library").scrollTop;
@@ -1437,25 +1702,33 @@ async function loadToday(inPlace){
     opened.forEach(function(id){var book=$(id);if(book)book.open=true});
     if(focusedBook&&$(focusedBook))$(focusedBook).querySelector("summary").focus({preventScroll:true});
     if(inPlace===true)$("live-library").scrollTop=scrollPosition;
-    else if(requestedBook&&$(requestedBook[1]))$(requestedBook[1]).scrollIntoView({block:"start"});
+    else if(requestedBook&&$(requestedBook))$(requestedBook).scrollIntoView({block:"start"});
   }catch(error){
-    if(request!==todayRequest||$("today-view").hidden)return;
+    if(!isCurrent())return;
     var expired=error.status===400||error.status===401||error.status===403;
-    if(expired)resetTodayCapture();
-    if(expired||inPlace!==true)content.replaceChildren();
-    note.textContent=expired?"Sign in again to open Today.":"Today is unavailable right now.";
-    $("today-retry").hidden=expired;
+    if(expired){lockToday("Sign in again to open Today.");return}
+    if(inPlace!==true)content.replaceChildren();
+    note.textContent="Today is unavailable right now.";
+    $("today-retry").hidden=false;
   }
 }
 function openToday(){
   if(!S||me!=="Woz")return;
+  var calendarHasFocus=!$("today-view").hidden&&$("today-calendar").contains(document.activeElement);
   stopLibraryRefresh();
   setLibraryPane(true);
   showLibrarySurface();
   $("live-library").scrollTop=0;
-  $("today-heading").focus({preventScroll:true});
+  if(!calendarHasFocus)$("today-heading").focus({preventScroll:true});
+  syncTodayCalendar();
   loadToday();
 }
+window.addEventListener("hashchange",function(event){
+  if(!S||me!=="Woz"||new URL(event.newURL).hash!==location.hash)return;
+  var before=todayRoute(new URL(event.oldURL).hash),after=todayRoute(location.hash);
+  if(after){if(after.day)suspendTodayCapture();openToday()}
+  else if(before&&!$("live-library").hidden)closeLibrary();
+});
 $("library-today-open").onclick=function(event){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
