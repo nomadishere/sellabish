@@ -2462,7 +2462,7 @@ function namedWakeRoute(agent){
   return JSON.stringify([me,conv,saved,agent])
 }
 async function namedWakeAction(text,agent,commit){
-  if(!me||!agent||agent==="ALL")return "reply";
+  if(!me||AG.indexOf(agent)<0)return "reply";
   var route=namedWakeRoute(agent),action;
   var immediateQuiet=commit&&namedWakeGate.isQuietCue(text,agent);
   if(immediateQuiet){

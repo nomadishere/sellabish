@@ -70,6 +70,8 @@ test("typing the cue holds committed speech until the addressed wake", async () 
   const voiceCommit = page.slice(page.indexOf("async function liveCommit("), page.indexOf("function liveStop(){"));
   vm.runInContext(composer + voiceCommit, context);
 
+  assert.equal(await vm.runInContext('namedWakeAction("Be quiet", "Alexandra", true)', context), "reply");
+  assert.equal(await vm.runInContext('namedWakeAction("Be quiet", "ALL", true)', context), "reply");
   const pendingSend = vm.runInContext("send()", context);
   assert.equal(cancelledPlayback, 1);
   await pendingSend;
