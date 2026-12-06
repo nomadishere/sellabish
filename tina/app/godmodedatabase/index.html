@@ -590,7 +590,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
           <input id="today-date" type="date" aria-label="Day" min="0001-01-01" max="9999-12-31">
           <button class="pill today-date-step" id="today-date-next" type="button" aria-label="Next day">›</button>
           <button class="pill" id="today-date-reset" type="button">Today</button>
-          <a href="./inner-work-out-loud/">Inner Work, Out Loud</a>
+          <a id="today-inner-work" href="./inner-work-out-loud/">Inner Work, Out Loud</a>
         </nav>
         <details id="today-range">
           <summary>Find saved days in a date range</summary>
@@ -1420,6 +1420,7 @@ function renderTodayRange(){
 }
 function drawTodayCalendar(data){
   todayCalendarDay=data.day;
+  $("today-inner-work").href="./inner-work-out-loud/"+(data.day==="2026-12-05"?"?rewind=2026-12-05":"");
   var dates=new Map();
   if(Array.isArray(data.index))data.index.forEach(function(saved){
     if(!validTodayDay(saved?.day)||dates.has(saved.day))return;
