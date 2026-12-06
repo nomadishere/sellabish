@@ -2088,11 +2088,13 @@ var managedChoices={
   "ryan-and-codex":{label:"Ryan and Codex",recipient:"both",senders:["my-ryan","codex-ryan"]}
 };
 var managedNames={"codex-ryan":"Codex","my-ryan":"Ryan"};
-var managedStates={pending:"Queued",claimed:"Working",replied:"Replied",failed:"Failed",unavailable:"Unavailable"};
+var managedStates={pending:"Queued",claimed:"Working",replied:"Replied",failed:"Failed",unavailable:"Unavailable",held:"Held"};
 var managedCapabilities={},managedMessages=new Map(),managedReplies=new Map();
 var managedRetry=null,managedStatusBusy=false,managedCursor=0n;
-function managedParticipants(selection){
-  return managedChoices[selection].senders.map(function(sender){return {sender:sender,state:"pending"}});
+function managedParticipants(selection,admitted){
+  return managedChoices[selection].senders.map(function(sender){
+    return {sender:sender,state:admitted&&!admitted.includes(sender)?"held":"pending"}
+  });
 }
 function restoreManagedTarget(){
   try{
@@ -2167,7 +2169,9 @@ function readManagedRow(row){
     var selection=row.recipient==="both"?"ryan-and-codex":row.recipient==="codex-ryan"?"codex":null;
     if(selection&&(row.author==="justin"||row.author==="codex-relay")){
       var message=managedMessages.get(id);
-      if(!message)managedMessages.set(id,{roomId:id,selection:selection,author:row.author,body:row.body,participants:managedParticipants(selection)});
+      if(!message)managedMessages.set(id,{roomId:id,selection:selection,author:row.author,body:row.body,
+        id:row.managed_group_client_id,group:!!row.managed_group_client_id,
+        participants:managedParticipants(selection,row.managed_group_admitted)});
     }
   }else if(row.recipient==="justin"&&Object.hasOwn(managedNames,row.author)){
     var parent=String(row.reply_to),replies=managedReplies.get(parent)||new Map();
@@ -2209,7 +2213,7 @@ async function refreshManagedStatus(){
     });
     for(var message of active){
       if(!managedChoice()||message.selection!==target)break;
-      acceptManagedStatus(message,await managedRpc("gm_tina_target_status",{p_message_id:message.id}));
+      acceptManagedStatus(message,await managedRpc(message.group?"gm_tina_managed_group_status":"gm_tina_target_status",{p_message_id:message.id}));
     }
     if(managedChoice()&&managedCapabilities[target]===true)$("managed-status").textContent="";
   }catch(error){
@@ -2227,14 +2231,25 @@ async function sendManaged(selection,body,draft){
     $("err2").textContent="Confirm the earlier "+managedChoices[managedRetry.selection].label+" send by retrying its original message.";
     return;
   }
-  var message=managedRetry||{id:crypto.randomUUID(),selection:selection,body:body,participants:[]};
+  var message=managedRetry||{id:crypto.randomUUID(),selection:selection,body:body,participants:[],group:selection==="ryan-and-codex"};
   managedRetry=message;
   messageSending=true;$("send").disabled=true;$("err2").textContent="";
   try{
-    var roomId=String(await managedRpc("gm_ryan_room_post",{p_client_id:message.id,p_recipient:choice.recipient,p_body:body}));
+    var receipt=message.group
+      ? await managedRpc("gm_tina_managed_group_post",{p_client_id:message.id,p_body:body})
+      : await managedRpc("gm_ryan_room_post",{p_client_id:message.id,p_recipient:choice.recipient,p_body:body});
+    if(message.group&&(!Array.isArray(receipt?.admitted)||receipt.admitted.some(function(sender){return !choice.senders.includes(sender)})))
+      throw Error("Invalid group admission receipt");
+    if(message.group&&receipt.room_id===null&&receipt.admitted.length===0){
+      managedRetry=null;
+      if(managedRoute()&&target===selection&&input.value===draft)input.value="";
+      refreshManagedStatus();
+      return
+    }
+    var roomId=String(message.group?receipt.room_id:receipt);
     if(!/^[1-9][0-9]*$/.test(roomId))throw Error("Invalid Room receipt");
     message.roomId=roomId;
-    acceptManagedStatus(message,{message_id:message.id,participants:managedParticipants(selection)});
+    acceptManagedStatus(message,{message_id:message.id,participants:managedParticipants(selection,message.group?receipt.admitted:null)});
     linkManagedReplies(message);
     refreshManagedStatus();
     managedRetry=null;
@@ -2532,6 +2547,7 @@ async function sendRyanAttachment(text){
 var messageSending=false;
 var namedWakeGate=window.createNamedWakeGate();
 function managedCodexWake(agent){return agent==="codex"&&managedRoute()}
+function managedSpeechRoute(){return (target==="codex"||target==="ryan-and-codex")&&managedRoute()}
 function namedWakeRoute(agent){
   return JSON.stringify([me,conv,managedCodexWake(agent)?"managed:codex":saved,agent])
 }
@@ -2942,7 +2958,7 @@ function liveSpecFinish(sp){
     }).catch(function(){})
 }
 async function liveSpecStart(text){
-  if(managedCodexWake(target))return;
+  if(managedSpeechRoute())return;
   var key=specKey(text);
   if(live.spec&&live.spec.key===key)return;
   liveSpecCancel();
@@ -2999,9 +3015,9 @@ function liveAdopt(text){
 }
 function livePartial(text){
   if(live.mode==="talk"){
-    if(managedCodexWake(target)){
+    if(managedSpeechRoute()){
       liveSpecCancel();
-      if(namedWakeGate.canSpeculate(namedWakeRoute(target),text,"Codex"))$("tx").value=text;
+      if(target==="codex"&&namedWakeGate.canSpeculate(namedWakeRoute(target),text,"Codex"))$("tx").value=text;
       return
     }
     var agent=AG.indexOf(target)>=0?target:"Tina";
@@ -3023,7 +3039,7 @@ async function liveCommit(text){
   text=(text||"").trim();
   if(live.mode==="talk"){
     $("tx").value="";
-    if(managedCodexWake(target)){
+    if(managedSpeechRoute()){
       liveSpecCancel();
       if(text)await send(text);
       return

@@ -136,3 +136,51 @@ test("managed Codex uses one quiet gate for typed and transcribed text", async (
   await vm.runInContext("send()", context);
   assert.equal(dispatched.length, 1);
 });
+
+test("managed group uses the recipient receipt for typed and transcribed input", async () => {
+  const page = fs.readFileSync(require("node:path").join(__dirname, "index.html"), "utf8");
+  const input = { value: "Stop listening." };
+  const calls = [];
+  const receipts = [];
+  const context = vm.createContext({
+    window: { createNamedWakeGate: createGate },
+    $: () => input,
+    me: "Woz",
+    conv: "Main Conversation",
+    DEF: "Main Conversation",
+    saved: null,
+    target: "ryan-and-codex",
+    AG: ["Tina", "Ryan"],
+    live: { mode: "talk" },
+    ryanUploading: false,
+    ryanQueue: [],
+    dictating: false,
+    talking: true,
+    recog: null,
+    crypto: require("node:crypto"),
+    liveSpecCancel() {},
+    rearmTalk() {},
+    liveSend() { assert.fail("managed group speech must not reach Tina Voice"); },
+  });
+  const routes = page.slice(page.indexOf("var managedChoices={"), page.indexOf("async function managedRpc("));
+  const sendManaged = page.slice(page.indexOf("async function sendManaged("), page.indexOf("function chips()"));
+  const send = page.slice(page.indexOf("var messageSending=false;"), page.indexOf('$("send").onclick=function(){send()}'));
+  const speech = page.slice(page.indexOf("function livePartial("), page.indexOf("function liveStop(){"));
+  vm.runInContext(routes + sendManaged + send + speech, context);
+  context.managedRpc = async (name, request) => {
+    assert.equal(name, "gm_tina_managed_group_post");
+    calls.push(request.p_body);
+    return calls.length===1?{room_id:null,admitted:[]}:{room_id:"73",admitted:["codex-ryan"]};
+  };
+  context.linkManagedReplies = () => {};
+  context.refreshManagedStatus = () => {};
+  context.acceptManagedStatus = (message, receipt) => receipts.push(JSON.parse(JSON.stringify(receipt.participants)));
+  vm.runInContext('managedCapabilities["ryan-and-codex"]=true', context);
+
+  await vm.runInContext("send()", context);
+  assert.equal(input.value, "");
+  assert.deepEqual(receipts, []);
+  await vm.runInContext('liveCommit("Hey, Codex.")', context);
+  assert.deepEqual(calls, ["Stop listening.", "Hey, Codex."]);
+  assert.deepEqual(receipts, [[{ sender: "my-ryan", state: "held" }, { sender: "codex-ryan", state: "pending" }]]);
+});
