@@ -1,0 +1,69 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const test = require("node:test");
+const vm = require("node:vm");
+const createGate = require("./named-wake.js");
+
+test("direct quiet and named wake govern both inputs to the same route", () => {
+  const gate = createGate();
+  const route = "same signed-in conversation and agent";
+
+  assert.equal(gate.canSpeculate(route, "Please stop listening", "Tina"), false);
+  assert.equal(gate.isQuiet(route), false);
+  assert.equal(gate.commit(route, "Can you please stop listening for now?", "Tina"), "quiet");
+  assert.equal(gate.canSpeculate(route, "Hey, Tina", "Tina"), false);
+  assert.equal(gate.commit(route, "Can you hear me?", "Tina"), "hold");
+  assert.equal(gate.commit(route, "Hey Ryan.", "Tina"), "hold");
+  assert.equal(gate.commit(route, "Hey TinaBot.", "Tina"), "hold");
+  assert.equal(gate.commit(route, "“Hey, Tina.”", "Tina"), "hold");
+  assert.equal(gate.commit(route, "Hey, Tina.", "Tina"), "reply");
+  assert.equal(gate.canSpeculate(route, "Let's continue now", "Tina"), true);
+});
+
+test("quoted cues and quiet in other agents, chats and accounts stay separate", () => {
+  const gate = createGate();
+  assert.equal(gate.commit("one", "I said be quiet yesterday", "Professor Indra"), "reply");
+  assert.equal(gate.commit("one", "Hey Professor Indra, be quiet please.", "Professor Indra"), "quiet");
+  for (const route of ["different agent", "different chat", "different account"]) {
+    assert.equal(gate.commit(route, "Let's continue", "Professor Indra"), "reply");
+    assert.equal(gate.isQuiet("one"), true);
+  }
+  assert.equal(gate.commit("one", "Hey Indra.", "Professor Indra"), "hold");
+  assert.equal(gate.commit("one", "Hey, Professor Indra, please continue.", "Professor Indra"), "reply");
+});
+
+test("typing the cue holds committed speech until the addressed wake", async () => {
+  const page = fs.readFileSync(require("node:path").join(__dirname, "index.html"), "utf8");
+  const input = { value: "Please be quiet" };
+  const replies = [];
+  let cancelledPlayback = 0;
+  const context = vm.createContext({
+    window: { createNamedWakeGate: createGate },
+    $: () => input,
+    me: "Fixture owner",
+    conv: "Test conversation",
+    saved: null,
+    target: "Tina",
+    AG: ["Tina", "Ryan"],
+    live: { mode: "talk", draft: "" },
+    ryanUploading: false,
+    dictating: false,
+    talking: true,
+    recog: null,
+    liveSpecCancel() {},
+    liveAdopt() { return false; },
+    liveSend(text) { replies.push(text); },
+    cancelPlayback() { cancelledPlayback++; },
+  });
+  const composer = page.slice(page.indexOf("var messageSending=false;"), page.indexOf('$("send").onclick=function(){send()}'));
+  const voiceCommit = page.slice(page.indexOf("function liveCommit("), page.indexOf("function liveStop(){"));
+  vm.runInContext(composer + voiceCommit, context);
+
+  await vm.runInContext("send()", context);
+  assert.equal(cancelledPlayback, 1);
+  assert.equal(input.value, "");
+  vm.runInContext('liveCommit("What do you think?"); liveCommit("Hey Ryan.");', context);
+  assert.deepEqual(replies, []);
+  vm.runInContext('liveCommit("Hey, Tina.");', context);
+  assert.deepEqual(replies, ["Hey, Tina."]);
+});

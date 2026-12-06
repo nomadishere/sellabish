@@ -615,6 +615,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 </dialog>
 <script src="./sensors.js" defer></script>
 <script src="./listen-light.js?v=1"></script>
+<script src="./named-wake.js?v=1"></script>
 <script src="./live-push.js?v=1" defer></script>
 <script src="./chip-status.js?v=1" defer></script>
 <script>
@@ -2183,10 +2184,27 @@ async function sendRyanAttachment(text){
   finally{ryanUploading=false;$("send").disabled=false;updateRyanAttachment();rearmTalk()}
 }
 var messageSending=false;
+var namedWakeGate=window.createNamedWakeGate();
+function namedWakeRoute(agent){
+  return JSON.stringify([me,conv,saved,agent])
+}
+function holdNamedWake(text,agent){
+  if(!me||!agent||agent==="ALL")return false;
+  var action=namedWakeGate.commit(namedWakeRoute(agent),text,agent);
+  if(action==="quiet"){
+    liveSpecCancel();
+    cancelPlayback()
+  }
+  return action!=="reply"
+}
 async function send(text){
   if(ryanUploading||messageSending)return;
   if(dictating||(!talking&&recog))stopDictation(false);
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
+  if(value&&holdNamedWake(value,target)){
+    if(input.value===draft)input.value="";
+    return
+  }
   if(!text&&ryanQueue.length&&ryanQueueRoute===attachKey()&&ryanAttachmentActive()){await sendRyanAttachment(value);return}
   if(!value){$("err2").textContent="Type a message first.";input.focus();return}
   if(managedChoice()){await sendManaged(target,value,draft);return}
@@ -2233,6 +2251,7 @@ function cancelPlayback(){
 }
 var WH=false;
 function speak(who,text,id){
+  if(me&&namedWakeGate.isQuiet(namedWakeRoute(who)))return;
   if(!sound||!text||AG.indexOf(who)<0||!id||spokenReplies.has(id)||aq.some(function(item){return item.id===id}))return;
   aq.push({id:id,tries:0});pump()
 }
@@ -2582,6 +2601,11 @@ function liveAdopt(text){
 }
 function livePartial(text){
   if(live.mode==="talk"){
+    var agent=AG.indexOf(target)>=0?target:"Tina";
+    if(!namedWakeGate.canSpeculate(namedWakeRoute(agent),text,agent)){
+      liveSpecCancel();
+      return
+    }
     if(liveSpeaking()&&text.trim().split(/\s+/).length>=2)liveStopPlayback();
     $("tx").value=text;
     clearTimeout(live.specT);
@@ -2596,6 +2620,8 @@ function liveCommit(text){
   text=(text||"").trim();
   if(live.mode==="talk"){
     $("tx").value="";
+    var agent=AG.indexOf(target)>=0?target:"Tina";
+    if(text&&holdNamedWake(text,agent))return;
     if(text.length>1){if(!liveAdopt(text)){liveSpecCancel();liveSend(text)}}
   }else if(text){
     var sep=live.draft&&!/\s$/.test(live.draft)?" ":"";
