@@ -83,3 +83,56 @@ test("typing the cue holds committed speech until the addressed wake", async () 
   await vm.runInContext('liveCommit("Hey, Tina.")', context);
   assert.deepEqual(replies, ["Hey, Tina."]);
 });
+
+test("managed Codex uses one quiet gate for typed and transcribed text", async () => {
+  const page = fs.readFileSync(require("node:path").join(__dirname, "index.html"), "utf8");
+  const input = { value: "Be quiet." };
+  const server = createGate();
+  const dispatched = [];
+  const context = vm.createContext({
+    window: { createNamedWakeGate: createGate },
+    $: () => input,
+    me: "Woz",
+    conv: "Main Conversation",
+    saved: null,
+    target: "codex",
+    AG: ["Tina", "Ryan"],
+    live: { mode: "talk" },
+    ryanUploading: false,
+    ryanQueue: [],
+    dictating: false,
+    talking: true,
+    recog: null,
+    managedRoute: () => true,
+    managedChoice: () => true,
+    sendManaged: async (recipient, words) => dispatched.push({ recipient, words }),
+    liveSpecCancel() {},
+    cancelPlayback() {},
+    rearmTalk() {},
+    liveSend() { assert.fail("managed Codex speech must not reach Tina Voice"); },
+    liveAdopt() { assert.fail("managed Codex must not adopt a Tina Voice reply"); },
+    async api(path, request) {
+      assert.equal(path, "/rest/v1/rpc/gm_tina_named_wake");
+      const cue = JSON.parse(request.body);
+      assert.equal(cue.p_context_ref, "managed:codex");
+      assert.equal(cue.p_agent, "Codex");
+      assert.equal(cue.p_commit, true);
+      const action = server.commit(cue.p_context_ref, cue.p_message, cue.p_agent);
+      return { ok: true, async json() { return action; } };
+    },
+  });
+  const composer = page.slice(page.indexOf("var messageSending=false;"), page.indexOf('$("send").onclick=function(){send()}'));
+  const speech = page.slice(page.indexOf("function livePartial("), page.indexOf("function liveStop(){"));
+  vm.runInContext(composer + speech, context);
+
+  await vm.runInContext("send()", context);
+  await vm.runInContext('liveCommit("Hey, Tina.")', context);
+  await vm.runInContext('liveCommit("“Hey, Codex.”")', context);
+  assert.deepEqual(dispatched, []);
+  await vm.runInContext('liveCommit("Hey, Codex.")', context);
+  assert.deepEqual(dispatched, [{ recipient: "codex", words: "Hey, Codex." }]);
+  await vm.runInContext('liveCommit("Stop listening.")', context);
+  input.value = "Keep chatting.";
+  await vm.runInContext("send()", context);
+  assert.equal(dispatched.length, 1);
+});

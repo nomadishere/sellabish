@@ -2531,13 +2531,16 @@ async function sendRyanAttachment(text){
 }
 var messageSending=false;
 var namedWakeGate=window.createNamedWakeGate();
+function managedCodexWake(agent){return agent==="codex"&&managedRoute()}
 function namedWakeRoute(agent){
-  return JSON.stringify([me,conv,saved,agent])
+  return JSON.stringify([me,conv,managedCodexWake(agent)?"managed:codex":saved,agent])
 }
 async function namedWakeAction(text,agent,commit){
-  if(!me||AG.indexOf(agent)<0)return "reply";
+  var managed=managedCodexWake(agent);
+  if(!me||(!managed&&AG.indexOf(agent)<0))return "reply";
+  var wakeName=managed?"Codex":agent;
   var route=namedWakeRoute(agent),action;
-  var immediateQuiet=commit&&namedWakeGate.isQuietCue(text,agent);
+  var immediateQuiet=commit&&namedWakeGate.isQuietCue(text,wakeName);
   if(immediateQuiet){
     namedWakeGate.setQuiet(route,true);
     liveSpecCancel();
@@ -2546,7 +2549,7 @@ async function namedWakeAction(text,agent,commit){
   if(me==="Woz"){
     try{
       var response=await api("/rest/v1/rpc/gm_tina_named_wake",{method:"POST",body:JSON.stringify({
-        p_conversation_id:conv,p_context_ref:saved,p_agent:agent,p_message:text,p_commit:commit
+        p_conversation_id:conv,p_context_ref:managed?"managed:codex":saved,p_agent:wakeName,p_message:text,p_commit:commit
       })});
       if(!response.ok)return "unavailable";
       action=await response.json();
@@ -2939,6 +2942,7 @@ function liveSpecFinish(sp){
     }).catch(function(){})
 }
 async function liveSpecStart(text){
+  if(managedCodexWake(target))return;
   var key=specKey(text);
   if(live.spec&&live.spec.key===key)return;
   liveSpecCancel();
@@ -2995,6 +2999,11 @@ function liveAdopt(text){
 }
 function livePartial(text){
   if(live.mode==="talk"){
+    if(managedCodexWake(target)){
+      liveSpecCancel();
+      if(namedWakeGate.canSpeculate(namedWakeRoute(target),text,"Codex"))$("tx").value=text;
+      return
+    }
     var agent=AG.indexOf(target)>=0?target:"Tina";
     if(!namedWakeGate.canSpeculate(namedWakeRoute(agent),text,agent)){
       liveSpecCancel();
@@ -3014,6 +3023,11 @@ async function liveCommit(text){
   text=(text||"").trim();
   if(live.mode==="talk"){
     $("tx").value="";
+    if(managedCodexWake(target)){
+      liveSpecCancel();
+      if(text)await send(text);
+      return
+    }
     var agent=AG.indexOf(target)>=0?target:"Tina";
     var route=namedWakeRoute(agent), epoch=live.startId;
     if(text){
