@@ -6,7 +6,7 @@
 //               body.spec=true runs it speculatively (nothing saved)
 // Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
+import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
 import { checkVoiceQuiet } from "./named-wake.ts";
 
 const cors = {
@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
   const conversation: string = body.conversation_id || DEFAULT;
   const chat_ref: string = body.chat_ref || "tina-live";
   const chat_title: string = body.chat_title || "Tina live voice";
-  if (typeof body.named_wake_context === "string") {
+  const ownerVoice = typeof body.named_wake_context === "string";
+  if (ownerVoice) {
     const outcome = await checkVoiceQuiet(fetch, url, req, {
       conversation, context: body.named_wake_context, agent, message,
     });
@@ -151,11 +152,13 @@ Deno.serve(async (req) => {
         const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
         const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
         // Do not let the rules lookup hold up the first word: use last turn's rules if the fresh load is slower than 250 ms.
+        const requestedMode = ownerVoice ? requestedSuperUltraMode(message) : undefined;
+        const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const cached = rulesCache[agent]?.v;
-        const lr = cached && !requestedSuperUltraMode(message)
+        const lr = cached && !requestedMode
           ? await Promise.race([rulesP, new Promise((res) => setTimeout(() => res(cached), 250))])
           : await rulesP;
-        const selectedMode = resolveVoiceMode(lr ?? {}, message);
+        const selectedMode = resolveVoiceMode(lr ?? {}, requestedMode, await ownerModeP);
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
