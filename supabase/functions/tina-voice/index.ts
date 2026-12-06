@@ -1,6 +1,9 @@
 // tina-voice: streaming voice for Tina (Supabase Edge Function, God mode project).
-// op=token  -> single-use ElevenLabs realtime speech-to-text token for the browser (key stays server-side)
-// op=chat   -> Server-Sent Events: streams Tina's brain text, and speaks each sentence as soon as it is ready
+// op=token   -> single-use ElevenLabs realtime speech-to-text token for the browser (key stays server-side)
+// op=filler  -> a short "Mm." in the agent's voice (raw pcm 24 kHz); not used by the page now
+// op=persist -> save a finished turn (words + reply) to the God DB; used after a speculative run is adopted
+// op=chat    -> Server-Sent Events: streams Tina's brain text, and speaks each sentence as soon as it is ready
+//               body.spec=true runs it speculatively (nothing saved)
 // Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
@@ -15,7 +18,7 @@ const J = (o: unknown, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 const DEFAULT_GLM = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast"; // fastest measured Dec 3 2026: first sound 0.7 to 0.9 s
-const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast model errors
+const FALLBACK_GLM = "accounts/fireworks/models/glm-5p3"; // used if the fast model errors or returns nothing
 const DEFAULT = "da93f4e2-21d9-4044-89fc-a80b279c6a36";
 const VOICE_TAIL =
   "\n\nVOICE MODE: you are being spoken aloud to Woz live. Answer in one to three short sentences, plain words, no markdown, no lists, no emoji. HONESTY: in voice you cannot run tools or start work. Never say you are starting, building, running or checking something, or that you will report back, unless a line above shows it is already done. Say what you would do next, or that you will hand it to the typed side. NATURAL SPEECH: never say labels like Problem, Solution or Next out loud; fold the problem and the fix into plain talk, and use no line breaks. WARMTH: if the person sounds worried, stressed, tired or upset, or is helping someone who is, open with one calm, kind sentence that acknowledges it before any step, then give one gentle next step. Never rush or lecture.";
