@@ -2062,16 +2062,46 @@ function tusUpload(item){return loadTus().then(function(){return new Promise(fun
   up.findPreviousUploads().then(function(p){if(p.length)up.resumeFromPreviousUpload(p[0]);if(!ryanPaused)up.start()})})})}
 function makeVariant(src,w,h,max,q){var k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(src,0,0,c.width,c.height);return new Promise(function(ok){c.toBlob(ok,"image/jpeg",q)})}
 function frameOf(file){return new Promise(function(ok,no){var v=document.createElement("video"),u=URL.createObjectURL(file),t=setTimeout(function(){URL.revokeObjectURL(u);no(new Error("t"))},8000);v.muted=true;v.preload="auto";v.playsInline=true;v.onloadeddata=function(){v.currentTime=Math.min(1,(v.duration||1)/2)};v.onseeked=function(){clearTimeout(t);var r={s:v,w:v.videoWidth,h:v.videoHeight,u:u};ok(r)};v.onerror=function(){clearTimeout(t);URL.revokeObjectURL(u);no(new Error("v"))};v.src=u})}
-function putSmall(path,blob){return blob?api("/storage/v1/object/"+path,{method:"POST",headers:{"Content-Type":"image/jpeg","x-upsert":"true"},body:blob}):Promise.resolve()}
-function uploadVariants(item){
-  var m=item.mime||"";if(m.indexOf("image/")!==0&&m.indexOf("video/")!==0)return Promise.resolve();
-  var get=m.indexOf("image/")===0?createImageBitmap(item.file).then(function(b){return {s:b,w:b.width,h:b.height}}):frameOf(item.file);
-  return get.then(function(r){return makeVariant(r.s,r.w,r.h,1600,0.82).then(function(med){return makeVariant(r.s,r.w,r.h,320,0.7).then(function(th){if(r.u)URL.revokeObjectURL(r.u);return Promise.all([putSmall(item.path+".med.jpg",med),putSmall(item.path+".thumb.jpg",th)])})})}).catch(function(){})
+async function putSmall(path,blob){
+  if(!blob)return false;
+  var response=await api("/storage/v1/object/"+path,{method:"POST",headers:{"Content-Type":"image/jpeg","x-upsert":"true"},body:blob});
+  return response.ok
 }
-function uploadItem(item){
-  if(item.uploaded)return Promise.resolve();
-  if(item.file.size>TUS_OVER)return tusUpload(item).then(function(){return uploadVariants(item)}).then(function(){item.uploaded=true;updateRyanAttachment()});
-  return api("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file}).then(function(r){if(!r.ok&&r.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.");return uploadVariants(item).then(function(){item.uploaded=true;item.sent=item.file.size;updateRyanAttachment()})})}
+async function uploadVariants(item){
+  var mime=item.mime||"";
+  if(mime.startsWith("audio/"))return "unavailable";
+  if(!mime.startsWith("image/")&&!mime.startsWith("video/"))return undefined;
+  var image,frame;
+  try{
+    if(mime.startsWith("image/")){
+      image=await createImageBitmap(item.file);
+      frame={s:image,w:image.width,h:image.height}
+    }else frame=await frameOf(item.file);
+    var medium=await makeVariant(frame.s,frame.w,frame.h,1600,0.82);
+    var thumbnail=await makeVariant(frame.s,frame.w,frame.h,320,0.7);
+    var uploads=await Promise.allSettled([
+      putSmall(item.path+".med.jpg",medium),
+      putSmall(item.path+".thumb.jpg",thumbnail)
+    ]);
+    return uploads.every(function(result){return result.status==="fulfilled"&&result.value})?"ready":"incomplete"
+  }catch(error){return "incomplete"}
+  finally{
+    if(frame&&frame.u)URL.revokeObjectURL(frame.u);
+    if(image&&image.close)image.close()
+  }
+}
+async function uploadItem(item){
+  if(item.uploaded)return;
+  if(item.file.size>TUS_OVER)await tusUpload(item);
+  else{
+    var response=await api("/storage/v1/object/"+item.path,{method:"POST",headers:{"Content-Type":item.mime},body:item.file});
+    if(!response.ok&&response.status!==409)throw new Error("Could not upload "+item.file.name+". Press Send to retry.")
+  }
+  item.previewStatus=await uploadVariants(item);
+  item.uploaded=true;
+  item.sent=item.file.size;
+  updateRyanAttachment()
+}
 function ryanAttachmentActive(){
   return !!S&&!!me&&!managedChoice();
 }
@@ -2137,7 +2167,7 @@ function composerRequest(path,options){
   return api(path,Object.assign({},options,{signal:controller.signal})).finally(function(){clearTimeout(timer)});
 }
 async function sendRyanAttachment(text){
-  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,cv=saved?DEF:conv,prefix=attachPrefix();
+  var key=attachKey(),user=ryanAuthUser,speaker=me,completed=0,withoutPreviews=0,cv=saved?DEF:conv,prefix=attachPrefix();
   if(!user||ryanQueueOwner!==user){$("err2").textContent="Sign back in to resume the existing upload queue.";return}
   if(ryanQueueRoute!==key){$("err2").textContent="Return to the chat where you attached these files.";return}
   ryanUploading=true;$("send").disabled=true;updateRyanAttachment();
@@ -2158,7 +2188,7 @@ async function sendRyanAttachment(text){
           if(!signing.ok)throw new Error("Could not sign "+item.file.name+". Press Send to retry.");
           var signed=(await signing.json()).signedURL;
           if(typeof signed!=="string"||!signed.startsWith("/object/sign/"+item.path+"?"))throw new Error("Unexpected file link.");
-          metadata.push({name:item.file.name.slice(0,120),mime:item.mime,url:U+"/storage/v1"+signed})
+          metadata.push({name:item.file.name.slice(0,120),mime:item.mime,url:U+"/storage/v1"+signed,previews:item.previewStatus})
         }
         var words=prefix+(text||"Analyze these attachments.")+ryanAttachmentMarker+JSON.stringify(metadata)+"]]";
         ryanPendingBatch={body:JSON.stringify({conversation_id:cv,speaker_name:speaker,words:words}),words:words,uncertain:false}
@@ -2176,7 +2206,9 @@ async function sendRyanAttachment(text){
         }
       }
       ryanPendingBatch=null;ryanQueue.splice(0,batch.length);completed+=batch.length;
-      $("err2").textContent=completed+" sent · "+ryanQueue.length+" left";updateRyanAttachment();if(saved)pollCtx(true);else poll(true)
+      withoutPreviews+=batch.filter(function(item){return item.previewStatus==="incomplete"||item.previewStatus==="unavailable"}).length;
+      $("err2").textContent=completed+" sent · "+ryanQueue.length+" left"+(withoutPreviews?" · "+withoutPreviews+" without all previews":"");
+      updateRyanAttachment();if(saved)pollCtx(true);else poll(true)
     }
     if(attachKey()===key&&$("tx").value.trim()===text)$("tx").value="";
   }catch(e){$("err2").textContent=e.name==="AbortError"?"Attachment request timed out. Your queue is still here.":e.message||"Could not send the attachments."}
