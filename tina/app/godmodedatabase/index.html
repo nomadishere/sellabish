@@ -429,6 +429,21 @@ body.in.chat-expanded #tina-dispatch-view {display:none}
 #today-view nav a{padding:6px 12px;border:1px solid var(--line);border-radius:10px}
 #today-view summary{padding:10px 2px}
 #today-view h3{margin:.65rem 0}
+#today-view .today-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:.4em 0 .7rem}
+#live-library .today-header h2{margin:0}
+#today-view .today-navigation{margin:0;gap:10px}
+#today-view .today-chip{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;color:var(--chip-ink);background:var(--chip-fill);border:1px solid var(--chip-border);border-radius:13px;box-shadow:inset 0 1px 0 #ffffff26,inset 0 -7px 13px var(--chip-glow),0 0 9px var(--chip-glow)}
+#today-view .today-chat-chip{--chip-ink:#d8fff8;--chip-fill:#123837;--chip-border:#519f9d;--chip-glow:#40e0d04d}
+#today-view .today-library-chip{--chip-ink:#fff2ce;--chip-fill:#47351d;--chip-border:#b6955b;--chip-glow:#e3c06a47}
+#today-view .today-chip:hover,#today-view .today-chip:focus-visible{border-color:var(--chip-ink)}
+#today-view .today-chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#today-view .today-chip-symbol{position:relative;display:block;pointer-events:none}
+#today-view .today-chat-symbol{width:21px;height:17px;margin-bottom:3px;border:2px solid;border-radius:6px}
+#today-view .today-chat-symbol::after{content:"";position:absolute;bottom:-5px;left:3px;width:5px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:skewY(-30deg);background:var(--chip-fill)}
+#today-view .today-library-symbol{width:22px;height:19px}
+#today-view .today-library-symbol::before,#today-view .today-library-symbol::after{content:"";position:absolute;top:1px;width:50%;height:16px;border:2px solid;background:var(--chip-fill)}
+#today-view .today-library-symbol::before{left:0;border-radius:3px 1px 1px 3px;transform:skewY(9deg)}
+#today-view .today-library-symbol::after{right:0;border-radius:1px 3px 3px 1px;transform:skewY(-9deg)}
 #today-view .today-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:.25rem 0 .5rem;line-height:1.6}
 body.in:has(#bar-more[open]) #live-library:has(#today-view:not([hidden])),
 body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidden])){visibility:hidden}
@@ -516,8 +531,8 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 
   <div id="chat-divider" role="separator" aria-label="Resize People panel" aria-orientation="vertical" aria-valuemin="180" tabindex="0"></div>
   <section id="live-library" aria-labelledby="live-library-heading" hidden>
-    <button class="pill" id="live-library-back" type="button">Back to chat</button>
     <div id="library-main">
+    <button class="pill" id="live-library-back" type="button">Back to chat</button>
     <h2 id="live-library-heading">Ryan Awakens Library</h2>
     <nav class="library-entry-points" aria-label="Library entry points">
       <a class="pill library-feature" href="#today" id="library-today-open" hidden>Today</a>
@@ -532,8 +547,13 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     </div>
     </div>
     <div id="today-view" hidden>
-      <button class="pill" id="today-return" type="button">Back to Library</button>
-      <h2 id="today-heading" tabindex="-1">Today</h2>
+      <header class="today-header">
+        <h2 id="today-heading" tabindex="-1">Today</h2>
+        <nav class="today-navigation" aria-label="Today navigation">
+          <button class="today-chip today-chat-chip" id="today-back-chat" type="button" aria-label="Back to chat"><span class="today-chip-symbol today-chat-symbol" aria-hidden="true"></span></button>
+          <button class="today-chip today-library-chip" id="today-return" type="button" aria-label="Back to Library"><span class="today-chip-symbol today-library-symbol" aria-hidden="true"></span></button>
+        </nav>
+      </header>
       <p id="today-status" role="status"></p>
       <button class="pill" id="today-retry" type="button" hidden>Try again</button>
       <form id="today-capture-form" hidden>
@@ -598,6 +618,10 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 <script src="./live-push.js?v=1" defer></script>
 <script src="./chip-status.js?v=1" defer></script>
 <script>
+function syncTinaHeaderHeight(){
+  var bar=document.getElementById("bar");
+  document.documentElement.style.setProperty("--tina-header-bottom",Math.ceil(bar.getBoundingClientRect().bottom+8)+"px");
+}
 (function(){
 if(location.hash==="#project-board"){location.replace("./codex-and-tina/");return}
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
@@ -751,7 +775,7 @@ function enter(){
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
     $("library-today-open").hidden=me!=="Woz";
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
-    if(me==="Woz"&&location.hash==="#today")openToday();
+    if(me==="Woz"&&isTodayRoute())openToday();
   }).catch(function(e){
     var expired=e.status===400||e.status===401;
     var savedSession=readSession();
@@ -1117,6 +1141,7 @@ function showLibrarySurface(){
   $("side").classList.remove("open");
   $("live-library").hidden=false;
   $("main").hidden=true;
+  syncTinaHeaderHeight();
 }
 function openLibrary(){
   clearToday();
@@ -1131,14 +1156,13 @@ function openLibrary(){
 $("blib").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
 var todayRequest=0;
-var todayCaptureExperience=null,todayCaptureEpoch=0,todayCaptureRetry=null,todayJobWatch=null,todayBookReady=false,todayJobTimer=null;
+var todayCaptureExperience=null,todayCaptureEpoch=0,todayCaptureRetry=null,todayJobWatch=null,todayJobTimer=null;
 function resetTodayCapture(){
   todayCaptureEpoch++;
   clearTimeout(todayJobTimer);
   todayCaptureExperience=null;
   todayCaptureRetry=null;
   todayJobWatch=null;
-  todayBookReady=false;
   $("today-capture-form").hidden=true;
   $("today-turn-text").value="";
   $("today-turn-text").disabled=false;
@@ -1188,7 +1212,7 @@ async function readTodayJob(watch){
         watch.done=true;
         if(job.is_current===false){watchTodayJob(null);return;}
         todayCaptureStatus("Indra and Professor Indra finished. The new editions are ready.");
-        if(!todayBookReady&&!watch.refreshed){watch.refreshed=true;loadToday();}
+        if(!watch.refreshed){watch.refreshed=true;loadToday(true);}
         break;
       case "failed":
         watch.done=true;
@@ -1241,7 +1265,6 @@ $("today-capture-form").onsubmit=async function(event){
     if(!saved||!Number.isSafeInteger(saved.job_id))throw new Error("Today capture receipt unavailable");
     todayCaptureRetry=null;
     area.value="";
-    todayBookReady=false;
     todayCaptureStatus("Saved to Level Zero. Waiting for Indra.");
     watchTodayJob(saved.job_id);
     loadToday();
@@ -1258,11 +1281,12 @@ function clearToday(){
   $("today-status").textContent="";
   $("today-retry").hidden=true;
 }
+function isTodayRoute(){return /^#today(?:-level-[012])?$/.test(location.hash)}
 function setLibraryPane(today){
   $("library-main").hidden=today;
   $("today-view").hidden=!today;
   $("live-library").setAttribute("aria-labelledby",today?"today-heading":"live-library-heading");
-  if(!today&&location.hash==="#today")history.replaceState(null,"",location.pathname+location.search);
+  if(!today&&isTodayRoute())history.replaceState(null,"",location.pathname+location.search);
 }
 function todayElement(tag,text){
   var element=document.createElement(tag);
@@ -1376,22 +1400,24 @@ function drawToday(data){
   var captureId=data.window.is_open&&data.experience&&data.experience.status==="open"&&Number.isSafeInteger(data.experience.id)?data.experience.id:null;
   if(captureId!==todayCaptureExperience)resetTodayCapture();
   todayCaptureExperience=captureId;
-  todayBookReady=data.editions.some(function(book){return book.level===2});
   $("today-capture-form").hidden=captureId===null;
   if(captureId!==null&&!todayJobWatch)watchTodayJob(null);
 }
-async function loadToday(){
+async function loadToday(inPlace){
   if(!S||me!=="Woz"||$("today-view").hidden)return;
-  var request=++todayRequest,note=$("today-status");
-  $("today-content").replaceChildren();
+  var request=++todayRequest,note=$("today-status"),content=$("today-content");
+  if(inPlace!==true){
+    content.replaceChildren();
+    note.textContent="Loading Today…";
+  }
   $("today-retry").hidden=true;
-  note.textContent="Loading Today…";
   try{
     var response=await api("/rest/v1/rpc/gm_indra_today",{method:"POST",body:"{}",cache:"no-store"});
     var data=await response.json().catch(function(){return null});
     if(request!==todayRequest||$("today-view").hidden)return;
     if(response.status===401||response.status===403||data&&data.code==="42501"){
       resetTodayCapture();
+      content.replaceChildren();
       note.textContent="Today is available to the owner.";
       return;
     }
@@ -1399,12 +1425,25 @@ async function loadToday(){
         !/^\d{4}-\d{2}-\d{2}$/.test(data.day||"")||!Array.isArray(data.editions)){
       throw new Error("Today unavailable");
     }
+    var opened=Array.from(content.querySelectorAll("details[open]"),function(book){return book.id});
+    var requestedBook=!content.children.length&&/^#(today-level-[012])$/.exec(location.hash);
+    if(requestedBook)opened.push(requestedBook[1]);
+    var focusedBook=document.activeElement.closest("details");
+    focusedBook=focusedBook&&content.contains(focusedBook)?focusedBook.id:null;
+    var scrollPosition=$("live-library").scrollTop;
+    content.replaceChildren();
     drawToday(data);
+    opened.forEach(function(id){var book=$(id);if(book)book.open=true});
+    if(focusedBook&&$(focusedBook))$(focusedBook).querySelector("summary").focus({preventScroll:true});
+    if(inPlace===true)$("live-library").scrollTop=scrollPosition;
+    else if(requestedBook&&$(requestedBook[1]))$(requestedBook[1]).scrollIntoView({block:"start"});
   }catch(error){
     if(request!==todayRequest||$("today-view").hidden)return;
-    $("today-content").replaceChildren();
-    note.textContent=error.status===401?"Sign in again to open Today.":"Today is unavailable right now.";
-    $("today-retry").hidden=error.status===401;
+    var expired=error.status===400||error.status===401||error.status===403;
+    if(expired)resetTodayCapture();
+    if(expired||inPlace!==true)content.replaceChildren();
+    note.textContent=expired?"Sign in again to open Today.":"Today is unavailable right now.";
+    $("today-retry").hidden=expired;
   }
 }
 function openToday(){
@@ -1412,7 +1451,8 @@ function openToday(){
   stopLibraryRefresh();
   setLibraryPane(true);
   showLibrarySurface();
-  $("today-heading").focus();
+  $("live-library").scrollTop=0;
+  $("today-heading").focus({preventScroll:true});
   loadToday();
 }
 $("library-today-open").onclick=function(event){
@@ -1421,6 +1461,13 @@ $("library-today-open").onclick=function(event){
   if(!S||me!=="Woz")return;
   history.replaceState(null,"","#today");
   openToday();
+};
+$("today-back-chat").onclick=function(){
+  closeLibrary();
+  document.body.classList.remove("nochat");
+  $("bchat").classList.add("on");
+  $("title").setAttribute("tabindex","-1");
+  $("title").focus();
 };
 $("today-return").onclick=function(){
   openLibrary();
@@ -2748,9 +2795,7 @@ budgetArea.addEventListener("pointerleave",function(){budgetDismissed=false;budg
 budgetToggle.onclick=function(){budgetPinned=!budgetPinned;budgetDismissed=!budgetPinned;showBudgetEditor(budgetPinned)};
 document.addEventListener("click",function(event){if(!budgetArea.contains(event.target)){budgetPinned=false;showBudgetEditor(false)}});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!budgetPanel.hidden){budgetPinned=false;budgetDismissed=true;showBudgetEditor(false);budgetToggle.focus()}});
-if(window.ResizeObserver)new ResizeObserver(function(){
-  document.documentElement.style.setProperty("--tina-header-bottom",Math.ceil($("bar").getBoundingClientRect().bottom+8)+"px")
-}).observe($("bar"));
+if(window.ResizeObserver)new ResizeObserver(syncTinaHeaderHeight).observe($("bar"));
 $("bar-extra").addEventListener("click",function(event){if(event.target.closest("#bar-actions button"))barMore.open=false});
 document.addEventListener("click",function(event){if(barMore.open&&!barMore.contains(event.target))barMore.open=false});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"&&barMore.open){barMore.open=false;barMore.querySelector("summary").focus()}});
