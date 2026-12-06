@@ -49,3 +49,21 @@ test("resumable video and original-only voice memo keep their distinct receipts"
   assert.equal(voiceMemo.previewStatus, "unavailable");
   assert.deepEqual(run.requests.filter((url) => url.includes("voice.m4a")), ["/storage/v1/object/private/voice.m4a"]);
 });
+
+
+test("saved messages retain the preview receipt while older attachments keep their original label", () => {
+  const marker = "\n[[ryan-attachments:";
+  const context = vm.createContext({ryanAttachmentMarker: marker});
+  const display = page.slice(page.indexOf("function ryanAttachmentDisplay("), page.indexOf("function composerRequest("));
+  vm.runInContext(display, context);
+  const files = [
+    {name: "photo.jpg", previews: "ready"},
+    {name: "video.mp4", previews: "incomplete"},
+    {name: "voice.m4a", previews: "unavailable"},
+    {name: "old.pdf"},
+  ];
+  assert.equal(
+    context.ryanAttachmentDisplay("Review these"+marker+JSON.stringify(files)+"]]"),
+    "Review these\nAttached: photo.jpg (2 image previews ready), video.mp4 (previews incomplete), voice.m4a (original only), old.pdf",
+  );
+});

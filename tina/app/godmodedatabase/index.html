@@ -2469,7 +2469,12 @@ function ryanAttachmentDisplay(words){
   try{
     var files=JSON.parse(words.slice(at+ryanAttachmentMarker.length,-2));
     if(!Array.isArray(files))return words;
-    return words.slice(0,at)+"\nAttached: "+files.map(function(f){return f.name}).join(", ")
+    return words.slice(0,at)+"\nAttached: "+files.map(function(file){
+      var label=file.previews==="incomplete"?" (previews incomplete)":
+        file.previews==="unavailable"?" (original only)":
+        file.previews==="ready"?" (2 image previews ready)":"";
+      return file.name+label
+    }).join(", ")
   }catch(e){return words}
 }
 function composerRequest(path,options){
