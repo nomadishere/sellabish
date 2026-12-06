@@ -459,6 +459,8 @@ html[data-mode=night] #today-calendar input[type="date"]{color-scheme:dark}
 #today-view .today-library-symbol::before,#today-view .today-library-symbol::after{content:"";position:absolute;top:1px;width:50%;height:16px;border:2px solid;background:var(--chip-fill)}
 #today-view .today-library-symbol::before{left:0;border-radius:3px 1px 1px 3px;transform:skewY(9deg)}
 #today-view .today-library-symbol::after{right:0;border-radius:1px 3px 3px 1px;transform:skewY(-9deg)}
+#today-source-reference{margin:.65rem 0;padding:.5rem .75rem;border:1px solid var(--line);border-radius:10px}
+#today-source-reference[hidden]{display:none}
 #today-view .today-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:.25rem 0 .5rem;line-height:1.6}
 #today-view .today-edition{white-space:normal}
 .today-edition :is(h3,h4,h5,h6){margin:1.4em 0 .35em;color:var(--gold);line-height:1.25}
@@ -586,6 +588,12 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
         <a id="today-day-before">Day before</a>
       </nav>
       <p id="today-status" role="status"></p>
+      <section id="today-source-reference" aria-labelledby="today-source-reference-heading" hidden>
+        <h3 id="today-source-reference-heading">Verified source reference</h3>
+        <p id="today-source-reference-revision"></p>
+        <blockquote id="today-source-reference-excerpt" class="today-body" hidden></blockquote>
+        <p id="today-source-reference-status" hidden></p>
+      </section>
       <div id="today-calendar" hidden>
         <nav class="today-calendar-nav" aria-label="Today calendar">
           <button class="pill today-date-step" id="today-date-previous" type="button" aria-label="Previous day">‹</button>
@@ -1245,6 +1253,7 @@ function openLibrary(){
 $("blib").onclick=openLibrary;
 $("live-library-back").onclick=function(){closeLibrary();$("blib").focus()};
 var todayRequest=0,todayCalendarDay=null,todaySavedDates=[],todayRangeSelection=null;
+var todayReference=null,todayReferenceRequest=0;
 var todayCaptureExperience=null,todayCaptureEpoch=0,todayCaptureRetry=null,todayJobWatch=null,todayJobTimer=null;
 function resetTodayCapture(){
   todayCaptureEpoch++;
@@ -1374,6 +1383,7 @@ $("today-capture-form").onsubmit=async function(event){
 };
 function clearToday(){
   todayRequest++;
+  clearTodayReference();
   clearTodayCalendar();
   resetTodayCapture();
   $("today-content").replaceChildren();
@@ -1396,7 +1406,52 @@ function todayRoute(hash){
   if((day&&!validTodayDay(day))||(draft&&!day))return null;
   return {day:day,draft:draft,level:match[3]??null};
 }
-function isTodayRoute(){return todayRoute(location.hash)!==null}
+function isTodayReferenceRoute(hash=location.hash){return hash.startsWith("#today-ref=")}
+function isTodayRoute(hash=location.hash){return todayRoute(hash)!==null||isTodayReferenceRoute(hash)}
+function clearTodayReference(){
+  todayReferenceRequest++;
+  todayReference=null;
+  $("today-source-reference").hidden=true;
+  $("today-source-reference-revision").textContent="";
+  $("today-source-reference-excerpt").textContent="";
+  $("today-source-reference-excerpt").hidden=true;
+  $("today-source-reference-status").textContent="";
+  $("today-source-reference-status").hidden=true;
+}
+async function loadTodayReference(){
+  if(!S||me!=="Woz"||!isTodayReferenceRoute()||$("today-view").hidden)return;
+  todayRequest++;
+  clearTodayReference();
+  clearTodayCalendar();
+  suspendTodayCapture();
+  $("today-content").replaceChildren();
+  $("today-retry").hidden=true;
+  var request=todayReferenceRequest,hash=location.hash,owner=ryanAuthUser,note=$("today-status");
+  function isCurrent(){
+    return S&&me==="Woz"&&owner===ryanAuthUser&&request===todayReferenceRequest&&
+      hash===location.hash&&!$("today-view").hidden;
+  }
+  note.textContent="Verifying source reference…";
+  try{
+    var locator=await import("./today-reference.mjs");
+    if(!isCurrent())return;
+    var reference=locator.referenceFromTodayFragment(hash);
+    if(!reference){note.textContent="This source reference is invalid.";return}
+    var verified=await locator.resolveTodayReference(reference,api);
+    if(!isCurrent())return;
+    if(!verified){note.textContent="This source reference is unavailable.";return}
+    todayReference=verified;
+    $("today-source-reference-revision").textContent="Experience "+verified.experienceId+
+      " · Level Zero revision "+verified.levelZero.version+" · Record "+verified.levelZero.id;
+    $("today-source-reference").hidden=false;
+    return loadToday();
+  }catch(error){
+    if(!isCurrent())return;
+    if(error.code==="access_denied"){lockToday("Sign in as the owner to open this reference.");return}
+    note.textContent="Could not verify this source reference.";
+    $("today-retry").hidden=false;
+  }
+}
 function todayDateLabel(day){
   return new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeZone:"America/Denver"})
     .format(new Date(day+"T12:00:00Z"));
@@ -1409,11 +1464,11 @@ function todayNeighbor(day,step){
   return year<1||year>9999?null:date.toISOString().slice(0,10);
 }
 function syncTodayCalendar(){
-  var route=todayRoute(location.hash),day=route?.day||todayCalendarDay;
+  var route=todayRoute(location.hash),day=route?.day||todayReference?.levelZero.day||todayCalendarDay;
   $("today-date").value=day||"";
   $("today-date-previous").disabled=!todayNeighbor(day,-1);
   $("today-date-next").disabled=!todayNeighbor(day,1);
-  $("today-date-reset").disabled=!route?.day;
+  $("today-date-reset").disabled=!route?.day&&!isTodayReferenceRoute();
 }
 function drawRecentTodayDays(){
   var mountainParts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"})
@@ -1725,7 +1780,7 @@ function drawToday(data){
   todayPreviewNav(data,root);
   todaySourceLinks(data,root);
   todayBooks(data,root);
-  if(todayRoute(location.hash)?.day){suspendTodayCapture();return}
+  if(todayRoute(location.hash)?.day||isTodayReferenceRoute()){suspendTodayCapture();return}
   var captureId=data.window.is_open&&data.experience&&data.experience.status==="open"&&Number.isSafeInteger(data.experience.id)?data.experience.id:null;
   if(captureId!==todayCaptureExperience)resetTodayCapture();
   todayCaptureExperience=captureId;
@@ -1737,13 +1792,16 @@ function drawToday(data){
 }
 async function loadToday(inPlace){
   if(!S||me!=="Woz"||$("today-view").hidden)return;
-  var route=todayRoute(location.hash);
+  var hash=location.hash,owner=ryanAuthUser;
+  var reference=isTodayReferenceRoute(hash)?todayReference:null;
+  var route=reference?{day:reference.levelZero.day,draft:null,level:null}:todayRoute(hash);
   if(!route)return;
   var request=++todayRequest,note=$("today-status"),content=$("today-content");
   function isCurrent(){
+    if(!S||me!=="Woz"||owner!==ryanAuthUser||request!==todayRequest||$("today-view").hidden)return false;
+    if(reference)return hash===location.hash&&reference===todayReference;
     var current=todayRoute(location.hash);
-    return S&&me==="Woz"&&request===todayRequest&&!$("today-view").hidden&&
-      current?.day===route.day&&current?.draft===route.draft;
+    return current?.day===route.day&&current?.draft===route.draft;
   }
   if(inPlace!==true){
     content.replaceChildren();
@@ -1766,6 +1824,27 @@ async function loadToday(inPlace){
         (route.draft??null)!==(data.preview?.cutoff??null)||!Array.isArray(data.editions)){
       throw new Error("Today unavailable");
     }
+    if(reference){
+      if(data.experience?.id!==reference.experienceId){
+        note.textContent="The current reader is unavailable for this source’s experience.";
+        return;
+      }
+      var locator=await import("./today-reference.mjs");
+      if(!isCurrent())return;
+      var words=null;
+      try{
+        words=await locator.readTodayReferenceExcerpt(reference,data.l0,api);
+      }catch(error){
+        if(error.code==="access_denied")throw error;
+      }
+      if(!isCurrent())return;
+      var excerpt=$("today-source-reference-excerpt");
+      excerpt.textContent=words??"";
+      excerpt.hidden=words===null;
+      var sourceStatus=$("today-source-reference-status");
+      sourceStatus.textContent=words===null?"The exact excerpt is unavailable.":"";
+      sourceStatus.hidden=words!==null;
+    }
     var opened=Array.from(content.querySelectorAll("details[open]"),function(book){return book.id});
     var selected=todayRoute(location.hash)?.level;
     var requestedBook=!content.children.length&&selected!=null?"today-level-"+selected:null;
@@ -1781,7 +1860,7 @@ async function loadToday(inPlace){
     else if(requestedBook&&$(requestedBook))$(requestedBook).scrollIntoView({block:"start"});
   }catch(error){
     if(!isCurrent())return;
-    var expired=error.status===400||error.status===401||error.status===403;
+    var expired=error.code==="access_denied"||error.status===400||error.status===401||error.status===403;
     if(expired){lockToday("Sign in again to open Today.");return}
     if(inPlace!==true)content.replaceChildren();
     note.textContent="Today is unavailable right now.";
@@ -1796,14 +1875,15 @@ function openToday(){
   showLibrarySurface();
   $("live-library").scrollTop=0;
   if(!calendarHasFocus)$("today-heading").focus({preventScroll:true});
-  syncTodayCalendar();
-  loadToday();
+  if(isTodayReferenceRoute())loadTodayReference();
+  else{clearTodayReference();syncTodayCalendar();loadToday()}
 }
 window.addEventListener("hashchange",function(event){
   if(!S||me!=="Woz"||new URL(event.newURL).hash!==location.hash)return;
-  var before=todayRoute(new URL(event.oldURL).hash),after=todayRoute(location.hash);
-  if(after){if(after.day)suspendTodayCapture();openToday()}
-  else if(before&&!$("live-library").hidden)closeLibrary();
+  if(isTodayRoute()){
+    if(todayRoute(location.hash)?.day||isTodayReferenceRoute())suspendTodayCapture();
+    openToday();
+  }else if(isTodayRoute(new URL(event.oldURL).hash)&&!$("live-library").hidden)closeLibrary();
 });
 $("library-today-open").onclick=function(event){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -1823,7 +1903,7 @@ $("today-return").onclick=function(){
   openLibrary();
   $("library-today-open").focus();
 };
-$("today-retry").onclick=loadToday;
+$("today-retry").onclick=function(){return isTodayReferenceRoute()?loadTodayReference():loadToday()};
 var agentChatsRequest=0;
 function closeAgentChats(){
   agentChatsRequest++;
@@ -2623,10 +2703,51 @@ async function namedWakeAction(text,agent,commit){
   }
   return action
 }
+function todayReferenceFromComposer(value){
+  var linkPrefix=location.origin+location.pathname+"#today-ref=";
+  if(value.startsWith(linkPrefix))return value.slice(linkPrefix.length);
+  return value.startsWith("indra-today:")?value:null;
+}
+async function openTodayReferenceFromComposer(candidate,input,draft){
+  if(!S||me!=="Woz"){
+    $("err2").textContent="Sign in as the owner to open this reference.";
+    return;
+  }
+  var path=location.href,route=namedWakeRoute(target),owner=ryanAuthUser;
+  function isCurrent(){
+    return S&&me==="Woz"&&owner===ryanAuthUser&&path===location.href&&
+      route===namedWakeRoute(target)&&input.value===draft;
+  }
+  messageSending=true;
+  $("send").disabled=true;
+  $("err2").textContent="";
+  try{
+    var locator=await import("./today-reference.mjs");
+    if(!isCurrent())return;
+    var reference=locator.referenceFromTodayFragment("#today-ref="+candidate);
+    if(!reference){
+      $("err2").textContent="This Today source reference is invalid.";
+      return;
+    }
+    history.replaceState(null,"",new URL(locator.todayReferenceLink(reference)).hash);
+    input.value="";
+    openToday();
+  }catch(error){
+    if(isCurrent())$("err2").textContent="Could not open this Today source reference.";
+  }finally{
+    messageSending=false;
+    $("send").disabled=false;
+  }
+}
 async function send(text){
   if(ryanUploading||messageSending)return;
   if(dictating||(!talking&&recog))stopDictation(false);
   var input=$("tx"),draft=input.value,value=(text||draft).trim();
+  var reference=text?null:todayReferenceFromComposer(value);
+  if(reference!==null){
+    await openTodayReferenceFromComposer(reference,input,draft);
+    return;
+  }
   if(value){
     var route=namedWakeRoute(target);
     messageSending=true;
