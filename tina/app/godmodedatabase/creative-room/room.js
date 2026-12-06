@@ -98,6 +98,10 @@ function fitAll() {
 
 /* ---------- rounds and notes ---------- */
 const when = (iso) => { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+function renderBoardVersion(label, version) {
+  label.hidden = !version;
+  label.textContent = version ? `Board revision ${version}` : '';
+}
 function renderNotes(box, roundNo) {
   box.replaceChildren();
   const list = S.notes.get(roundNo) || [];
@@ -121,6 +125,9 @@ function buildRound(r, isNewest) {
   const card = el('article', 'card' + (isNewest ? ' current' : ''));
   card.append(el('div', 'no', `ROUND ${r.round_no}`), el('h3', null, r.title || ''), el('p', null, r.summary || ''));
   if (r.status) card.append(el('span', 'chip' + (/WRONG|RECONSTRUCTED/i.test(r.status) ? ' warn' : ''), r.status.length > 60 ? r.status.slice(0, 57) + '…' : r.status));
+  const boardVersion = el('small', 'board-version muted');
+  renderBoardVersion(boardVersion, r.board_version);
+  card.append(boardVersion);
   const notes = el('div', 'notes'); notes.dataset.notes = r.round_no;
   col.append(ask, card, notes);
   send.onclick = async () => {
@@ -159,6 +166,7 @@ function renderRounds(rows, first) {
       card.classList.toggle('current', r.round_no === max);
       card.querySelector('h3').textContent = r.title || ''; card.querySelector('p').textContent = r.summary || '';
       const chip = card.querySelector('.chip'); if (chip) chip.textContent = (r.status || '').slice(0, 60);
+      renderBoardVersion(card.querySelector('.board-version'), r.board_version);
     }
   }
   if (!first && added.length) {
@@ -311,7 +319,7 @@ async function pull(first) {
   notes.forEach(addNote);
   const startAt = first ? Math.max(0, log.length - 12) : 0; log.slice(startAt).forEach(addLog);
   if (first) log.slice(0, startAt).forEach((m) => { S.log.push(m); S.lastLog = Math.max(S.lastLog, m.id); });
-  const sig = JSON.stringify(rounds.map((r) => [r.round_no, r.title, r.summary, r.status]));
+  const sig = JSON.stringify(rounds.map((r) => [r.round_no, r.title, r.summary, r.status, r.board_version]));
   if (first || sig !== S.sig) { S.sig = sig; S.rounds = rounds; renderRounds(rounds, first); }
 }
 async function loop() {
