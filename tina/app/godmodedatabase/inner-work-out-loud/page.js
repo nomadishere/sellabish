@@ -202,10 +202,21 @@ async function load() {
       }
       panel.append(heading, dayNav, intro);
       if (decemberFive) {
-        const dayBook = doc.createElement('a');
-        dayBook.href = new URL('../#today-2026-12-05', location.href).href;
-        dayBook.textContent = 'December 5 day book';
-        panel.append(dayBook);
+        const books = doc.createElement('nav');
+        books.setAttribute('aria-label', 'December 5 book editions');
+        books.className = 'rewind-dates';
+        for (const [path, label] of [
+          ['#today-2026-12-05', 'Saved December 5 book'],
+          ['#today-2026-12-05-draft-midnight-level-1', 'Midnight draft'],
+          ['#today-2026-12-05-draft-late-level-1', '12:46 a.m. draft']
+        ]) {
+          const link = doc.createElement('a');
+          link.href = new URL('../' + path, location.href).href;
+          link.className = 'nav-chip';
+          link.textContent = label;
+          books.append(link);
+        }
+        panel.append(books);
       } else {
         panel.append(tasks, checklist);
       }
