@@ -15,6 +15,9 @@
     }
 
     return {
+      isQuietCue(text, agent) {
+        return read(text, agent).quiet;
+      },
       isQuiet(route) {
         return quietRoutes.has(route);
       },

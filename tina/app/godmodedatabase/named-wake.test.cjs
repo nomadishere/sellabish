@@ -70,7 +70,9 @@ test("typing the cue holds committed speech until the addressed wake", async () 
   const voiceCommit = page.slice(page.indexOf("async function liveCommit("), page.indexOf("function liveStop(){"));
   vm.runInContext(composer + voiceCommit, context);
 
-  await vm.runInContext("send()", context);
+  const pendingSend = vm.runInContext("send()", context);
+  assert.equal(cancelledPlayback, 1);
+  await pendingSend;
   assert.equal(cancelledPlayback, 1);
   assert.equal(input.value, "");
   await vm.runInContext('liveCommit("What do you think?")', context);

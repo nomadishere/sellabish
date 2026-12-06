@@ -2191,6 +2191,12 @@ function namedWakeRoute(agent){
 async function namedWakeAction(text,agent,commit){
   if(!me||!agent||agent==="ALL")return "reply";
   var route=namedWakeRoute(agent),action;
+  var immediateQuiet=commit&&namedWakeGate.isQuietCue(text,agent);
+  if(immediateQuiet){
+    namedWakeGate.setQuiet(route,true);
+    liveSpecCancel();
+    cancelPlayback()
+  }
   if(me==="Woz"){
     try{
       var response=await api("/rest/v1/rpc/gm_tina_named_wake",{method:"POST",body:JSON.stringify({
@@ -2206,7 +2212,7 @@ async function namedWakeAction(text,agent,commit){
   }else{
     action=namedWakeGate.canSpeculate(route,text,agent)?"reply":"hold"
   }
-  if(action==="quiet"&&commit){
+  if(action==="quiet"&&commit&&!immediateQuiet&&route===namedWakeRoute(agent)){
     liveSpecCancel();
     cancelPlayback()
   }
