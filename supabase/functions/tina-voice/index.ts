@@ -4,6 +4,7 @@
 // Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
+import { checkVoiceQuiet } from "./named-wake.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -97,6 +98,18 @@ Deno.serve(async (req) => {
   const conversation: string = body.conversation_id || DEFAULT;
   const chat_ref: string = body.chat_ref || "tina-live";
   const chat_title: string = body.chat_title || "Tina live voice";
+  if (typeof body.named_wake_context === "string") {
+    const outcome = await checkVoiceQuiet(fetch, url, req, {
+      conversation, context: body.named_wake_context, agent, message,
+    });
+    if (outcome === "unavailable") return J({ ok: false, error: "quiet status unavailable" }, 503);
+    if (outcome === "quiet") {
+      if (op === "persist") return J({ ok: true, suppressed: true, msg_id: null });
+      return new Response('data: {"t":"quiet"}\n\n', {
+        headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+      });
+    }
+  }
   if (op === "persist") {
     const rp = String(body.reply || "").trim();
     if (!message || !rp) return J({ ok: false, error: "empty" }, 400);

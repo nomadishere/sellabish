@@ -2542,7 +2542,7 @@ async function liveSend(text){
   var turnStarted=performance.now();
   $("err2").textContent="Thinking…";
   try{
-    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true})});
+    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true,named_wake_context:me==="Woz"?(saved||""):undefined})});
     if(!r.ok){$("err2").textContent="Voice server error ("+r.status+").";return}
     var rd=r.body.getReader(),dec=new TextDecoder(),buf="",shown="",gotAudio=false;
     while(true){
@@ -2554,6 +2554,7 @@ async function liveSend(text){
         if(ev.indexOf("data:")!==0)continue;
         var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
         if(gen!==live.pa.gen)return;
+        if(j.t==="quiet"){$("err2").textContent="";return}
         if(j.t==="text"){shown+=j.d;$("err2").textContent=ag+": "+shown}
         else if(j.t==="audio"){
           if(!gotAudio)$("err2").title="First reply audio received "+Math.round(performance.now()-turnStarted)+" ms after transcription";
@@ -2582,10 +2583,14 @@ function liveSpecCancel(){
 }
 function liveSpecFinish(sp){
   var ag=sp.ag,reply=sp.reply||sp.shown;
-  live.hist.push({role:"user",content:sp.text},{role:"assistant",content:reply});
-  if(!reply)return;
-  api("/functions/v1/tina-voice?op=persist",{method:"POST",body:JSON.stringify({message:sp.text,reply:reply,agent:ag,conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice"})})
-    .then(function(r){return r.json()}).then(function(j){if(j&&j.msg_id){live.spoken.add(String(j.msg_id));spokenReplies.add(j.msg_id)}poll(true)}).catch(function(){})
+  if(!reply||sp.route!==namedWakeRoute(ag))return;
+  api("/functions/v1/tina-voice?op=persist",{method:"POST",body:JSON.stringify({message:sp.text,reply:reply,agent:ag,conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",named_wake_context:me==="Woz"?(saved||""):undefined})})
+    .then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok||j.suppressed||sp.route!==namedWakeRoute(ag))return;
+      live.hist.push({role:"user",content:sp.text},{role:"assistant",content:reply});
+      if(j.msg_id){live.spoken.add(String(j.msg_id));spokenReplies.add(j.msg_id)}
+      poll(true)
+    }).catch(function(){})
 }
 async function liveSpecStart(text){
   var key=specKey(text);
@@ -2601,7 +2606,7 @@ async function liveSpecStart(text){
       return
     }
     if(sp.dead||route!==namedWakeRoute(ag))return;
-    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true,spec:true})});
+    var r=await api("/functions/v1/tina-voice",{method:"POST",signal:ac.signal,body:JSON.stringify({message:text,agent:ag,history:live.hist.slice(-8),conversation_id:conv,chat_ref:"tina-live",chat_title:"Tina live voice",pcm:true,spec:true,named_wake_context:me==="Woz"?(saved||""):undefined})});
     if(!r.ok)return;
     var rd=r.body.getReader(),dec=new TextDecoder(),buf="";
     while(true){
@@ -2613,6 +2618,12 @@ async function liveSpecStart(text){
         if(ev.indexOf("data:")!==0)continue;
         var j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
         if(sp.dead)return;
+        if(j.t==="quiet"){
+          sp.dead=true;
+          if(live.spec===sp)live.spec=null;
+          if(sp.adopted)$("err2").textContent="";
+          return
+        }
         if(j.t==="pcm"){if(sp.adopted){if(sp.gen!==live.pa.gen)return;livePcm(j.b64,j.rate,sp.gen)}else sp.buf.push(j)}
         else if(j.t==="text"){sp.shown+=j.d;if(sp.adopted)$("err2").textContent=ag+": "+sp.shown}
         else if(j.t==="done"){sp.reply=j.reply||sp.shown;sp.done=true;if(sp.adopted)liveSpecFinish(sp)}
