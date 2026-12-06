@@ -1350,11 +1350,11 @@ function validTodayDay(day){
   return Number.isFinite(parsed.getTime())&&parsed.getUTCFullYear()>0&&parsed.toISOString().slice(0,10)===day;
 }
 function todayRoute(hash){
-  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-level-([0-5]))?$/.exec(hash);
+  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late))?(?:-level-([0-5]))?$/.exec(hash);
   if(!match)return null;
-  var day=match[1]||null;
-  if(day&&!validTodayDay(day))return null;
-  return {day:day,level:match[2]??null};
+  var day=match[1]||null,draft=match[2]||null;
+  if((day&&!validTodayDay(day))||(draft&&!day))return null;
+  return {day:day,draft:draft,level:match[3]??null};
 }
 function isTodayRoute(){return todayRoute(location.hash)!==null}
 function todayDateLabel(day){
@@ -1533,7 +1533,10 @@ function todaySourceLinks(data,root){
   });
   root.append(nav);
 }
-function todayEditionInline(container,source,day){
+function todayEditionRoute(day,level,draft){
+  return "#today-"+day+(draft?"-draft-"+draft:"")+"-level-"+level;
+}
+function todayEditionInline(container,source,day,draft){
   var tokens=/\[([^\]\n]+)\]\(([^\s)]+)\)|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
   var end=0;
   for(var token of source.matchAll(tokens)){
@@ -1545,8 +1548,8 @@ function todayEditionInline(container,source,day){
     }else{
       var href=token[2];
       var parentFile=href.match(/^level-([0-5])\.md$/);
-      if(parentFile)href="#today-"+day+"-level-"+parentFile[1];
-      var local=/^#today-\d{4}-\d{2}-\d{2}(?:-level-[0-5])?$/.test(href);
+      if(parentFile)href=todayEditionRoute(day,parentFile[1],draft);
+      var local=todayRoute(href)?.day!=null;
       var chat=/^codex:\/\/threads\/[\da-f-]{36}$/i.test(href);
       var external=false;
       try{
@@ -1575,7 +1578,7 @@ function todayEditionInline(container,source,day){
   }
   container.append(source.slice(end));
 }
-function todayEditionBody(source,day){
+function todayEditionBody(source,day,draft){
   var body=document.createElement("div");
   body.className="today-body today-edition";
   var blocks=/^(#{1,6})[ \t]+(.+)$|^>[ \t]?(.*)$|^```[ \t]*[\w-]*[ \t]*$/;
@@ -1606,7 +1609,7 @@ function todayEditionBody(source,day){
       while(index<lines.length&&lines[index].trim()&&!blocks.test(lines[index]))paragraph.push(lines[index++]);
       content=paragraph.join("\n");
     }
-    todayEditionInline(node,content,day);
+    todayEditionInline(node,content,day,draft);
     body.append(node);
   }
   return body;
@@ -1637,11 +1640,12 @@ function todayBooks(data,root){
       details.append(files);
     }
     var source=book.body_md||"This edition has no text.";
-    var copy=book.level===0?todayElement("div",source):todayEditionBody(source,data.day);
+    var draft=data.preview?.cutoff;
+    var copy=book.level===0?todayElement("div",source):todayEditionBody(source,data.day,draft);
     if(book.level===0)copy.className="today-body";
     details.append(copy);
     var link=todayElement("a",labels[book.level]);
-    link.href="#today-"+data.day+"-level-"+book.level;
+    link.href=todayEditionRoute(data.day,book.level,draft);
     link.onclick=function(event){
       if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       event.preventDefault();
@@ -1654,11 +1658,30 @@ function todayBooks(data,root){
   });
   root.append(nav,pages);
 }
+function todayPreviewNav(data,root){
+  if(data.day!=="2026-12-05")return;
+  var navigation=document.createElement("nav");
+  navigation.setAttribute("aria-label","December 5 review drafts");
+  var choices=[["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
+  choices.forEach(function(choice){
+    var link=todayElement("a",choice[1]);
+    link.href=todayEditionRoute(data.day,1,choice[0]);
+    if(data.preview?.cutoff===choice[0])link.setAttribute("aria-current","page");
+    navigation.append(link);
+  });
+  if(data.preview){
+    var saved=todayElement("a","Saved editions");
+    saved.href=todayEditionRoute(data.day,1,null);
+    navigation.append(saved);
+  }
+  root.append(navigation);
+}
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
-  $("today-status").textContent=[todayDateLabel(data.day),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
+  $("today-status").textContent=[todayDateLabel(data.day),data.preview&&"Private review draft",todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   drawTodayCalendar(data);
+  todayPreviewNav(data,root);
   todaySourceLinks(data,root);
   todayBooks(data,root);
   if(todayRoute(location.hash)?.day){suspendTodayCapture();return}
@@ -1676,15 +1699,21 @@ async function loadToday(inPlace){
   var route=todayRoute(location.hash);
   if(!route)return;
   var request=++todayRequest,note=$("today-status"),content=$("today-content");
-  function isCurrent(){return S&&me==="Woz"&&request===todayRequest&&!$("today-view").hidden&&todayRoute(location.hash)?.day===route.day}
+  function isCurrent(){
+    var current=todayRoute(location.hash);
+    return S&&me==="Woz"&&request===todayRequest&&!$("today-view").hidden&&
+      current?.day===route.day&&current?.draft===route.draft;
+  }
   if(inPlace!==true){
     content.replaceChildren();
     note.textContent="Loading Today…";
   }
   $("today-retry").hidden=true;
   try{
-    var body=route.day?JSON.stringify({p_day:route.day}):"{}";
-    var response=await api("/rest/v1/rpc/gm_indra_today_v2",{method:"POST",body:body,cache:"no-store"});
+    var rpcPath=route.draft?"gm_indra_today_preview":"gm_indra_today_v2";
+    var parameters=route.day?{p_day:route.day}:{};
+    if(route.draft)parameters.p_cutoff=route.draft;
+    var response=await api("/rest/v1/rpc/"+rpcPath,{method:"POST",body:JSON.stringify(parameters),cache:"no-store"});
     var data=await response.json().catch(function(){return null});
     if(!isCurrent())return;
     if(response.status===401||response.status===403||data&&data.code==="42501"){
@@ -1692,7 +1721,8 @@ async function loadToday(inPlace){
       return;
     }
     if(!response.ok||!data||data.schema_version!==1||!data.window||
-        !validTodayDay(data.day)||(route.day&&data.day!==route.day)||!Array.isArray(data.editions)){
+        !validTodayDay(data.day)||(route.day&&data.day!==route.day)||
+        (route.draft??null)!==(data.preview?.cutoff??null)||!Array.isArray(data.editions)){
       throw new Error("Today unavailable");
     }
     var opened=Array.from(content.querySelectorAll("details[open]"),function(book){return book.id});
