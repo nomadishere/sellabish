@@ -1753,19 +1753,19 @@ function todayBooks(data,root){
     root.append(todayElement("p","No day book has been saved for this window yet."));
     return;
   }
-  var labels=["Level Zero · Source archive","Level One · Story","Level Two · Condensed edition",
-    "Level Three · Short story","Level Four · One paragraph","Level Five · One sentence"];
+  var labels=["Level Zero · Source archive","Level One · Story"];
   var nav=document.createElement("nav"),pages=document.createDocumentFragment();
   nav.setAttribute("aria-label","Book editions");
   books.forEach(function(book){
-    var details=document.createElement("details"),summary=todayElement("summary",labels[book.level]);
+    var label=labels[book.level]??("Level "+book.level+" · Shorter edition");
+    var details=document.createElement("details"),summary=todayElement("summary",label);
     details.id="today-level-"+book.level;
     details.append(summary);
     if(typeof book.author==="string"&&book.author.trim())details.append(todayElement("p","By "+book.author));
     var drive=todayDriveLink(book.receipt&&book.receipt.drive_url);
     if(drive){
       var files=document.createElement("nav");
-      files.setAttribute("aria-label",labels[book.level]+" files");
+      files.setAttribute("aria-label",label+" files");
       files.append(todayExternalLink("Open edition in Drive",drive));
       details.append(files);
     }
@@ -1774,7 +1774,7 @@ function todayBooks(data,root){
     var copy=book.level===0?todayElement("div",source):todayEditionBody(source,data.day,draft);
     if(book.level===0)copy.className="today-body";
     details.append(copy);
-    var link=todayElement("a",labels[book.level]);
+    var link=todayElement("a",label);
     link.href=todayEditionRoute(data.day,book.level,draft);
     link.onclick=function(event){
       if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
