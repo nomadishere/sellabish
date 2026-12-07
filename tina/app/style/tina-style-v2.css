@@ -1,0 +1,11 @@
+/* Tina style v2 (Dec 7 2026): thin lines, gold on hover. Parallel upgrade: add ?style=old or the Style switch to go back. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
+html[data-tina-style="v2"] button,html[data-tina-style="v2"] input,html[data-tina-style="v2"] select,html[data-tina-style="v2"] textarea,html[data-tina-style="v2"] .pill,html[data-tina-style="v2"] .header-link{font-family:'DM Sans',system-ui,-apple-system,sans-serif}
+html[data-tina-style="v2"] button,html[data-tina-style="v2"] .pill,html[data-tina-style="v2"] .header-link,html[data-tina-style="v2"] input,html[data-tina-style="v2"] select,html[data-tina-style="v2"] textarea{border-width:1px;border-style:solid;border-color:rgba(232,184,74,.38);transition:border-color .18s,color .18s,box-shadow .18s}
+html[data-tina-style="v2"] button:not(.gold):not([disabled]):hover,html[data-tina-style="v2"] .pill:hover,html[data-tina-style="v2"] .header-link:hover,html[data-tina-style="v2"] a.pill:hover{border-color:#e8b84a;color:#ffdf8a;box-shadow:0 0 0 1px rgba(232,184,74,.3),0 0 18px rgba(232,184,74,.16)}
+html[data-tina-style="v2"] input:focus,html[data-tina-style="v2"] textarea:focus,html[data-tina-style="v2"] select:focus{outline:none;border-color:#e8b84a;box-shadow:0 0 0 1px rgba(232,184,74,.35)}
+html[data-tina-style="v2"] #bar button,html[data-tina-style="v2"] #bar .header-link{border-width:.5px;border-color:rgba(232,184,74,.5)}
+#tina-style-switch{position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;gap:6px;opacity:.55}
+#tina-style-switch:hover,#tina-style-switch:focus-within{opacity:1}
+#tina-style-switch button{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid rgba(232,184,74,.45);background:rgba(10,10,10,.72);color:#f5efe0;font:500 12px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+#tina-style-switch button:hover{border-color:#e8b84a;color:#ffdf8a}
