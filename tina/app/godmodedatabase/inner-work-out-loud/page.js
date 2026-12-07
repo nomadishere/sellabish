@@ -195,7 +195,7 @@ async function load() {
       const dayNav = doc.createElement('nav');
       dayNav.setAttribute('aria-label', 'Rewind dates');
       dayNav.className = 'rewind-dates';
-      for (const day of rewindDays) {
+      for (const day of [...rewindDays].reverse()) {
         const link = doc.createElement('a');
         const url = new URL(location.pathname, location.origin);
         url.searchParams.set('rewind',day);
