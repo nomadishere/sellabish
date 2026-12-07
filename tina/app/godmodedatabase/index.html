@@ -1876,7 +1876,11 @@ $("today-create-moment-form").onsubmit=async function(event){
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
-  if(data.book_experience?.title)root.append(todayElement("h4",data.book_experience.title));
+  var bookTitle=data.book_experience?.title;
+  if(data.day==="2026-12-05"&&data.preview?.cutoff==="alternate"){
+    bookTitle="December 5 Day Book · Revised halvings";
+  }
+  if(bookTitle)root.append(todayElement("h4",bookTitle));
   $("today-status").textContent=[todayDateLabel(data.day),data.preview&&(data.preview.cutoff==="working"?"Private working draft":"Private review draft"),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   drawTodayCalendar(data);
   var momentDate=data.day>="2026-11-26"&&data.day<="2026-12-07"?data.day:null;
