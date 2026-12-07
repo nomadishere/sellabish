@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Rounds board test harness (fake data)</title>
+<link rel="stylesheet" href="./room.css?v=5"><link rel="stylesheet" href="./boards.css?v=1">
+<body>
+<header id="dock"><div id="dockTop"><span class="diamond"></span><b>Creative Room (harness, fake data)</b></div><form id="chatForm" onsubmit="return false"><div class="row"></div></form></header>
+<main id="board"></main>
+<script>
+const names=['Willow','Zara','Charlie','Frankie','Trinity'],cols=[['#E4458F','#3FD6C4'],['#F3D415','#E4458F'],['#3FD6C4','#1B1B1F'],['#C9962F','#F0D890'],['#1B1B1F','#E4458F']];
+const rounds=[],media=[],notes=[{id:1,round_no:29,author:'Alex',kind:'question',words:'Should the sleeves differ left and right?',answer:null,status:'open'}];
+for(let n=29;n>=21;n--){rounds.push({id:n,round_no:n,version_no:1,title:'Round '+n+': Trinity pullover, panels rebuilt',summary:'Say approve or tell me what is wrong. Nothing is hosted until you approve.',status:n==29?'awaiting Woz approve':n==26?'WRONG, do not use':n==25?'approved':'draft',board_version:'canvas v'+n,saved_at:'2026-12-0'+(1+n%6)+'T10:00:00Z',mistakes:n%2?'Art for the print files must be flat.':null,rules:n>26?'Rule 1135: mock up on the real render.':null,board_url:'https://claude.ai/artifact/8SWvL8mFWua86LViaL13P4'});
+ const c=n==29?1:n%5==0?5:(n%4)+2; for(let i=0;i<c;i++)media.push({id:n*10+i,round_no:n,version_no:1,kind:i==3&&n==27?'video':'image',caption:(i%2?'NEXT VERSION: ':'CURRENT: ')+names[i%5]+' '+(i%2?'back':'front'),storage_path:'r'+n+'/'+i+'.jpg',phone_path:'r'+n+'/'+i+'p.jpg',thumb_path:'r'+n+'/'+i+'t.jpg',width:n==29?1980:800,height:n==29?1500:1000,sort:i});}
+rounds.push({id:900,round_no:25,version_no:2,title:'Round 25 (later version): Willow and Trinity, newest',summary:'Second version of round 25.',status:'open for review',board_version:'v2',saved_at:'2026-12-06T12:00:00Z',mistakes:null,rules:null,board_url:null});
+for(let n=20;n>=1;n--)rounds.push({id:n,round_no:n,version_no:1,title:'Round '+n+': earlier work',summary:'Earlier round, no pictures yet.',status:'proposed',board_version:null,saved_at:'2026-12-02T09:00:00Z',mistakes:null,rules:null,board_url:null});
+rounds.sort((a,b)=>b.round_no-a.round_no||b.version_no-a.version_no);
+window.__RB_TEST__={
+ get(p){if(p.includes('room_rounds'))return Promise.resolve(rounds);if(p.includes('room_board_media'))return Promise.resolve(media);if(p.includes('room_round_notes'))return Promise.resolve(notes.filter(n=>p.includes('id=gt.0')||n.id>+(p.match(/id=gt\.(\d+)/)||[0,0])[1]));return Promise.resolve([])},
+ rpc(fn,b){if(fn==='note'){notes.push({id:notes.length+1,round_no:b.rn,author:'Woz',kind:'note',words:b.t});return Promise.resolve()}if(fn==='room_set_round_status'){rounds.filter(r=>r.round_no===b.p_round)[0].status=b.p_status;return Promise.resolve(b.p_status)}return Promise.resolve('Woz')},
+ sign(p){const m=p.match(/r(\d+)\/(\d)/),n=+m[1],i=+m[2],c=cols[(n+i)%5],w=/p\.|t\./.test(p)?(/t\./.test(p)?320:800):1200,h=Math.round(w*(n==29?.76:.8));
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="50%" font-family="Georgia" font-weight="700" font-size="${w/7}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="2">HEAL B&#9829;TCH ${n}-${i}</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg)}};
+</script>
+<script type="module" src="./boards.js?v=1"></script>
+</html>
