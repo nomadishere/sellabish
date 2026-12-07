@@ -206,15 +206,17 @@ async function load() {
         dayNav.append(link);
       }
       panel.append(heading, dayNav, intro);
-      if (decemberFive) {
+      {
+        const bookDay = extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03');
         const books = doc.createElement('nav');
-        books.setAttribute('aria-label', 'December 5 book editions');
+        books.setAttribute('aria-label', dayLabel(bookDay) + ' book editions');
         books.className = 'rewind-dates';
-        for (const [path, label] of [
-          ['#today-2026-12-05', 'Saved December 5 book'],
+        const bookLinks = [['#today-' + bookDay, dayLabel(bookDay) + ' day book']];
+        if (decemberFive) bookLinks.push(
           ['#today-2026-12-05-draft-midnight-level-1', 'Midnight draft'],
           ['#today-2026-12-05-draft-late-level-1', '12:46 a.m. draft']
-        ]) {
+        );
+        for (const [path, label] of bookLinks) {
           const link = doc.createElement('a');
           link.href = new URL('../' + path, location.href).href;
           link.className = 'nav-chip';
@@ -222,9 +224,8 @@ async function load() {
           books.append(link);
         }
         panel.append(books);
-      } else {
-        panel.append(tasks, checklist);
       }
+      if (!decemberFive) panel.append(tasks, checklist);
       panel.append(memoryStatus, minutes);
       const main = doc.querySelector('main') ?? doc.body;
       main.prepend(panel);
