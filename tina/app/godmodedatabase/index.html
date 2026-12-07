@@ -1898,7 +1898,8 @@ function drawToday(data){
     var related=document.createElement("nav");
     related.setAttribute("aria-label","Related day books");
     data.related_books.forEach(function(book){
-      var link=todayElement("a",todayDateLabel(book.day)+" · shared source turns");
+      var relationship=book.relationship==="continues_decision"?"continued decision":"shared source turns";
+      var link=todayElement("a",todayDateLabel(book.day)+" · "+relationship);
       link.href=todayEditionRoute(book.day,book.level,book.cutoff);
       related.append(link,todayElement("span",book.note));
     });
