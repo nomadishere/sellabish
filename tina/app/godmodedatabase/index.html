@@ -1828,7 +1828,7 @@ function todayPreviewNav(data,root){
   navigation.setAttribute("aria-label","Day book review drafts");
   var choices=data.preview?.cutoff==="working"?[["working","Working draft"]]:
     [["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
-  if(data.day==="2026-12-04")choices=[["working","Working draft"],["alternate","Revised halvings for review"]];
+  if(data.has_alternate)choices=[["working","Working draft"],["alternate","Revised halvings for review"]];
   choices.forEach(function(choice){
     var link=todayElement("a",choice[1]);
     link.href=todayEditionRoute(data.day,1,choice[0]);
