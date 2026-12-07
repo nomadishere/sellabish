@@ -1909,7 +1909,9 @@ function drawToday(data){
     ]);
     data.related_books.forEach(function(book){
       var relationship=relationshipLabels.get(book.relationship)||"related work";
-      var link=todayElement("a",todayDateLabel(book.day)+" · "+relationship);
+      var label=todayDateLabel(book.day)+" · "+relationship;
+      if(book.cutoff==="alternate")label+=" · Review draft";
+      var link=todayElement("a",label);
       link.href=todayEditionRoute(book.day,book.level,book.cutoff);
       related.append(link,todayElement("span",book.note));
     });
