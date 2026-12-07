@@ -1685,8 +1685,10 @@ function todayEditionInline(container,source,day,draft){
       try{
         var url=new URL(href);
         var edition=url.hash.match(/^#today-level-(0|[1-9][0-9]*)$/);
-        if(edition&&Number.isSafeInteger(Number(edition[1]))&&url.origin===location.origin&&url.pathname===location.pathname){
-          href=todayEditionRoute(day,edition[1],draft);
+        var sourceRoute=todayRoute(url.hash);
+        var draftArchive=draft&&!url.search&&sourceRoute?.day===day&&!sourceRoute.draft&&sourceRoute.level==="0";
+        if((draftArchive||(edition&&Number.isSafeInteger(Number(edition[1]))))&&url.origin===location.origin&&url.pathname===location.pathname&&!url.username&&!url.password){
+          href=todayEditionRoute(day,draftArchive?0:edition[1],draft);
           local=true;
         }else{
           external=url.protocol==="https:"&&!url.username&&!url.password;

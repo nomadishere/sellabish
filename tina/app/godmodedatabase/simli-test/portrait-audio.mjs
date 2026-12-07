@@ -20,11 +20,16 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   const spectrum = new Float32Array(analyser.frequencyBinCount);
   const binWidth = context.sampleRate / analyser.fftSize;
   const sources = new Set();
+  const idleWaiters = [];
   const mouthTimeline = createMouthTimeline();
   let nextStart = 0;
   let frame = 0;
   let openness = 0;
   let roundness = 0;
+
+  function notifyIdle() {
+    if (!sources.size) idleWaiters.splice(0).forEach(resolve => resolve());
+  }
 
   function draw() {
     const timed = mouthTimeline.at(context.currentTime);
@@ -75,6 +80,7 @@ export function createPortraitAudio(setMouth, resetPortrait) {
     source.onended = () => {
       sources.delete(source);
       source.disconnect();
+      notifyIdle();
     };
     source.start(start);
     mouthTimeline.schedule(sentenceId, start, audio.duration);
@@ -84,6 +90,7 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   function clearBuffer() {
     for (const source of sources) source.stop();
     sources.clear();
+    notifyIdle();
     mouthTimeline.clear();
     nextStart = 0;
     cancelAnimationFrame(frame);
@@ -96,6 +103,7 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   return {
     start: () => context.resume(),
     sendAudioData,
+    waitUntilIdle: () => sources.size ? new Promise(resolve => idleWaiters.push(resolve)) : Promise.resolve(),
     addMouthCues: (sentenceId, cues) => mouthTimeline.add(sentenceId, cues, context.currentTime),
     clearBuffer,
     stop() {

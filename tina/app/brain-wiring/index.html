@@ -641,7 +641,7 @@ function draw(){const q=($('alq').value||'').toLowerCase();const g=new Map();
 async function openAliases(){tray.classList.add('on');if(loaded){draw();return}
  try{const r=await fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});rows=await r.json();loaded=true;draw()}catch(e){$('alsub').textContent='could not load: '+e.message}}
 $('alq').oninput=draw;$('alx').onclick=()=>tray.classList.remove('on');
-document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#cats .ct[data-k="aliases"]');if(!t)return;ev.stopImmediatePropagation();ev.stopPropagation();ev.preventDefault();document.body.classList.remove('f');const dr=$('dr');if(dr)dr.classList.remove('on');openAliases()},true);
+window.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#cats .ct[data-k="aliases"]');if(!t)return;ev.stopImmediatePropagation();ev.stopPropagation();ev.preventDefault();document.body.classList.remove('f');const dr=$('dr');if(dr)dr.classList.remove('on');openAliases()},true);
 /* 3. rules tree as a dropdown at the top */
 const cats=$('cats');const tb=document.createElement('button');tb.id='treebtn';tb.type='button';tb.textContent='rules tree ▾';cats&&cats.appendChild(tb);
 const td=document.createElement('div');td.id='treedrop';td.innerHTML='<div class="th"><span>Rules tree · organized by group · open a branch to talk about it</span><button id="tdx">close ✕</button></div><div id="tdb"></div>';document.body.appendChild(td);
