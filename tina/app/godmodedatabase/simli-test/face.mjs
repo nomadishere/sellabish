@@ -1,11 +1,13 @@
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
-import { createMicrophone } from './microphone.mjs?v=portrait2';
-import { createPortraitAudio } from './portrait-audio.mjs?v=portrait4';
+import { createMicrophone } from './microphone.mjs?v=portrait7';
+import { createPortraitAudio } from './portrait-audio.mjs?v=portrait7';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
-const motion = new URLSearchParams(location.search).get('motion');
+const options = new URLSearchParams(location.search);
+const motion = options.get('motion');
+const handsFree = options.get('turns') === 'hands-free';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
@@ -16,7 +18,7 @@ const ui = Object.fromEntries([
   'portrait', 'prompt', 'send', 'start', 'status', 'stop', 'talk', 'video',
 ].map(id => [id, byId(id)]));
 
-const requestedFace = new URLSearchParams(location.search).get('face');
+const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
   ui.face.append(new Option('Simli avatar from this link', requestedFace));
   ui.face.value = requestedFace;
@@ -134,6 +136,7 @@ ui.check.addEventListener('click', async () => {
 
 let output;
 let turn;
+let micState = 'idle';
 const history = [];
 async function getSpeechToken(signal) {
   const headers = await signedHeaders();
@@ -145,25 +148,52 @@ async function getSpeechToken(signal) {
   return result.token;
 }
 
+function handsFreeAvailable() {
+  return handsFree && output?.type === 'portrait';
+}
+
+function showMicrophone() {
+  ui.talk.textContent = {
+    idle: handsFreeAvailable() ? 'Talk hands-free' : 'Speak',
+    starting: 'Cancel mic',
+    listening: 'Send voice',
+    finishing: 'Transcribing…',
+    'talk-starting': 'Cancel mic',
+    'talk-listening': 'Stop mic',
+    'talk-replying': 'Stop mic',
+  }[micState];
+  ui.talk.disabled = !output || micState === 'finishing';
+}
+
 const microphone = createMicrophone({
   getToken: getSpeechToken,
   onState(state, message) {
-    ui.talk.textContent = { idle: 'Speak', starting: 'Cancel mic', listening: 'Send voice', finishing: 'Transcribing…' }[state];
-    ui.talk.disabled = !output || state === 'finishing';
+    micState = state;
+    showMicrophone();
     if (message) status(message);
   },
-  onTranscript(text) { if (output) void sendMessage(text); },
+  async onTranscript(text, resume) {
+    const target = output;
+    if (!target) return;
+    await sendMessage(text, Boolean(resume));
+    if (resume && output === target) resume();
+  },
 });
 
 ui.talk.addEventListener('click', () => {
-  if (output) {
-    interrupt();
-    microphone.toggle();
+  if (!output) return;
+  if (handsFreeAvailable()) {
+    if (micState === 'idle') interrupt();
+    microphone.toggleHandsFree();
+    return;
   }
+  interrupt();
+  microphone.toggle();
 });
 
 function enableConversation(ready) {
-  for (const control of [ui.message, ui.send, ui.stop, ui.talk]) control.disabled = !ready;
+  for (const control of [ui.message, ui.send, ui.stop]) control.disabled = !ready;
+  showMicrophone();
 }
 
 function interrupt() {
@@ -284,7 +314,7 @@ function addLine(name, text) {
   return content;
 }
 
-async function sendMessage(value) {
+async function sendMessage(value, waitForPlayback = false) {
   const message = value.trim();
   const target = output;
   if (!message || !target) return;
@@ -353,13 +383,16 @@ async function sendMessage(value) {
         throw new Error('Tina’s voice service returned an error.');
       }
     }
-    if (turn === request) status(gotAudio ? 'You can speak again.' : (reply ? 'Tina replied in text. Voice audio was unavailable.' : 'Tina is listening.'));
+    if (turn === request && !waitForPlayback) {
+      status(gotAudio ? 'You can speak again.' : (reply ? 'Tina replied in text. Voice audio was unavailable.' : 'Tina is listening.'));
+    }
   } catch (error) {
     if (turn === request && error.name !== 'AbortError') {
       status(error.message || 'Tina’s connection was lost.', true);
       if (!reply) caption.textContent = 'Connection lost.';
     }
   } finally {
+    if (waitForPlayback) await target.waitUntilIdle();
     if (turn === request) turn = null;
     if (request.signal.aborted && !reply) caption.textContent = 'Interrupted.';
   }
@@ -371,5 +404,8 @@ ui.prompt.addEventListener('submit', event => {
   microphone.cancel();
   void sendMessage(ui.message.value);
   ui.message.value = '';
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && micState.startsWith('talk-')) microphone.cancel('Hands-free microphone stopped. Tap Talk hands-free to restart.');
 });
 window.addEventListener('pagehide', () => { void stopSession(); });
