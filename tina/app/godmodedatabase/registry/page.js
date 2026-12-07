@@ -43,7 +43,8 @@ ${[['rules',d.rules.length],['triggers',d.triggers.length],['aliases',d.aliases.
 <div class="col"><h3>Rules (${d.rules.length})</h3><div class="list" id="c0"></div></div>
 <div class="col"><h3>Trigger words (${d.triggers.length})</h3><div class="list" id="c1"></div></div>
 <div class="col"><h3>Skills, processes, abilities (${d.abilities.length})</h3><div class="list" id="c2"></div></div>
-<div class="col"><h3>Engines (${d.engines.length})</h3><div class="list" id="c3"></div></div></div>
+<div class="col"><h3>Engines (${d.engines.length})</h3><div class="list" id="c3"></div></div>
+<div class="col"><h3>Tools (<span id="tcount">0</span>)</h3><div class="list" id="c4"></div></div></div>
 <h2>Old version → newest</h2><div class="chain">${d.redirects.map(r=>`<span class="chip">rule ${r[0]}</span><span class="ar">→</span><span class="chip" style="border-color:var(--pink)">rule ${r[1]}</span><span style="width:1.2rem"></span>`).join('')}</div>
 <p style="color:var(--mut);font-size:.85rem">Rules with status superseded: ${d.rules.filter(r=>r[2]==='superseded').length}. Ability old versions kept: ${d.ability_history.length} rows.</p>
 <h2>Aliases (${d.aliases.length})</h2><div class="chips" id="aliases"></div>
@@ -71,6 +72,7 @@ function links(){
   for(let a=0;a<A.length;a++){const n=ab(a);if(n!=null){const r=ri(n);if(r>=0)E.push(['0',r,'2',a])}}
   for(let a=0;a<A.length;a++)for(let g=0;g<G.length;g++)if(eAb(a,g))E.push(['2',a,'3',g]);
   for(const l of D.engine_links){const x=G.findIndex(g=>g[0]===l[0]),y=G.findIndex(g=>g[0]===l[1]);if(x>=0&&y>=0)E.push(['3',x,'3',y])}
+  for(let t=0;t<(window.TL||[]).length;t++)for(const n of (window.TL[t][7]||[])){const r=ri(ruleNew(Number(n)));if(r>=0)E.push(['4',t,'0',r])}
   // old rule numbers link to their new rule
   for(const [o,n] of redir){const x=ri(o),y=ri(n);if(x>=0&&y>=0)E.push(['0',x,'0',y])}
   return E;
@@ -83,7 +85,9 @@ function draw(){
     D.rules.map(r=>[r[0],`<b>${r[0]}</b> ${esc(r[1]||'')}<small>${esc(r[2])} ${esc(r[3])}</small>`,r[2]==='superseded',r[0]+' '+(r[1]||'')+' '+(r[5]||'')]),
     D.triggers.map(t=>[0,`${esc(t[0])}<small>${esc(t[1]||'')} · rules ${(t[2]||[]).join(', ')}</small>`,false,t[0]+' '+(t[1]||'')+' '+(t[2]||[]).join(' ')]),
     D.abilities.map(a=>[0,`${esc(a[1])}<small>${esc(a[2])} · ${esc(a[3]||'')} v${a[4]??''}${a[5]!=null?' · rule '+a[5]:''}</small>`,false,a[1]+' '+a[2]+' '+(a[6]||[]).join(' ')]),
-    D.engines.map(g=>[0,`${esc(g[1])}<small>${esc(g[3])}</small>`,false,g[1]])];
+    D.engines.map(g=>[0,`${esc(g[1])}<small>${esc(g[3])}</small>`,false,g[1]]),
+    (window.TL||[]).map(t=>[0,`${esc(t[1])}<small>${esc(t[2]||'')} · ${esc(t[3]||'')}${(t[7]||[]).length?' · rules '+t[7].join(', '):''}</small>`,t[3]==='wanted',t[1]+' '+(t[2]||'')+' '+(t[3]||'')])];
+  const tc=$('#tcount');if(tc)tc.textContent=(window.TL||[]).length;
   cols.forEach((c,k)=>{$('#c'+k).innerHTML=c.map((n,i)=>{const key=k+':'+i;return match(n[3])?`<button class="node${sk===key?' on':lit.has(key)?' lit':''}${n[2]?' old':''}" data-k="${k}" data-i="${i}">${n[1]}</button>`:''}).join('')});
   document.querySelectorAll('#aliases .chip').forEach(c=>c.hidden=!!q&&!c.dataset.s.includes(q));
   const det=$('#detail');
@@ -92,6 +96,7 @@ function draw(){
     if(k===1){const r=D.triggers[i];t=`<b>${esc(r[0])}</b> bundle ${esc(r[1]||'')}`}
     if(k===2){const r=D.abilities[i];t=`<b>${esc(r[1])}</b> (${esc(r[2])})<br>${esc(r[7]||'')}<br><small>words: ${esc((r[6]||[]).join(', '))}</small>`}
     if(k===3){const r=D.engines[i];t=`<b>${esc(r[1])}</b> ${esc(r[3])}`}
+    if(k===4){const r=window.TL[i];t=`<b>${esc(r[1])}</b> (${esc(r[2]||'')}, ${esc(r[3]||'')})<br>${esc(r[4]||'')}`}
     det.hidden=false;det.innerHTML=t}else det.hidden=true;
   wires(E);
 }
@@ -133,7 +138,7 @@ async function loadTools(){
   try{
     const token=await accessToken();if(!token)return;
     const r=await fetch(origin+'/rest/v1/rpc/gm_registry_tools',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
-    if(!r.ok)return;const d=await r.json();const t=d.tools||[];
+    if(!r.ok)return;const d=await r.json();const t=d.tools||[];window.TL=t;if(typeof D!=='undefined'&&D&&document.getElementById('c4')&&JSON.stringify(t.map(x=>x[0]))!==window.__tl)try{window.__tl=JSON.stringify(t.map(x=>x[0]));draw()}catch(e){}
     let host=document.getElementById('tb');
     if(!host){host=document.createElement('section');host.id='tb';const bm=document.getElementById('bm');const f=document.querySelector('#app footer');(bm?bm.parentNode:(f?f.parentNode:document.getElementById('app'))).insertBefore(host,bm?bm.nextSibling:(f||null))}
     host.innerHTML=`<h2>Toolbox (${t.length} tools) <small style="color:var(--mut)">tools in use + creative mode decide which rules load · <a href="../toolkit/">open Toolbox page</a></small></h2><table><thead><tr><th>Tool</th><th>Kind</th><th>Status</th><th>Where</th><th>Rules it loads</th><th>Uses</th><th>Last used</th></tr></thead><tbody>`
