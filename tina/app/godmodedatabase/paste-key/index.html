@@ -16,22 +16,24 @@ button{font-size:17px;padding:14px 16px;border-radius:12px;border:0;background:#
 .ok{color:#40e0d0}.bad{color:#ff8a8a}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div class="c">
 <h1>Tina paste box</h1>
-<p>Paste the ElevenLabs key here. It goes straight into the vault. No agent ever sees it.</p>
+<p>Paste the <span id="who">ElevenLabs</span> key here. It goes straight into the vault. No agent ever sees it.</p>
 <div class="r"><input id="k" type="password" placeholder="Paste key" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="eye" type="button" aria-label="Show">👁</button></div>
 <button id="go" type="button">Save key</button>
 <div id="m"></div>
 </div>
 <script>
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+var NAME=(new URLSearchParams(location.search).get("name")||"ELEVENLABS_API_KEY"),LAB=NAME==="SIMLI_API_KEY"?"Simli":"ElevenLabs";
 var $=function(i){return document.getElementById(i)},m=$("m");
 function say(t,c){m.className=c;m.textContent=t}
 function tok(){try{var s=JSON.parse(localStorage.getItem("godmode_session_v1")||"null");return s&&s.a}catch(e){return null}}
 function call(method,body){var t=tok();if(!t){say("Sign in on the Tina page first, then come back here.","bad");return Promise.resolve(null)}
- return fetch(U+"/functions/v1/tina-secret?name=ELEVENLABS_API_KEY",{method:method,headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{ok:false,error:"bad reply"}})})}
+ return fetch(U+"/functions/v1/tina-secret?name="+encodeURIComponent(NAME),{method:method,headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{ok:false,error:"bad reply"}})})}
 $("eye").onclick=function(){var k=$("k");k.type=k.type==="password"?"text":"password"};
+$("who").textContent=LAB;
 $("go").onclick=function(){var v=$("k").value.trim();if(!v){say("Paste the key first.","bad");return}
- say("Checking the key with ElevenLabs…","");$("go").disabled=true;
+ say("Saving the "+LAB+" key…","");$("go").disabled=true;
  call("POST",{value:v}).then(function(d){$("go").disabled=false;if(!d)return;
-  if(d.ok){$("k").value="";say("Saved and tested. You can close this tab.","ok")}else say(d.error||"Did not save.","bad")})};
+  if(d.ok){$("k").value="";say(d.tested?"Saved and tested. You can close this tab.":"Saved. You can close this tab.","ok")}else say(d.error||"Did not save.","bad")})};
 call("GET").then(function(d){if(d&&d.ok&&d.saved)say("A key is already saved. Paste a new one to replace it.","ok")});
 </script></body></html>
