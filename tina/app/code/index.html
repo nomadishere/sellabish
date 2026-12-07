@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code, mIRC colors</title>
+<style>
+html,body{margin:0;background:#000;color:#d3d3d3;font:13px/1.55 Menlo,Consolas,monospace}
+header{position:sticky;top:0;background:#000;border-bottom:1px solid #333;padding:8px 12px;color:#7f7f7f;z-index:2}
+header b{color:#ff0;font-weight:normal}
+.l{white-space:pre;padding:0 12px}.l i{color:#555;font-style:normal;margin-right:14px;user-select:none}
+.k{color:#00e000}.s{color:#ff3030}.c{color:#7f7f7f}.n{color:#ff0}.f{color:#0ff}
+.wrap{overflow-x:auto;padding-bottom:40px}
+</style></head><body>
+<header><b id="nm">loading</b> <span id="ct"></span> · <span class="k">green</span> keywords · <span class="s">red</span> strings · <span class="f">cyan</span> functions · <span class="n">yellow</span> numbers · <span class="c">gray</span> comments · live from the site</header>
+<div class="wrap" id="out"></div>
+<script>
+(function(){
+// Live viewer: /tina/app/code/?f=godmodedatabase/creative-room/room.js  (path is relative to /tina/app/)
+var f=new URLSearchParams(location.search).get('f')||'godmodedatabase/creative-room/room.js';
+if(/^[a-z]+:|\.\./i.test(f)) f='godmodedatabase/creative-room/room.js';
+var KW=/^(?:const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|new|try|catch|finally|throw|async|await|import|export|from|default|class|extends|typeof|instanceof|in|of|true|false|null|undefined|this|delete|void)$/;
+var TOK=/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\b\d[\d_.]*\b)|([A-Za-z_$][\w$]*)(\s*\()?/g;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function color(src){
+  var out='',last=0,m;TOK.lastIndex=0;
+  while((m=TOK.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    var t=m[0];
+    if(m[1]) out+='<span class="c">'+esc(t)+'</span>';
+    else if(m[2]) out+='<span class="s">'+esc(t)+'</span>';
+    else if(m[3]) out+='<span class="n">'+esc(t)+'</span>';
+    else if(m[4]){
+      if(KW.test(m[4])) out+='<span class="k">'+esc(m[4])+'</span>'+esc(m[5]||'');
+      else if(m[5]) out+='<span class="f">'+esc(m[4])+'</span>'+esc(m[5]);
+      else out+=esc(t);
+    } else out+=esc(t);
+    last=TOK.lastIndex;
+  }
+  return out+esc(src.slice(last));
+}
+function render(src){
+  // color whole text first so multi-line comments and template strings stay intact, then split by line
+  var html=color(src),open='',rows=[];
+  html.split('\n').forEach(function(line,i){
+    var pre=open; // reopen a span that continued from the previous line
+    var s=pre+line, opens=(s.match(/<span class="(\w)">/g)||[]).length, closes=(s.match(/<\/span>/g)||[]).length;
+    open='';
+    if(opens>closes){var last=s.lastIndexOf('<span class="');open=s.slice(last,s.indexOf('>',last)+1);s+='</span>';}
+    rows.push('<div class="l"><i>'+String(i+1).padStart(4,' ')+'</i>'+(s||' ')+'</div>');
+  });
+  document.getElementById('out').innerHTML=rows.join('');
+  document.getElementById('ct').textContent=rows.length+' lines';
+}
+document.getElementById('nm').textContent=f.split('/').pop();document.title=f.split('/').pop()+' in mIRC colors';
+fetch('/tina/app/'+f+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(render)
+ .catch(function(e){document.getElementById('out').textContent='Could not load '+f+' ('+e.message+')'});
+})();
+</script></body></html>
