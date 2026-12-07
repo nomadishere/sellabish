@@ -1902,10 +1902,12 @@ function drawToday(data){
     related.setAttribute("aria-label","Related day books");
     var relationshipLabels=new Map([
       ["continues_decision","continued decision"],
-      ["prior_day_review","prior-day review"]
+      ["prior_day_review","prior-day review"],
+      ["shared_source_turns","shared source turns"],
+      ["backfill_assignment","backfill assignment"]
     ]);
     data.related_books.forEach(function(book){
-      var relationship=relationshipLabels.get(book.relationship)||"shared source turns";
+      var relationship=relationshipLabels.get(book.relationship)||"related work";
       var link=todayElement("a",todayDateLabel(book.day)+" · "+relationship);
       link.href=todayEditionRoute(book.day,book.level,book.cutoff);
       related.append(link,todayElement("span",book.note));
