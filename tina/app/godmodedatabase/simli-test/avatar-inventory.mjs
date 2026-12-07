@@ -43,9 +43,11 @@ export function showInventory({ faces, generations }, select, status) {
   }
   if (generations.status === 'fulfilled') {
     const results = generations.value;
-    const building = results.filter(({ status }) => status === 'processing' || status === 'pending').length;
+    const pending = results.filter(({ status }) => status === 'pending').length;
+    const building = results.filter(({ status }) => status === 'processing').length;
     const failed = results.filter(({ status }) => status === 'failed').length;
-    if (building) summary.push(`${building} ${building === 1 ? 'generation' : 'generations'} queued or building.`);
+    if (pending) summary.push(`${pending} ${pending === 1 ? 'generation' : 'generations'} queued.`);
+    if (building) summary.push(`${building} ${building === 1 ? 'generation' : 'generations'} building.`);
     if (failed) summary.push(`${failed} recent ${failed === 1 ? 'generation failed' : 'generations failed'}.`);
     if (!results.length) summary.push('No recent generations listed.');
   } else {

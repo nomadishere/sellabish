@@ -1,5 +1,8 @@
 import { resampleForSimli } from './voice-stream.mjs';
 
+const sampleRate = 16000;
+const minimumSamples = 2 * sampleRate;
+
 export function createMicrophone({ getToken, onState, onTranscript }) {
   let active;
 
@@ -49,43 +52,67 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
       })]);
       if (active !== run) return;
       await run.context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
+      if (active !== run) return;
       const token = await getToken(run.request.signal);
       if (active !== run) return;
       const parameters = new URLSearchParams({ model_id: 'scribe_v2_realtime', audio_format: 'pcm_16000', commit_strategy: 'manual', token });
       const socket = run.socket = new WebSocket('wss://api.elevenlabs.io/v1/speech-to-text/realtime?' + parameters);
       const resample = resampleForSimli();
+      let sentSamples = 0;
+      let inputCommitted = false;
       const send = (bytes, commit = false) => {
         if (socket.readyState !== WebSocket.OPEN) return;
         socket.send(JSON.stringify({
-          message_type: 'input_audio_chunk', audio_base_64: btoa(String.fromCharCode(...bytes)), sample_rate: 16000, commit,
+          message_type: 'input_audio_chunk', audio_base_64: btoa(String.fromCharCode(...bytes)), sample_rate: sampleRate, commit,
         }));
+        sentSamples += bytes.length / 2;
+      };
+      const commitAudio = () => {
+        if (!sentSamples) {
+          settle(run, 'I didn’t catch any speech. Speak again or type a message.');
+          return;
+        }
+        // Scribe buffers two seconds before transcribing. Keep short turns intact with trailing silence.
+        for (let remaining = minimumSamples - sentSamples; remaining > 0; remaining -= 1600) {
+          send(new Uint8Array(Math.min(remaining, 1600) * 2));
+        }
+        send([], true);
+      };
+      const connectWorklet = () => {
+        const source = run.context.createMediaStreamSource(media);
+        const node = run.node = new AudioWorkletNode(run.context, 'tina-portrait-mic');
+        node.port.onmessage = message => {
+          if (active !== run || inputCommitted) return;
+          if (message.data === 'flushed') {
+            inputCommitted = true;
+            source.disconnect();
+            node.disconnect();
+            commitAudio();
+            return;
+          }
+          const samples = message.data;
+          const pcm = new Uint8Array(samples.length * 2);
+          const view = new DataView(pcm.buffer);
+          for (let index = 0; index < samples.length; index++) {
+            const sample = Math.max(-1, Math.min(1, samples[index]));
+            view.setInt16(index * 2, sample * (sample < 0 ? 32768 : 32767), true);
+          }
+          send(resample(pcm, run.context.sampleRate));
+        };
+        // Only the message port carries microphone samples. The audio output is silent.
+        node.connect(run.context.destination);
+        source.connect(node);
       };
       socket.onmessage = event => {
         if (active !== run) return;
         let data;
         try { data = JSON.parse(event.data); } catch { return; }
         if (data.message_type === 'session_started' && run.state === 'starting') {
+          try { connectWorklet(); } catch {
+            settle(run, 'The audio processor could not start. Speak again or type a message.');
+            return;
+          }
           clearTimeout(run.timer);
-          const source = run.context.createMediaStreamSource(media);
-          const node = run.node = new AudioWorkletNode(run.context, 'tina-portrait-mic');
-          node.port.onmessage = message => {
-            if (active !== run) return;
-            if (message.data === 'flushed') {
-              send([], true);
-              return;
-            }
-            const samples = message.data;
-            const pcm = new Uint8Array(samples.length * 2);
-            const view = new DataView(pcm.buffer);
-            for (let index = 0; index < samples.length; index++) {
-              const sample = Math.max(-1, Math.min(1, samples[index]));
-              view.setInt16(index * 2, sample * (sample < 0 ? 32768 : 32767), true);
-            }
-            send(resample(pcm, run.context.sampleRate));
-          };
-          // The worklet emits silence on its audio output and sends samples only through its message port.
-          node.connect(run.context.destination);
-          source.connect(node);
           run.state = 'listening';
           onState('listening', 'Listening. Tap Send voice when you finish.');
           run.timer = setTimeout(() => finish(run), 25000);
@@ -95,7 +122,7 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
             const text = run.parts.join(' ');
             settle(run, text ? '' : 'I didn’t catch any speech. Speak again or type a message.', text);
           }
-        } else if (/error|rate_limited|quota/i.test(data.message_type || '')) {
+        } else if (/error|rate_limited|quota|invalid_request|unaccepted_terms|commit_throttled|queue_overflow/i.test(data.message_type || '')) {
           settle(run, 'The speech service could not transcribe this turn. Speak again or type a message.');
         }
       };
