@@ -445,4 +445,35 @@ async function tick(){
 }
 tick();setInterval(tick,1500);
 })();
-</script></body></html>
+</script><style>
+#bigtest{position:fixed;right:18px;bottom:64px;z-index:60;font:900 22px/1 system-ui,sans-serif;letter-spacing:.06em;padding:20px 30px;border-radius:18px;border:3px solid #555;background:#1a1730;color:#8f88bd;cursor:pointer;box-shadow:0 0 0 rgba(0,0,0,0)}
+#bigtest small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;margin-top:6px;opacity:.8}
+#bigtest.on{border-color:#19e3d1;background:#0b3a36;color:#19e3d1;box-shadow:0 0 34px #19e3d1aa;animation:bt 1.4s infinite}
+@keyframes bt{50%{box-shadow:0 0 54px #19e3d1}}
+#liverec{margin:40px auto 90px;max-width:1200px;padding:16px;border-top:2px solid #ff2d95;color:#c9c3ee;font:13px/1.5 system-ui}
+#liverec h2{font-size:16px;color:#ff2d95;margin:0 0 4px}#liverec .n{color:#8f88bd;font-size:12px;margin-bottom:10px}
+#liverec .e{border:1px solid #2a2547;border-radius:8px;padding:8px 10px;margin:6px 0;background:#0e0b20}
+#liverec .e b{color:#19e3d1}#liverec .e i{color:#ffc933;font-style:normal}#liverec .e div{color:#8f88bd;font-size:12px}
+</style>
+<button id="bigtest" type="button">LIVE TEST OFF<small>the brain tells this button</small></button>
+<div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the bottom</h2><div class="n">Stacks forever in this view. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
+<script>
+(function(){
+const bt=document.getElementById('bigtest'),live=document.getElementById('live'),out=document.getElementById('out'),inp=document.getElementById('in'),recl=document.getElementById('recl');
+function sync(){const on=live&&live.classList.contains('on');bt.classList.toggle('on',on);bt.firstChild.nodeValue=on?'LIVE TEST ON':'LIVE TEST OFF'}
+if(live)new MutationObserver(sync).observe(live,{attributes:true,attributeFilter:['class']});
+bt.onclick=()=>{live&&live.classList.toggle('on');sync()};sync();
+let t,lastTxt='',count=0;
+function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;lastTxt=w;count++;
+ const rules=[...out.querySelectorAll('.r')].map(r=>r.querySelector('i').textContent);
+ const chips=[...out.querySelectorAll('.chip')].map(c=>c.textContent);
+ const d=document.createElement('div');d.className='e';
+ d.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> &nbsp; <i></i><div></div>';
+ d.querySelector('i').textContent='"'+w+'"';
+ d.querySelector('div').textContent=rules.length+' rules loaded: '+rules.join(', ')+(chips.length?' · '+chips.join(' · '):'');
+ recl.appendChild(d);}
+new MutationObserver(()=>{clearTimeout(t);t=setTimeout(snap,700)}).observe(out,{childList:true,subtree:true});
+setInterval(()=>{const p=document.getElementById('pulse');const m=p&&/turns saved (\d+)/.exec(p.textContent);if(m)document.getElementById('recn').textContent=m[1]},1500);
+})();
+</script>
+</body></html>
