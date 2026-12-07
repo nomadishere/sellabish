@@ -152,7 +152,7 @@ function addNote(n) {
   if (box) renderNotes(box, n.round_no);
 }
 function renderRounds(rows, first) {
-  const track = $('track'), have = new Set([...track.children].map((c) => +c.dataset.round));
+  const track = $('track');
   const max = rows.reduce((m, r) => Math.max(m, r.round_no), 0);
   const added = [];
   for (const r of rows) {
@@ -243,6 +243,17 @@ async function askTina(text, spoken) {
   } catch (e) { if (e.name !== 'AbortError') status('Tina is not answering right now (' + e.message + '). Your words are saved and Michelle can still read them.'); }
 }
 /* @@testable-start (pure logic; tests/room-logic.test.js evals this block with stubs) */
+function latestRoundVersions(rows) {
+  const latest = new Map();
+  for (const row of rows) {
+    const current = latest.get(row.round_no);
+    if (!current || row.version_no > current.version_no ||
+        (row.version_no === current.version_no && row.id > current.id)) {
+      latest.set(row.round_no, row);
+    }
+  }
+  return [...latest.values()];
+}
 const WAKE_RE = /^hey\s*,?\s+tina(?:$|[\s,.!?:—-])/i;
 const SLEEP_RE = /^(?:hey\s*,?\s+tina[,.!?:—-]?\s+)?(?:(?:please[ ,]+)?(?:be quiet|stop listening|stop talking)(?: for now)?(?:[ ,]+please)?|(?:goodbye|good bye|bye),?\s+tina|please,?\s+just\s+listen)[.!?]*$/i;
 
@@ -462,14 +473,15 @@ async function toggleTalk() { if (LST.on && LST.state !== 'stalled') stopListeni
 
 /* ---------- polling: the board and the chat stay live ---------- */
 async function pull(first) {
-  const [log, notes, rounds] = await Promise.all([
+  const [log, notes, roundVersions] = await Promise.all([
     getJSON(`/rest/v1/room_log?room=eq.creative-room&id=gt.${S.lastLog}&order=id.asc&limit=${first ? 400 : 100}`),
     getJSON(`/rest/v1/room_round_notes?board_name=eq.${encodeURIComponent(BOARD)}&id=gt.${S.lastNote}&order=id.asc&limit=500`),
-    getJSON(`/rest/v1/room_rounds?select=round_no,title,summary,status,board_version,saved_at&order=round_no.asc`),
+    getJSON(`/rest/v1/room_rounds?select=id,round_no,version_no,title,summary,status,board_version,saved_at&order=round_no.asc,version_no.desc,id.desc`),
   ]);
   notes.forEach(addNote);
   const startAt = first ? Math.max(0, log.length - 12) : 0; log.slice(startAt).forEach(addLog);
   if (first) log.slice(0, startAt).forEach((m) => { S.log.push(m); S.lastLog = Math.max(S.lastLog, m.id); });
+  const rounds = latestRoundVersions(roundVersions);
   const sig = JSON.stringify(rounds.map((r) => [r.round_no, r.title, r.summary, r.status, r.board_version]));
   if (first || sig !== S.sig) { S.sig = sig; S.rounds = rounds; renderRounds(rounds, first); }
 }

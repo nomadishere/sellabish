@@ -2,9 +2,17 @@
 const fs = require('fs'), assert = require('assert'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'room.js'), 'utf8');
 const blk = src.slice(src.indexOf('/* @@testable-start'), src.indexOf('/* @@testable-end */'));
-const api = new Function(blk + '\nreturn { parseTinaActions, displayText, runTinaActions, confirmLine, routeUserLine, isEcho, createListening, WAKE_RE, SLEEP_RE };')();
+const api = new Function(blk + '\nreturn { latestRoundVersions, parseTinaActions, displayText, runTinaActions, confirmLine, routeUserLine, isEcho, createListening, WAKE_RE, SLEEP_RE };')();
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 (async () => {
+  const oldRound = { id: 3, round_no: 29, version_no: 1, board_version: null };
+  const newRound = { id: 5, round_no: 29, version_no: 2, board_version: 'source-revision' };
+  const otherRound = { id: 4, round_no: 30, version_no: 1, board_version: null };
+  for (const rows of [[oldRound, newRound, otherRound], [newRound, oldRound, otherRound]]) {
+    ok(JSON.stringify(api.latestRoundVersions(rows)) === JSON.stringify([newRound, otherRound]),
+      'active round keeps the newest source revision regardless of response order');
+  }
+
   // actions in Tina replies
   let r = api.parseTinaActions('Opening it. [[action:{"action":"compare","rounds":[26,27]}]]');
   ok(r.clean === 'Opening it.' && r.actions[0].rounds[1] === 27, 'action tag parsed and stripped');
