@@ -1,4 +1,4 @@
-import '../named-wake.js?v=1';
+import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait7';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
