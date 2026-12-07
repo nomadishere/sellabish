@@ -335,6 +335,83 @@ async function loop() {
   }
 }
 
+
+/* ---------- Connect your accounts (vidIQ-backed; the room only records requests and picks) ---------- */
+const PLAT = { tiktok: 'TikTok', instagram: 'Instagram' }, KIND = { business: 'Business', personal: 'Personal' };
+const STATE_TXT = {
+  requested: 'Request recorded. Waiting for Claude to send you the approve link.',
+  waiting_approval: 'Waiting for you to approve in the app.',
+  connected: 'Connected.',
+  failed: 'Did not connect. Tap Connect to ask again.',
+};
+const A = { rows: [], picks: new Map(), draft: new Map() };
+async function loadAccounts() {
+  try { A.rows = await getJSON('/rest/v1/room_connected_accounts?select=*&order=id.asc'); } catch (e) { $('acctIntro').textContent = 'Could not load accounts (' + e.message + ').'; return; }
+  renderAccounts();
+}
+const rpc = async (fn, body) => { const r = await api('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(body) }); if (!r.ok) throw new Error(fn + ' ' + r.status); return r.text(); };
+function renderAccounts() {
+  const box = $('acctPeople'); box.replaceChildren();
+  if (!S.me) return;
+  $('acctIntro').textContent = 'Each account belongs to the person who connects it. Tag it Business or Personal. Only the owner can pick its videos.';
+  const order = [S.me, S.me === 'Woz' ? 'Alex' : 'Woz'];
+  for (const who of order) {
+    const mine = who === S.me, p = el('div', 'person' + (mine ? ' me' : ''));
+    p.append(el('h4', null, mine ? `${who} (you)` : who));
+    for (const a of A.rows.filter((r) => r.owner === who)) p.append(accountRow(a, mine));
+    if (mine) p.append(addForm());
+    else if (!A.rows.some((r) => r.owner === who)) p.append(el('p', 'muted', 'Nothing connected yet.'));
+    box.append(p);
+  }
+}
+function accountRow(a, mine) {
+  const d = el('div', 'acct'), top = el('div', 'top');
+  top.append(el('b', null, PLAT[a.platform]), el('span', 'tag', KIND[a.kind]), el('span', 'tag st' + (a.status === 'connected' ? ' ok' : ''), a.status === 'connected' ? 'Connected' : a.status === 'waiting_approval' ? 'Waiting' : a.status === 'failed' ? 'Failed' : 'Requested'));
+  if (a.handle) top.append(el('span', 'muted', '@' + a.handle));
+  d.append(top, el('p', 'muted', STATE_TXT[a.status] || a.status));
+  if (mine && a.status !== 'connected') {
+    const row = el('div', 'row'), b = el('button', 'pill small gold', a.status === 'failed' ? 'Connect again' : 'Ask again'); b.type = 'button';
+    b.onclick = async () => { b.disabled = true; try { await rpc('room_request_connect', { p_platform: a.platform, p_kind: a.kind, p_handle: a.handle }); status('Request recorded'); await loadAccounts(); } catch (e) { status('Not saved: ' + e.message); b.disabled = false; } };
+    const rm = el('button', 'pill small', 'Remove'); rm.type = 'button';
+    rm.onclick = async () => { try { await rpc('room_remove_connect', { p_id: a.id }); await loadAccounts(); } catch (e) { status('Not removed: ' + e.message); } };
+    row.append(b, rm); d.append(row);
+  }
+  const vids = Array.isArray(a.videos) ? a.videos : [];
+  if (a.status === 'connected' || vids.length) d.append(picker(a, vids, mine));
+  else if (mine && a.status === 'connected') d.append(el('p', 'muted', 'Videos are being loaded. Check back in a minute.'));
+  return d;
+}
+function picker(a, vids, mine) {
+  const wrap = el('div'), picked = new Set((a.picked_video_ids || []).map(String));
+  wrap.append(el('p', 'muted', vids.length ? `${picked.size} of ${vids.length} picked for the 12-step process` : 'No videos loaded yet. Claude loads them after you connect.'));
+  const list = el('div', 'vlist');
+  for (const v of vids) {
+    const id = String(v.id), lab = el('label', 'vitem'), cb = el('input'); cb.type = 'checkbox'; cb.checked = picked.has(id); cb.disabled = !mine;
+    cb.onchange = () => { cb.checked ? picked.add(id) : picked.delete(id); save.disabled = !mine; save.textContent = `Save ${picked.size} picked`; };
+    const t = el('span', null, (v.caption || v.title || id).slice(0, 110)); t.append(el('small', null, [v.posted, v.views != null ? v.views + ' views' : ''].filter(Boolean).join(' · ')));
+    lab.append(cb, t); list.append(lab);
+  }
+  const save = el('button', 'pill small gold', 'Save picks'); save.type = 'button'; save.disabled = true;
+  save.onclick = async () => { save.disabled = true; try { await rpc('room_pick_videos', { p_id: a.id, p_ids: [...picked] }); status('Picks saved'); await loadAccounts(); } catch (e) { status('Not saved: ' + e.message); save.disabled = false; } };
+  wrap.append(list); if (mine && vids.length) wrap.append(save);
+  return wrap;
+}
+function addForm() {
+  const f = el('div', 'acct'), row = el('div', 'row');
+  const plat = el('select'); plat.setAttribute('aria-label', 'Platform'); for (const k in PLAT) plat.append(new Option('Connect ' + PLAT[k], k));
+  const kind = el('select'); kind.setAttribute('aria-label', 'Business or personal'); for (const k in KIND) kind.append(new Option(KIND[k], k));
+  const h = el('input'); h.type = 'text'; h.placeholder = 'Your @handle'; h.setAttribute('aria-label', 'Handle'); h.autocapitalize = 'none';
+  const go = el('button', 'pill small gold', 'Connect'); go.type = 'button';
+  go.onclick = async () => {
+    if (!h.value.trim()) { status('Type your handle first'); h.focus(); return; }
+    go.disabled = true;
+    try { await rpc('room_request_connect', { p_platform: plat.value, p_kind: kind.value, p_handle: h.value }); status('Request recorded. Waiting for the approve link.'); await loadAccounts(); }
+    catch (e) { status('Not saved: ' + e.message); go.disabled = false; }
+  };
+  row.append(plat, kind, h, go); f.append(el('p', 'muted', 'Add an account'), row);
+  return f;
+}
+
 /* ---------- start ---------- */
 async function start() {
   $('gate').hidden = true; status('Checking sign-in…');
@@ -353,7 +430,7 @@ $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = 
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
 $('dict').onclick = () => toggleDictation($('dict'), $('chatIn'));
 $('talk').onclick = toggleTalk;
-$('viralOpen').onclick = () => { $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
+$('viralOpen').onclick = () => { loadAccounts(); $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
 $('viralClose').onclick = () => { $('viral').hidden = true; $('viralOpen').setAttribute('aria-expanded', 'false'); };
 window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
 start();
