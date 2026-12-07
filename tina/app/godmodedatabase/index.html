@@ -1780,10 +1780,13 @@ function todayBooks(data,root){
     details.id="today-level-"+book.level;
     details.append(summary);
     if(typeof book.author==="string"&&book.author.trim())details.append(todayElement("p","By "+book.author));
-    var related=(data.edition_moments||[]).filter(function(moment){
-      return moment.level===book.level&&Number.isSafeInteger(moment.id)&&moment.id>0;
-    });
-    if(related.length){
+    var related=new Map();
+    for(var moment of data.edition_moments||[]){
+      if(moment.level===book.level&&Number.isSafeInteger(moment.id)&&moment.id>0&&!related.has(moment.id)){
+        related.set(moment.id,moment);
+      }
+    }
+    if(related.size){
       var moments=document.createElement("nav");
       moments.setAttribute("aria-label","Source moments for "+label);
       related.forEach(function(moment){
