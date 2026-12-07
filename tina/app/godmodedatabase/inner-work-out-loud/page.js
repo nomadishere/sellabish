@@ -532,12 +532,19 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         }
         item.append(note);
       }
+      const draftLabels = {
+        working: 'Working day book',
+        alternate: 'Revised halvings',
+        late: '12:46 a.m. draft',
+        midnight: 'Midnight draft',
+      };
       if (moment.related_source_books?.length) {
         const books = create('nav');
         books.setAttribute('aria-label', 'Books with this source turn');
         books.className = 'rewind-dates';
         for (const book of moment.related_source_books) {
-          const link = create('a', book.title);
+          const version = draftLabels[book.cutoff] ?? 'Saved day book';
+          const link = create('a', book.title + ' · ' + version);
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + book.day + (book.cutoff ? '-draft-' + book.cutoff : '') + '-level-0';
           link.href = url.href;
@@ -552,7 +559,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         editions.setAttribute('aria-label', 'Book editions using this moment');
         editions.className = 'rewind-dates';
         for (const edition of moment.edition_links) {
-          const title = {working: 'Working day book', alternate: 'Revised halvings', late: '12:46 a.m. draft', midnight: 'Midnight draft'}[edition.cutoff];
+          const title = draftLabels[edition.cutoff];
           const link = create('a', 'Level ' + edition.level + ' · ' + (title ?? 'Saved day book'));
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + edition.day + (title ? '-draft-' + edition.cutoff : '') + '-level-' + edition.level;
