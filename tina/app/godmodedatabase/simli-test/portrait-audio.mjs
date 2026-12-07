@@ -8,6 +8,25 @@ function meanBandPower(spectrum, binWidth, low, high) {
   return power / Math.max(1, end - first);
 }
 
+function createOutputClock(context) {
+  let lastTime = 0;
+  return () => {
+    if (context.state !== 'running') return lastTime;
+    const now = performance.now();
+    const rendered = context.currentTime;
+    const stamp = context.getOutputTimestamp?.();
+    const elapsed = now - stamp?.performanceTime;
+    const currentStamp = Number.isFinite(stamp?.contextTime) && stamp.contextTime >= 0 &&
+      stamp.performanceTime > 0 && elapsed >= -20 && elapsed <= 250;
+    // The timestamp maps the speaker position back onto the audio graph's time scale.
+    const base = Number.isFinite(context.baseLatency) ? context.baseLatency : 0;
+    const output = Number.isFinite(context.outputLatency) ? context.outputLatency : 0;
+    const projected = currentStamp ? stamp.contextTime + elapsed / 1000 : rendered - base - output;
+    lastTime = Math.max(lastTime, Math.min(rendered, projected));
+    return lastTime;
+  };
+}
+
 export function createPortraitAudio(setMouth, resetPortrait) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const context = new Audio();
@@ -21,22 +40,54 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   const binWidth = context.sampleRate / analyser.fftSize;
   const sources = new Set();
   const idleWaiters = [];
+  const acousticFrames = [];
   const mouthTimeline = createMouthTimeline();
+  const outputTime = createOutputClock(context);
   let nextStart = 0;
+  let interruptedThrough = 0;
+  let drainTimer;
   let frame = 0;
   let openness = 0;
   let roundness = 0;
 
-  function notifyIdle() {
-    if (!sources.size) idleWaiters.splice(0).forEach(resolve => resolve());
+  function remainingOutput() {
+    return Math.max(nextStart, interruptedThrough) - outputTime();
   }
 
-  function draw() {
-    const timed = mouthTimeline.at(context.currentTime);
-    if (!sources.size) {
+  function notifyIdle() {
+    clearTimeout(drainTimer);
+    if (sources.size || !idleWaiters.length) return;
+    const remaining = remainingOutput();
+    if (remaining > 0) {
+      if (context.state === 'running') drainTimer = setTimeout(notifyIdle, Math.max(8, remaining * 1000));
+      return;
+    }
+    idleWaiters.splice(0).forEach(resolve => resolve());
+  }
+  function scheduleDraw() {
+    if (!frame && context.state === 'running') frame = requestAnimationFrame(draw);
+  }
+
+  function playbackStateChanged() {
+    if (context.state === 'running') {
+      if (nextStart) scheduleDraw();
+    } else {
+      cancelAnimationFrame(frame);
       frame = 0;
+    }
+    notifyIdle();
+  }
+  context.addEventListener('statechange', playbackStateChanged);
+
+  function draw() {
+    frame = 0;
+    if (context.state !== 'running') return;
+    const audible = outputTime();
+    const timed = mouthTimeline.at(audible);
+    if (!sources.size && audible >= nextStart) {
       openness = 0;
       roundness = 0;
+      acousticFrames.length = 0;
       resetPortrait();
       return;
     }
@@ -57,8 +108,14 @@ export function createPortraitAudio(setMouth, resetPortrait) {
       shape = Math.max(-1, Math.min(1, (contrast - 0.55) * 0.55));
     }
     roundness += (shape - roundness) * 0.35;
-    setMouth(timed?.openness ?? openness, timed?.roundness ?? roundness);
-    frame = requestAnimationFrame(draw);
+    // Use analyser samples from the portion of the reply reaching the output device.
+    const rendered = context.currentTime;
+    if (acousticFrames.at(-1)?.time !== rendered) acousticFrames.push({ time: rendered, openness, roundness });
+    while (acousticFrames.length > 240 || acousticFrames[1]?.time <= audible) acousticFrames.shift();
+    const estimate = acousticFrames[0]?.time <= audible ? acousticFrames[0] : null;
+    const mouth = timed ?? estimate;
+    setMouth(mouth?.openness ?? 0, mouth?.roundness ?? 0);
+    scheduleDraw();
   }
 
   function sendAudioData(bytes, sampleRate = 24000, sentenceId) {
@@ -84,30 +141,44 @@ export function createPortraitAudio(setMouth, resetPortrait) {
     };
     source.start(start);
     mouthTimeline.schedule(sentenceId, start, audio.duration);
-    if (!frame) frame = requestAnimationFrame(draw);
+    scheduleDraw();
   }
 
   function clearBuffer() {
+    // Already-rendered samples can still be in the host's output buffer after Stop.
+    interruptedThrough = Math.max(interruptedThrough, Math.min(nextStart, context.currentTime));
     for (const source of sources) source.stop();
     sources.clear();
-    notifyIdle();
     mouthTimeline.clear();
     nextStart = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     openness = 0;
     roundness = 0;
+    acousticFrames.length = 0;
     resetPortrait();
+    notifyIdle();
+  }
+
+  function waitUntilIdle() {
+    if (!sources.size && remainingOutput() <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+      idleWaiters.push(resolve);
+      notifyIdle();
+    });
   }
 
   return {
     start: () => context.resume(),
     sendAudioData,
-    waitUntilIdle: () => sources.size ? new Promise(resolve => idleWaiters.push(resolve)) : Promise.resolve(),
-    addMouthCues: (sentenceId, cues) => mouthTimeline.add(sentenceId, cues, context.currentTime),
+    waitUntilIdle,
+    addMouthCues: (sentenceId, cues) => mouthTimeline.add(sentenceId, cues, outputTime()),
     clearBuffer,
     stop() {
       clearBuffer();
+      interruptedThrough = 0;
+      notifyIdle();
+      context.removeEventListener('statechange', playbackStateChanged);
       return context.close();
     },
   };
