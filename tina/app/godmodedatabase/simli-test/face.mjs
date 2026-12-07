@@ -1,11 +1,12 @@
-import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs';
-import { createMicrophone } from './microphone.mjs';
+import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=approved1';
+import { createMicrophone } from './microphone.mjs?v=approved1';
 import { createPortraitAudio } from './portrait-audio.mjs';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
+const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries([
   'audio', 'check', 'conversation', 'diagnostics', 'face', 'inventory', 'log', 'message',
@@ -58,11 +59,48 @@ async function signedHeaders() {
 async function requireWoz(headers) {
   const options = { headers, signal: AbortSignal.timeout(10000) };
   const identity = await fetch(api + '/auth/v1/user', options);
-  if (!identity.ok) throw new Error('Your God Mode sign-in expired. Sign in and return here.');
-  const { id } = await identity.json();
+  const { id } = identity.ok ? await identity.json() : {};
+  if (typeof id !== 'string' || !id) throw new Error('Your God Mode sign-in expired. Sign in and return here.');
   const response = await fetch(api + '/rest/v1/members?user_id=eq.' + encodeURIComponent(id) + '&select=member&limit=1', options);
   const members = response.ok ? await response.json() : [];
   if (members?.[0]?.member !== 'Woz') throw new Error('This Tina preview is available to Woz.');
+  return id;
+}
+
+function portraitPath(owner) {
+  return ['tina-ryan-attachments', owner, 'tina-live-face', 'approved-master-6653e133.png']
+    .map(encodeURIComponent).join('/');
+}
+
+async function matchingPortrait(blob) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+  const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  return hex === portraitDigest;
+}
+
+async function readPrivatePortrait(headers, owner) {
+  return fetch(api + '/storage/v1/object/authenticated/' + portraitPath(owner), {
+    headers, signal: AbortSignal.timeout(8000), cache: 'no-store', redirect: 'error',
+  });
+}
+
+async function loadPortrait(headers, owner) {
+  try {
+    const response = await readPrivatePortrait(headers, owner);
+    if (!response.ok) throw new Error('Approved portrait unavailable');
+    const blob = await response.blob();
+    if (!await matchingPortrait(blob)) throw new Error('Approved portrait checksum mismatch');
+    const url = URL.createObjectURL(blob);
+    try {
+      const face = await window.TinaPortrait.attach(ui.portrait, url);
+      return { face, label: 'approved portrait' };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    const face = await window.TinaPortrait.attach(ui.portrait, '../tina-liquid-gold.png');
+    return { face, label: 'Liquid Gold portrait' };
+  }
 }
 
 function status(message, error = false) {
@@ -76,6 +114,47 @@ function log(message) {
   row.textContent = message;
   ui.log.append(row);
   if (ui.log.childElementCount > 25) ui.log.firstElementChild.remove();
+}
+
+// Temporary owner setup. Only the already approved image can be stored.
+if (new URLSearchParams(location.search).get('setup-master') === '1') {
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/png';
+  file.setAttribute('aria-label', 'Approved Tina master PNG');
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = 'Save approved portrait privately';
+  save.disabled = true;
+  ui.prompt.after(file, save);
+  file.addEventListener('change', () => { save.disabled = !file.files.length; });
+  save.addEventListener('click', async () => {
+    const portrait = file.files[0];
+    if (!portrait) return;
+    file.disabled = save.disabled = true;
+    try {
+      const headers = await signedHeaders();
+      const owner = await requireWoz(headers);
+      if (portrait.size !== 2525254 || !await matchingPortrait(portrait)) {
+        throw new Error('This PNG does not match Tina’s approved master.');
+      }
+      const existing = await readPrivatePortrait(headers, owner);
+      if (!existing.ok) {
+        const placed = await fetch(api + '/storage/v1/object/' + portraitPath(owner), {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'image/png', 'x-upsert': 'false' },
+          body: portrait, signal: AbortSignal.timeout(20000), redirect: 'error',
+        });
+        if (!placed.ok) throw new Error(`Private storage rejected the upload (HTTP ${placed.status}).`);
+      }
+      const saved = await readPrivatePortrait(headers, owner);
+      if (!saved.ok || !await matchingPortrait(await saved.blob())) throw new Error('Could not verify the stored portrait.');
+      status('Approved master saved privately and verified. Start Tina to see it.');
+    } catch (error) {
+      status(error.message || 'Could not save the portrait.', true);
+      file.disabled = save.disabled = false;
+    }
+  });
 }
 
 ui.check.addEventListener('click', async () => {
@@ -256,6 +335,7 @@ ui.start.addEventListener('click', async () => {
   ui.log.replaceChildren();
   status(usingPortrait ? 'Opening Tina’s portrait…' : 'Connecting Simli…');
   let local;
+  let readyLabel = 'live Simli video';
   try {
     if (usingPortrait) {
       let face;
@@ -264,15 +344,21 @@ ui.start.addEventListener('click', async () => {
         if (reducedMotion.matches) face?.reset();
         else face?.setOpenness(value);
       }, () => face?.reset());
-      await Promise.all([local.start(), signedHeaders().then(requireWoz)]);
-      face = await window.TinaPortrait.attach(ui.portrait, '../tina-liquid-gold.png');
+      const [, account] = await Promise.all([
+        local.start(),
+        signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
+      ]);
+      const selected = await loadPortrait(account.headers, account.owner);
+      face = selected.face;
+      readyLabel = selected.label;
+      ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
       output = { ...local, type: 'portrait' };
       ui.portrait.hidden = false;
     } else {
       output = await openSimli(selected, await signedHeaders());
     }
     enableConversation(true);
-    status(usingPortrait ? 'Tina is ready · animated portrait' : 'Tina is ready · live Simli video');
+    status(`Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
     status(error.message || 'Could not start Tina.', true);

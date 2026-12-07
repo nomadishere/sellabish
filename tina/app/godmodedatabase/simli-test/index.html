@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Talk to Tina</title>
   <link rel="stylesheet" href="./face.css">
-  <script defer src="./portrait.js"></script>
-  <script type="module" src="./face.mjs"></script>
+  <script defer src="./portrait.js?v=approved1"></script>
+  <script type="module" src="./face.mjs?v=approved1"></script>
 </head>
 <body>
   <main>
@@ -16,7 +16,7 @@
       <a href="../">God Mode Database</a>
     </header>
     <div class="stage" id="stage" aria-label="Tina’s face">
-      <canvas id="portrait" role="img" aria-label="Tina’s Liquid Gold portrait" hidden></canvas>
+      <canvas id="portrait" role="img" aria-label="Tina’s portrait" hidden></canvas>
       <video id="video" autoplay playsinline hidden></video>
       <audio id="audio" autoplay></audio>
     </div>
@@ -37,7 +37,7 @@
       <div class="face-options">
         <label for="face">Avatar</label>
         <select id="face">
-          <option value="portrait">Tina’s Liquid Gold portrait</option>
+          <option value="portrait">Tina’s portrait</option>
           <option value="stock">Simli stock face · test only</option>
         </select>
         <button id="check" type="button" class="secondary">Check Simli</button>
