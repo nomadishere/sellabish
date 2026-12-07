@@ -58,6 +58,25 @@ function mesh() {
   return new Float32Array(vertices);
 }
 
+function textureTile(source, target, left, top, right, bottom) {
+  const x = target.width / source.width;
+  const y = target.height / source.height;
+  const column = Math.floor(left * x) - 1;
+  const row = Math.floor(top * y) - 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(right * x) + 1 - column;
+  canvas.height = Math.ceil(bottom * y) + 1 - row;
+  const pixels = canvas.getContext('2d');
+  if (!pixels) return null;
+  return {
+    upload(gl) {
+      pixels.drawImage(source, column / x, row / y, canvas.width / x, canvas.height / y,
+        0, 0, canvas.width, canvas.height);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, column, row, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    },
+  };
+}
+
 export function createPortraitPose(source, reducedMotion) {
   const canvas = document.createElement('canvas');
   canvas.width = 640;
@@ -69,7 +88,10 @@ export function createPortraitPose(source, reducedMotion) {
   image.width = canvas.width;
   image.height = canvas.height;
   const pixels = image.getContext('2d');
-  if (!pixels) return null;
+  // These are the only areas modified by the approved portrait's existing renderer.
+  const eyes = textureTile(source, canvas, 542, 401, 841, 546);
+  const mouth = textureTile(source, canvas, 605, 596, 845, 776);
+  if (!pixels || !eyes || !mouth) return null;
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -101,12 +123,15 @@ export function createPortraitPose(source, reducedMotion) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  pixels.drawImage(source, 0, 0, image.width, image.height);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   source.after(canvas);
 
   let frame = 0;
   let nodAt = null;
   let side = 1;
-  let dirty = true;
+  let eyesChanged = true;
+  let mouthChanged = true;
   let stopped = false;
 
   function schedule() {
@@ -117,11 +142,10 @@ export function createPortraitPose(source, reducedMotion) {
 
   function paint(timestamp) {
     frame = 0;
-    if (dirty) {
-      pixels.drawImage(source, 0, 0, image.width, image.height);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      dirty = false;
-    }
+    if (eyesChanged) eyes.upload(gl);
+    if (mouthChanged) mouth.upload(gl);
+    eyesChanged = false;
+    mouthChanged = false;
     const progress = nodAt === null ? 1 : Math.min(1, Math.max(0, (timestamp - nodAt) / 1150));
     const envelope = progress === 1 ? 0 : Math.sin(Math.PI * progress) ** 2;
     gl.uniform3f(pose, side * .056 * envelope, -.058 * envelope, side * .018 * envelope);
@@ -133,7 +157,8 @@ export function createPortraitPose(source, reducedMotion) {
   }
 
   function updateVisibility() {
-    dirty = true;
+    eyesChanged = true;
+    mouthChanged = true;
     if (!document.hidden && !reducedMotion.matches) {
       schedule();
       return;
@@ -169,7 +194,11 @@ export function createPortraitPose(source, reducedMotion) {
   updateVisibility();
 
   return {
-    refresh() { dirty = true; schedule(); },
+    refresh(area) {
+      if (area !== 'mouth') eyesChanged = true;
+      if (area !== 'eyes') mouthChanged = true;
+      schedule();
+    },
     nod() {
       if (stopped || document.hidden || reducedMotion.matches || nodAt !== null) return;
       side *= -1;
