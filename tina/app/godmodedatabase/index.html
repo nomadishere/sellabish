@@ -1434,10 +1434,10 @@ function validTodayDay(day){
   return Number.isFinite(parsed.getTime())&&parsed.getUTCFullYear()>0&&parsed.toISOString().slice(0,10)===day;
 }
 function todayRoute(hash){
-  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late))?(?:-level-([0-5]))?$/.exec(hash);
+  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late))?(?:-level-(0|[1-9][0-9]*))?$/.exec(hash);
   if(!match)return null;
   var day=match[1]||null,draft=match[2]||null;
-  if((day&&!validTodayDay(day))||(draft&&!day))return null;
+  if((day&&!validTodayDay(day))||(draft&&!day)||(match[3]&&!Number.isSafeInteger(Number(match[3]))))return null;
   return {day:day,draft:draft,level:match[3]??null};
 }
 function isTodayReferenceRoute(hash=location.hash){return hash.startsWith("#today-ref=")}
@@ -1677,16 +1677,16 @@ function todayEditionInline(container,source,day,draft){
       container.append(todayElement("strong",token[4]));
     }else{
       var href=token[2];
-      var parentFile=href.match(/^level-([0-5])\.md$/);
+      var parentFile=href.match(/^level-(0|[1-9][0-9]*)\.md$/);
       if(parentFile)href=todayEditionRoute(day,parentFile[1],draft);
       var local=todayRoute(href)?.day!=null;
       var chat=/^codex:\/\/threads\/[\da-f-]{36}$/i.test(href);
       var external=false;
       try{
         var url=new URL(href);
-        var edition=url.hash.match(/^#today-level-([0-5])$/);
-        if(edition&&url.origin===location.origin&&url.pathname===location.pathname){
-          href="#today-"+day+"-level-"+edition[1];
+        var edition=url.hash.match(/^#today-level-(0|[1-9][0-9]*)$/);
+        if(edition&&Number.isSafeInteger(Number(edition[1]))&&url.origin===location.origin&&url.pathname===location.pathname){
+          href=todayEditionRoute(day,edition[1],draft);
           local=true;
         }else{
           external=url.protocol==="https:"&&!url.username&&!url.password;
@@ -1747,7 +1747,7 @@ function todayEditionBody(source,day,draft){
 function todayBooks(data,root){
   var books=data.l0?[{level:0,body_md:data.l0.body_md}]:[];
   books=books.concat(data.editions.filter(function(edition){
-    return Number.isInteger(edition.level)&&edition.level>=1&&edition.level<=5;
+    return Number.isSafeInteger(edition.level)&&edition.level>=1;
   }).sort(function(first,second){return first.level-second.level}));
   if(!books.length){
     root.append(todayElement("p","No day book has been saved for this window yet."));
