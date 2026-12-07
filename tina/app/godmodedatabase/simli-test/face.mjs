@@ -1,6 +1,6 @@
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait2';
-import { createPortraitAudio } from './portrait-audio.mjs';
+import { createPortraitAudio } from './portrait-audio.mjs?v=portrait3';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
@@ -234,9 +234,9 @@ ui.start.addEventListener('click', async () => {
     if (usingPortrait) {
       let face;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      local = createPortraitAudio(value => {
+      local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.reset();
-        else face?.setOpenness(value);
+        else face?.setMouth(openness, roundness);
       }, () => face?.reset());
       const [, account] = await Promise.all([
         local.start(),
