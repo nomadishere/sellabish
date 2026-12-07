@@ -368,7 +368,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       headers: { ...headers, 'Content-Type': 'application/json' },
       signal: request.signal,
       body: JSON.stringify({
-        message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true, rule_trace: true,
+        message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
     });

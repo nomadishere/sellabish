@@ -107,10 +107,10 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       .replace(/^import "jsr:[^"]+";$/m, "")
       .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
     await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
-    async function speak(message, guarded, expected = /"t":"done"/) {
+    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
-        body: JSON.stringify({message, spec: true, rule_trace: true, named_wake_context: guarded ? "" : undefined}),
+        body: JSON.stringify({message, spec: true, rule_trace: true, owner_talk_mode: ownerPilot, named_wake_context: guarded ? "" : undefined}),
       }));
       const events = await response.text();
       assert.match(events, expected);
@@ -120,13 +120,15 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     assert.match(direct, /"t":"rules","rule_ids":\["#1153 v1","#81 v2.61"/);
     await speak("She said “Enter Super Ultra God Mode.”", true);
     await speak("Enter Super Ultra God Mode.", false);
+    const pilot = await speak("Enter Super Ultra God Mode. Thanks.", false, /"t":"done"/, true);
+    assert.match(pilot, /"t":"rules","rule_ids":\["#1153 v1","#81 v2.61"/);
     loaderAvailable = false;
     await speak("This turn needs fresh rules.", true, /"t":"error","e":"Rule load unavailable"/);
-    assert.equal(prompts.length, 3);
-    assert.equal(ownerLookups, 1);
+    assert.equal(prompts.length, 4);
+    assert.equal(ownerLookups, 2);
     assert.match(prompts[0], /TALK MODE NOW: Super Ultra God Mode/);
-    assert.equal(prompts.slice(1).some(prompt => prompt.includes("TALK MODE NOW: Super Ultra God Mode")), false);
-    assert.deepEqual(speeds, [0.7, 1.02, 1.02]);
+    assert.equal(prompts.slice(1, 3).some(prompt => prompt.includes("TALK MODE NOW: Super Ultra God Mode")), false);
+    assert.deepEqual(speeds, [0.7, 1.02, 1.02, 0.7]);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.Deno = previousDeno;

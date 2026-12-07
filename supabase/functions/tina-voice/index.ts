@@ -159,7 +159,8 @@ Deno.serve(async (req) => {
           .catch(() => null);
         const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
         const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
-        const requestedMode = ownerVoice ? requestedSuperUltraMode(message) : undefined;
+        const requestedMode = ownerVoice || body.owner_talk_mode === true
+          ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const savedInput = spec ? null : save("woz", message);
         const traceAllowed = body.rule_trace === true
