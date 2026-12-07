@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=4">
+<link rel="stylesheet" href="./room.css?v=5">
 <body>
 <header id="dock" aria-label="Talk with Tina">
   <div id="dockTop">
@@ -62,6 +62,20 @@
     <p class="muted" id="acctIntro">Sign in to see your accounts.</p>
     <div id="acctPeople"></div>
     <p class="muted">Connecting happens in the vidIQ app. Nothing is connected or posted until you approve it there yourself.</p>
+    <h3>Ideas</h3>
+    <p class="muted" id="ideaIntro">Sign in to see the ideas.</p>
+    <div id="ideaTools" class="row">
+      <select id="ideaSort" aria-label="Sort ideas"><option value="avg">Highest average</option><option value="new">Newest</option></select>
+      <select id="ideaGirl" aria-label="Filter by girl"><option value="">All girls</option></select>
+      <label class="vitem tog"><input type="checkbox" id="ideaUnrated"><span>Not rated by me yet</span></label>
+    </div>
+    <div id="ideaList" aria-live="polite"></div>
+    <details id="ideaAdd" class="acct"><summary class="pill small gold">Add an idea</summary>
+      <div class="row"><input type="text" id="ideaTitle" maxlength="120" placeholder="Title" aria-label="Idea title"><input type="text" id="ideaGirlIn" maxlength="40" placeholder="Girl (optional)" aria-label="Girl"></div>
+      <textarea id="ideaBody" rows="4" maxlength="4000" placeholder="Your idea, script or note" aria-label="Idea text"></textarea>
+      <input type="text" id="ideaSrc" maxlength="200" placeholder="Source video (optional)" aria-label="Source video">
+      <div class="row"><button class="pill small gold" id="ideaSave" type="button">Save idea</button></div>
+    </details>
     <p class="muted">Coming soon: Add a video, by link or upload, right here.</p>
   </div>
 </section>
@@ -71,5 +85,5 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=6"></script>
+<script type="module" src="./room.js?v=7"></script>
 </html>

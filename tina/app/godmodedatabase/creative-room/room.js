@@ -412,6 +412,89 @@ function addForm() {
   return f;
 }
 
+
+/* ---------- Ideas: ongoing ideas place, rated 1 to 10 by both of us ---------- */
+const I = { ideas: [], ratings: [], sig: '', drafts: new Map(), seen: new Set(), timer: null, deferred: false };
+async function loadIdeas(force) {
+  try {
+    const [ideas, ratings] = await Promise.all([
+      getJSON('/rest/v1/room_ideas?select=id,source_video_key,author,title,body,girl,kind,status,ai_label,created_at&order=created_at.desc&limit=500'),
+      getJSON('/rest/v1/room_idea_ratings?select=idea_id,rater,score,note,created_at,updated_at&limit=2000'),
+    ]);
+    const sig = JSON.stringify([ideas.map((x) => [x.id, x.title, x.body, x.girl, x.status, x.ai_label]), ratings.map((r) => [r.idea_id, r.rater, r.score, r.note, r.updated_at])]);
+    if (!force && sig === I.sig) return;
+    I.sig = sig; I.ideas = ideas; I.ratings = ratings;
+    if (document.activeElement && $('ideaList').contains(document.activeElement)) { I.deferred = true; return; }
+    renderIdeas();
+  } catch (e) { $('ideaIntro').textContent = /signed out/.test(e.message) ? 'Sign in to see the ideas.' : 'Could not load ideas (' + e.message + ').'; }
+}
+const avgOf = (id) => { const r = I.ratings.filter((x) => x.idea_id === id); return r.length ? r.reduce((s, x) => s + x.score, 0) / r.length : null; };
+function renderIdeas() {
+  I.deferred = false;
+  const box = $('ideaList'); box.replaceChildren();
+  if (!S.me) return;
+  const gsel = $('ideaGirl'), cur = gsel.value, girls = [...new Set(I.ideas.map((x) => x.girl).filter(Boolean))].sort();
+  gsel.replaceChildren(new Option('All girls', '')); girls.forEach((g) => gsel.append(new Option(g, g))); gsel.value = girls.includes(cur) ? cur : '';
+  let list = I.ideas.slice();
+  if (gsel.value) list = list.filter((x) => x.girl === gsel.value);
+  const mineRated = new Set(I.ratings.filter((r) => r.rater === S.me).map((r) => r.idea_id));
+  if ($('ideaUnrated').checked) list = list.filter((x) => !mineRated.has(x.id));
+  if ($('ideaSort').value === 'avg') list.sort((a, b) => (avgOf(b.id) ?? -1) - (avgOf(a.id) ?? -1) || new Date(b.created_at) - new Date(a.created_at));
+  else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  $('ideaIntro').textContent = `${I.ideas.length} idea${I.ideas.length === 1 ? '' : 's'}. Rate each one from 1 to 10. You and ${S.me === 'Woz' ? 'Alex' : 'Woz'} both see every score.`;
+  if (!list.length) box.append(el('p', 'muted', 'No ideas match.'));
+  list.forEach((x, i) => box.append(ideaCard(x, i)));
+}
+function ideaCard(x, i) {
+  const c = el('div', 'idea'); c.dataset.id = x.id;
+  if (!I.seen.has(x.id)) { c.classList.add('enter'); c.style.animationDelay = Math.min(i, 8) * 40 + 'ms'; I.seen.add(x.id); }
+  c.append(el('h4', null, x.title || 'Untitled'));
+  const meta = el('div', 'meta');
+  if (x.girl) meta.append(el('span', 'tag', x.girl));
+  meta.append(el('span', 'tag', 'by ' + (x.author || 'unknown')));
+  if (x.ai_label) meta.append(el('span', 'tag ai', 'AI idea'));
+  const a = avgOf(x.id); meta.append(el('span', 'avg', a == null ? 'No scores yet' : 'Avg ' + a.toFixed(1)));
+  c.append(meta, el('div', 'body', x.body || ''));
+  const rs = I.ratings.filter((r) => r.idea_id === x.id), mine = rs.find((r) => r.rater === S.me);
+  for (const who of ['Woz', 'Alex']) {
+    const r = rs.find((q) => q.rater === who), p = el('p', 'rated');
+    const b = el('b', null, who + (who === S.me ? ' (you)' : '') + ': '); p.append(b, document.createTextNode(r ? r.score + ' / 10' + (r.note ? '  "' + r.note + '"' : '') : 'not rated yet'));
+    c.append(p);
+  }
+  const d = I.drafts.get(x.id) || { score: mine?.score ?? null, note: mine?.note ?? '' };
+  const row = el('div', 'scores'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Your score, 1 to 10');
+  const btns = [];
+  for (let n = 1; n <= 10; n++) {
+    const b = el('button', 'sc' + (d.score === n ? ' on' : ''), String(n)); b.type = 'button'; b.setAttribute('aria-pressed', String(d.score === n));
+    b.onclick = () => { d.score = n; I.drafts.set(x.id, d); btns.forEach((q, k) => { q.classList.toggle('on', k + 1 === n); q.setAttribute('aria-pressed', String(k + 1 === n)); }); save.disabled = false; };
+    btns.push(b); row.append(b);
+  }
+  const note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Short note (optional)'; note.value = d.note || ''; note.setAttribute('aria-label', 'Note for your score');
+  note.oninput = () => { d.note = note.value; I.drafts.set(x.id, d); save.disabled = d.score == null; };
+  const save = el('button', 'pill small gold', mine ? 'Update my score' : 'Save my score'); save.type = 'button'; save.disabled = d.score == null; save.style.marginTop = '.4rem';
+  save.onclick = async () => {
+    if (d.score == null) return; save.disabled = true;
+    try { await rpc('room_rate_idea', { p_idea: x.id, p_score: d.score, p_note: (d.note || '').trim() || null }); I.drafts.delete(x.id); status('Score saved'); await loadIdeas(true); }
+    catch (e) { status('Not saved: ' + e.message); save.disabled = false; }
+  };
+  c.append(row, note, save);
+  return c;
+}
+function ideasPoll(on) {
+  clearInterval(I.timer); I.timer = null;
+  if (on) I.timer = setInterval(() => { if (!document.hidden) loadIdeas(false); }, 4000);
+}
+['ideaSort', 'ideaGirl', 'ideaUnrated'].forEach((id) => { $(id).onchange = renderIdeas; });
+$('ideaList').addEventListener('focusout', () => setTimeout(() => { if (I.deferred && !$('ideaList').contains(document.activeElement)) renderIdeas(); }, 50));
+$('ideaSave').onclick = async () => {
+  const t = $('ideaTitle').value.trim(), b = $('ideaBody').value.trim();
+  if (!t || !b) { status('Add a title and the idea text first'); return; }
+  const go = $('ideaSave'); go.disabled = true;
+  try { await rpc('room_add_idea', { p_title: t, p_body: b, p_source: $('ideaSrc').value.trim() || null, p_girl: $('ideaGirlIn').value.trim() || null }); ['ideaTitle', 'ideaBody', 'ideaSrc', 'ideaGirlIn'].forEach((id) => { $(id).value = ''; }); $('ideaAdd').open = false; status('Idea added'); await loadIdeas(true); }
+  catch (e) { status('Not saved: ' + e.message); }
+  go.disabled = false;
+};
+
 /* ---------- start ---------- */
 async function start() {
   $('gate').hidden = true; status('Checking sign-in…');
@@ -430,7 +513,7 @@ $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = 
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
 $('dict').onclick = () => toggleDictation($('dict'), $('chatIn'));
 $('talk').onclick = toggleTalk;
-$('viralOpen').onclick = () => { loadAccounts(); $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
-$('viralClose').onclick = () => { $('viral').hidden = true; $('viralOpen').setAttribute('aria-expanded', 'false'); };
+$('viralOpen').onclick = () => { loadAccounts(); loadIdeas(true); ideasPoll(true); $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
+$('viralClose').onclick = () => { ideasPoll(false); $('viral').hidden = true; $('viralOpen').setAttribute('aria-expanded', 'false'); };
 window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
 start();

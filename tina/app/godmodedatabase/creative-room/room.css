@@ -66,3 +66,25 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 .vitem{display:flex;gap:.6rem;align-items:flex-start;border:1px solid rgba(201,150,47,.25);border-radius:12px;padding:.4rem .5rem;min-height:44px;cursor:pointer}
 .vitem input{width:22px;height:22px;flex:0 0 auto;accent-color:#3FD6C4}
 .vitem span{font-size:.85rem;overflow-wrap:anywhere}.vitem small{display:block;color:var(--muted)}
+
+#ideaTools{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.4rem 0}
+#ideaTools select,#ideaAdd select{background:#0b0b0b;border:1px solid rgba(201,150,47,.3);border-radius:12px;color:var(--ink);font:inherit;padding:.4rem;min-height:40px}
+#ideaTools .tog{border-color:rgba(63,214,196,.5)}
+.idea{border:1px solid rgba(63,214,196,.5);border-radius:18px;padding:.7rem .8rem;margin:.5rem 0;background:#0a0a0a}
+.idea h4{margin:0;font:600 1.05rem Georgia,serif;color:var(--gold2)}
+.idea .meta{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.3rem 0}
+.idea .tag{font-size:.7rem;border:1px solid var(--teal);color:var(--teal);border-radius:999px;padding:.05rem .55rem}
+.idea .tag.ai{border-color:var(--gold);color:var(--gold2)}
+.idea .avg{margin-left:auto;font:600 1rem Georgia,serif;color:var(--teal)}
+.idea .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;margin:.4rem 0;max-height:14rem;overflow-y:auto}
+.idea .scores{display:flex;flex-wrap:wrap;gap:.3rem}
+.idea .sc{flex:1 1 44px;min-width:44px;min-height:44px;border:1px solid rgba(201,150,47,.4);background:#0c0c0c;color:var(--ink);border-radius:12px;font:600 1rem system-ui;cursor:pointer;transition:transform .08s}
+.idea .sc:active{transform:scale(.88)}
+.idea .sc.on{background:var(--teal);color:#021;border-color:transparent;transform:scale(1.08)}
+.idea .rated{font-size:.85rem;margin:.3rem 0 0;color:var(--ink)}
+.idea .rated b{color:var(--teal)}
+.idea input[type=text]{background:#0b0b0b;border:1px solid rgba(201,150,47,.3);border-radius:12px;color:var(--ink);font:inherit;padding:.4rem .6rem;min-height:40px;width:100%;margin-top:.4rem}
+#ideaAdd{margin-top:.6rem}#ideaAdd summary{list-style:none;display:inline-flex;align-items:center}
+#ideaAdd textarea,#ideaAdd input[type=text]{background:#0b0b0b;border:1px solid rgba(201,150,47,.3);border-radius:12px;color:var(--ink);font:inherit;padding:.4rem .6rem;width:100%}
+@keyframes ideaIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.idea.enter{animation:ideaIn .22s cubic-bezier(.2,.7,.2,1) backwards}
