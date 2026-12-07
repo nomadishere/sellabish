@@ -88,3 +88,15 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 #ideaAdd textarea,#ideaAdd input[type=text]{background:#0b0b0b;border:1px solid rgba(201,150,47,.3);border-radius:12px;color:var(--ink);font:inherit;padding:.4rem .6rem;width:100%}
 @keyframes ideaIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 .idea.enter{animation:ideaIn .22s cubic-bezier(.2,.7,.2,1) backwards}
+
+/* always-listening light */
+.listen-light{display:inline-flex;align-items:center;gap:.5rem;padding:.2rem .7rem;border:1px solid rgba(255,255,255,.2);border-radius:999px;font-size:.9rem}
+.listen-light[hidden]{display:none}
+.listen-light i{width:.9rem;height:.9rem;border-radius:50%;background:#777;display:inline-block}
+.listen-light[data-state=listening] i{background:#2ee6a6;box-shadow:0 0 .6rem #2ee6a6;animation:ll 1.6s ease-in-out infinite}
+.listen-light[data-state=connecting] i,.listen-light[data-state=reconnecting] i,.listen-light[data-state=paused] i{background:#F0D890}
+.listen-light[data-state=stalled] i{background:#ff5a5a}
+@keyframes ll{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.listen-light i{animation:none!important}}
+.listen-consent{margin:.5rem 0;padding:.7rem 1rem;border:1px solid rgba(201,150,47,.5);border-radius:12px;background:#0c0c0c}
+.listen-consent[hidden]{display:none}

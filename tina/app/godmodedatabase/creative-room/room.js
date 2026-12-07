@@ -204,7 +204,7 @@ function playPcm(b64, rate, gen) {
   const buf = c.createBuffer(1, n, rate || 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
   const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
-  const at = Math.max(c.currentTime + 0.02, T.next); s.start(at); T.next = at + buf.duration; T.srcs.push(s);
+  const at = Math.max(c.currentTime + 0.02, T.next); s.start(at); T.next = at + buf.duration; T.srcs.push(s); E.last = Date.now() + Math.max(0, (T.next - c.currentTime) * 1000);
   s.onended = () => { const k = T.srcs.indexOf(s); if (k >= 0) T.srcs.splice(k, 1); };
 }
 const tinaSpeaking = () => T.srcs.length > 0 || (T.ctx && T.next > T.ctx.currentTime);
@@ -229,32 +229,136 @@ async function askTina(text, spoken) {
         if (!ev.startsWith('data:')) continue;
         let j; try { j = JSON.parse(ev.slice(5)); } catch { continue; }
         if (gen !== T.gen) return;
-        if (j.t === 'text') { shown += j.d; status('Tina: ' + shown.slice(-90)); }
+        if (j.t === 'text') { shown += j.d; status('Tina: ' + displayText(shown).slice(-90)); }
         else if (j.t === 'pcm' && spoken) playPcm(j.b64, j.rate, gen);
         else if (j.t === 'error') throw new Error(j.e);
         else if (j.t === 'done') { ok = true; shown = j.reply || shown; }
       }
     }
-    if (ok && shown.trim()) { await saveLog('Tina', spoken ? 'voice' : 'text', shown.trim()); status(M.on ? 'Listening…' : 'Ready'); }
+    const { clean, actions } = parseTinaActions(shown); // [[action:{...}]] lines are board commands: hidden from screen and log, run by RoomBoards
+    if (actions.length) runTinaActions(actions, window.RoomBoards);
+    if (ok && clean) { E.lastReply = clean; await saveLog('Tina', spoken ? 'voice' : 'text', clean); status(M.on ? 'Listening…' : 'Ready'); }
+    else if (ok && actions.length) status('Done.');
     else if (!ok) status('Tina did not answer. Try again, your words are saved.');
   } catch (e) { if (e.name !== 'AbortError') status('Tina is not answering right now (' + e.message + '). Your words are saved and Michelle can still read them.'); }
 }
-async function userSays(words, channel) {
-  words = words.trim(); if (!words) return;
-  try { await saveLog(S.me, channel, words); } catch (e) { status('Not saved: ' + e.message); return; }
-  // In this room Tina answers every typed and spoken line by default. "goodbye Tina" / "please just listen" (or the button) makes her quiet: she still listens and saves, but does not answer until "Hey, Tina" or the button.
-  if (SLEEP_RE.test(words)) { setAwake(false); stopTina(); return; }
-  if (WAKE_RE.test(words)) setAwake(true);
-  if (TW.awake) askTina(words, channel === 'voice');
-  else status('Tina is listening quietly. Say or type "Hey, Tina" when you want her.');
-}
-const TW = { awake: true };
+/* @@testable-start (pure logic; tests/room-logic.test.js evals this block with stubs) */
 const WAKE_RE = /\b(hey|hi|ok|okay),?\s+tina\b/i, SLEEP_RE = /\b(goodbye|good bye|bye),?\s+tina\b|please,?\s+just\s+listen/i;
+
+/* Tina's own replies may carry board actions as a line like [[action:{"action":"open","round":27}]].
+   The tag is stripped from what is shown and saved, and each action is passed to window.RoomBoards.run.
+   (The spoken audio comes from the edge function, which is unchanged: if the model says the tag aloud, tell the
+   model not to; the tag never reaches the screen or the saved log.) */
+const ACTION_TAG_RE = /\[\[action:(\{[\s\S]*?\})\]\]/g;
+function parseTinaActions(text) {
+  const actions = []; const clean = String(text || '').replace(ACTION_TAG_RE, (_m, j) => { try { const o = JSON.parse(j); if (o && typeof o === 'object') actions.push(o); } catch {} return ''; });
+  return { clean: clean.replace(/[ \t]+\n/g, '\n').trim(), actions };
+}
+// for streaming display: also hide a tag that has started but not finished
+const displayText = (s) => String(s || '').replace(ACTION_TAG_RE, '').replace(/\[\[?(?:a(?:c(?:t(?:i(?:o(?:n)?)?)?)?)?)?:?[^\]]*$/, '').trim();
+async function runTinaActions(actions, RB) {
+  if (!RB || typeof RB.run !== 'function') return 0; let n = 0;
+  for (const a of actions || []) { try { await RB.run(a); n++; } catch {} }
+  return n;
+}
+
+// A one-line confirmation for a board command, made locally (no model call).
+function confirmLine(res) {
+  let m = res && typeof res.message === 'string' && res.message.trim() ? res.message.trim() : (res && res.ok === false ? 'I could not do that' : 'Done');
+  m = m.slice(0, 140); return /[.!?]$/.test(m) ? m : m + '.';
+}
+
+// Voice and text lines go through here. Commands act even when Tina is quiet (silently); a model call happens only when she is awake and it is not a command.
+async function routeUserLine(words, channel, d) {
+  words = String(words || '').trim(); if (!words) return 'empty';
+  const sleeping = SLEEP_RE.test(words);
+  let RB = null, act = null, runP = null;
+  if (!sleeping) {
+    try { RB = d.boards(); } catch { RB = null; }
+    if (RB && typeof RB.parse === 'function' && typeof RB.run === 'function') {
+      try { act = RB.parse(words); } catch { act = null; }
+      if (act && typeof act === 'object') runP = Promise.resolve().then(() => RB.run(act)).catch((e) => ({ ok: false, message: 'That did not work.', error: e }));
+      else act = null;
+    }
+  }
+  let saved = true;
+  try { await d.saveUser(words, channel); } catch (e) { saved = false; d.status('Not saved: ' + (e && e.message)); }
+  if (runP) {
+    const res = await runP; const line = confirmLine(res);
+    if (d.awake() || WAKE_RE.test(words)) { if (WAKE_RE.test(words)) d.setAwake(true); try { await d.say(line, channel); } catch {} }
+    else d.status(line); // quiet: acts silently, the status bar only
+    return 'command';
+  }
+  if (!saved) return 'unsaved';
+  if (sleeping) { d.setAwake(false); d.stopTina(); return 'sleep'; }
+  if (WAKE_RE.test(words)) d.setAwake(true);
+  if (d.awake()) { d.askTina(words, channel === 'voice'); return 'ask'; }
+  d.status('Tina is listening quietly. Say or type "Hey, Tina" when you want her.'); return 'quiet';
+}
+
+// Echo guard: do not treat Tina's own voice coming back through the mic as a line spoken by a person.
+function wordsOf(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9\s']/g, ' ').split(/\s+/).filter(Boolean); }
+function isEcho(text, e, now) {
+  // e: { speaking:boolean, last:ms of the last moment her audio was playing, lastReply:string, barged:boolean }
+  if (e.barged) return false;                                  // the person talked over her on purpose
+  if (e.speaking) return true;                                 // her audio is playing right now
+  if (now - (e.last || 0) < 1200) return true;                 // tail of her audio / room reverb
+  const a = wordsOf(text), b = new Set(wordsOf(e.lastReply));
+  if (a.length >= 3 && b.size && now - (e.last || 0) < 20000) { const hit = a.filter((w) => b.has(w)).length; if (hit / a.length >= 0.8) return true; } // same words as her last reply
+  return false;
+}
+
+// Always-listening state machine. Mic stays on across awake/quiet. Drops reconnect with backoff, then 'stalled' (tap to resume).
+function createListening(d) {
+  const L = { on: false, paused: false, state: 'off', tries: 0, timer: null, okAt: 0, MAX: d.max || 4, gen: 0 };
+  const set = (s) => { L.state = s; d.set(s); };
+  const backoff = (n) => Math.min(8000, 1000 * 2 ** (n - 1));
+  async function connect() {
+    const g = ++L.gen; const ok = await d.start();
+    if (g !== L.gen || !L.on) return ok;
+    if (L.paused) return ok;
+    if (ok) { L.okAt = d.now(); set('listening'); } return ok;
+  }
+  L.turnOn = async function () {
+    if (L.on && L.state !== 'stalled') return true;
+    L.on = true; L.paused = false; L.tries = 0; clearTimer(); set('connecting');
+    const ok = await connect();
+    if (!ok && L.on && L.state === 'connecting') { L.on = false; set('off'); } // first start failed (no permission, no server): stay off, the page says why
+    return ok;
+  };
+  function clearTimer() { if (L.timer != null) { d.clear(L.timer); L.timer = null; } }
+  L.drop = function () {            // the websocket closed under us
+    if (!L.on || L.paused) return;
+    if (d.now() - L.okAt > 15000) L.tries = 0; // it had been healthy for a while
+    if (L.tries >= L.MAX) { clearTimer(); set('stalled'); return; }
+    L.tries++; set('reconnecting'); clearTimer();
+    L.timer = d.wait(backoff(L.tries), async () => { L.timer = null; if (!L.on || L.paused) return; const ok = await connect(); if (!ok && L.on && !L.paused) L.drop(); });
+  };
+  L.pause = function () { L.paused = true; clearTimer(); L.gen++; set('paused'); };   // e.g. while dictating
+  L.resume = async function () { if (!L.on) return; L.paused = false; L.tries = 0; set('connecting'); const ok = await connect(); if (!ok && L.on) L.drop(); };
+  L.off = function () { L.on = false; L.paused = false; L.gen++; clearTimer(); set('off'); d.stop(); };
+  return L;
+}
+/* @@testable-end */
+const TW = { awake: true };
+async function userSays(words, channel) {
+  return routeUserLine(words, channel, {
+    boards: () => window.RoomBoards,
+    saveUser: (w, c) => saveLog(S.me, c, w),
+    // Tina's local confirmation: written line saved to room_log as Tina (meta via:'tina'), spoken locally by the browser voice (no audio leaves the device, no model call)
+    say: async (line, c) => { E.lastReply = line; await saveLog('Tina', c === 'voice' ? 'voice' : 'text', line); if (c === 'voice') speakLocal(line); },
+    awake: () => TW.awake, setAwake, stopTina, askTina, status,
+  });
+}
+const E = { last: 0, lastReply: '', barged: false }; // echo-guard state
+function speakLocal(line) {
+  try { const u = new SpeechSynthesisUtterance(line); E.last = Date.now() + Math.min(4000, line.length * 70); u.onend = () => { E.last = Date.now(); }; window.speechSynthesis.speak(u); } catch {}
+}
 function setAwake(on) {
   TW.awake = !!on; try { sessionStorage.setItem('roomTinaQuiet', on ? '' : '1'); } catch {}
   const b = typeof document !== 'undefined' && document.getElementById('tinaAll');
   if (b) { b.setAttribute('aria-pressed', String(!!on)); b.textContent = on ? 'Tina is awake: press to make her quiet' : 'Tina is listening quietly: say Hey, Tina'; }
-  status(on ? 'Tina is awake.' : 'Tina is listening quietly.');
+  status(on ? 'Tina is awake.' : 'Tina is listening quietly.'); try { if (LST.state === 'listening') paintListening('listening'); } catch {}
 }
 (function () { const b = document.getElementById('tinaAll'); if (b) { b.onclick = () => setAwake(!TW.awake); let q = false; try { q = sessionStorage.getItem('roomTinaQuiet') === '1'; } catch {} setAwake(!q); } })();
 
@@ -286,7 +390,7 @@ async function micStart(mode, handlers) {
   catch { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = (e) => pcm(new Float32Array(e.inputBuffer.getChannelData(0))); src.connect(node); node.connect(ctx.destination); }
   Object.assign(M, { on: true, ws, media, ctx, node });
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.message_type === 'session_started') status(mode === 'talk' ? 'Listening… talk to Tina' : 'Dictating…'); else if (m.message_type === 'partial_transcript') handlers.partial(m.text || ''); else if (m.message_type === 'committed_transcript') handlers.commit(m.text || ''); else if (/error|quota|rate_limited/i.test(m.message_type || '')) status('Speech service: ' + (m.error || m.message_type)); };
-  ws.onclose = () => { if (M.ws === ws && M.on) { micStop(); status('Microphone stopped. Press the button to restart.'); syncButtons(); } };
+  ws.onclose = () => { if (M.ws === ws && M.on) { micStop(); if (mode === 'talk' && LST.on) { status('Connection dropped, reconnecting…'); LST.drop(); } else { status('Microphone stopped. Press the button to restart.'); syncButtons(); } } };
   return true;
 }
 function micStop() {
@@ -299,26 +403,60 @@ function micStop() {
 }
 let dictBtn = null;
 function syncButtons() {
-  $('talk').setAttribute('aria-pressed', String(M.on && M.mode === 'talk')); $('talk').textContent = M.on && M.mode === 'talk' ? 'Stop talking' : 'Talk to Tina';
+  const lo = LST.on && LST.state !== 'stalled'; $('talk').setAttribute('aria-pressed', String(lo)); $('talk').textContent = lo ? 'Listening: tap to stop' : 'Talk to Tina';
   $('dict').setAttribute('aria-pressed', String(M.on && M.mode === 'dictate' && dictBtn === $('dict'))); $('dict').textContent = M.on && M.mode === 'dictate' && dictBtn === $('dict') ? 'Stop dictating' : 'Dictate';
   document.querySelectorAll('.ask .btns button[aria-pressed]').forEach((b) => { const on = M.on && M.mode === 'dictate' && dictBtn === b; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Stop' : 'Dictate'; });
 }
 async function toggleDictation(btn, target) {
-  if (M.on && M.mode === 'dictate' && dictBtn === btn) { micStop(); dictBtn = null; syncButtons(); status('Ready'); return; }
+  if (M.on && M.mode === 'dictate' && dictBtn === btn) { micStop(); dictBtn = null; syncButtons(); status('Ready'); if (LST.on) LST.resume(); return; }
+  if (LST.on) LST.pause(); // one mic at a time: listening pauses while dictating, then resumes
   dictBtn = btn; let draft = target.value; if (draft && !/\s$/.test(draft)) draft += ' ';
   const ok = await micStart('dictate', { partial: (t) => { target.value = draft + t; }, commit: (t) => { draft += t.trim() + ' '; target.value = draft; } });
-  if (!ok) dictBtn = null; syncButtons();
+  if (!ok) { dictBtn = null; if (LST.on) LST.resume(); } syncButtons();
 }
-async function toggleTalk() {
-  if (M.on && M.mode === 'talk') { micStop(); syncButtons(); stopTina(); status('Ready'); return; }
-  tCtx(); // unlock audio on this tap
-  const ok = await micStart('talk', {
-    // Alex keeps talking: Tina goes quiet at once. Alex pauses: the committed sentence goes to Tina, who answers.
-    partial: (t) => { $('chatIn').value = t; if (tinaSpeaking() && t.trim().split(/\s+/).length >= 2) stopTina(); },
-    commit: (t) => { $('chatIn').value = ''; if (t.trim().length > 1) userSays(t, 'voice'); },
-  });
+
+/* ---------- always listening: one tap on Talk to Tina keeps the mic on (awake or quiet) while this page is open ---------- */
+const CONSENT_KEY = () => 'roomListenConsent_' + (S.me || 'x');
+const hasConsent = () => { try { return localStorage.getItem(CONSENT_KEY()) === '1'; } catch { return false; } };
+const LABEL = { off: 'Not listening', connecting: 'Connecting…', listening: 'Listening', reconnecting: 'Reconnecting…', paused: 'Paused (dictating)', stalled: 'Tap to resume listening' };
+function paintListening(st) {
+  const L = $('listenLight'), t = $('listenText'), stop = $('listenStop'); if (!L) return;
+  L.dataset.state = st; L.hidden = st === 'off';
+  if (t) t.textContent = LABEL[st] + (st === 'listening' ? (TW.awake ? ': Tina answers' : ': Tina is quiet, still saving') : '');
+  if (stop) { stop.hidden = st === 'off'; if (st === 'stalled') { stop.textContent = 'Resume'; stop.onclick = () => LST.turnOn(); } else { stop.textContent = 'Stop listening'; stop.onclick = stopListening; } }
   syncButtons();
 }
+const LST = createListening({
+  max: 4, now: () => Date.now(), wait: (ms, fn) => setTimeout(fn, ms), clear: (h) => clearTimeout(h), set: paintListening,
+  start: () => micStart('talk', {
+    // Someone talks over Tina: she goes quiet at once. A pause: the committed sentence is saved (and answered if she is awake).
+    partial: (t) => {
+      const echo = () => isEcho(t, { speaking: tinaSpeaking(), last: E.last, lastReply: E.lastReply, barged: false }, Date.now());
+      if (tinaSpeaking() && t.trim().split(/\s+/).length >= 2 && !echo()) { stopTina(); E.barged = true; }
+      if (!echo() || E.barged) $('chatIn').value = t;
+    },
+    commit: (t) => {
+      $('chatIn').value = ''; if (t.trim().length <= 1) return;
+      if (tinaSpeaking()) E.last = Date.now();
+      const echo = isEcho(t, { speaking: tinaSpeaking(), last: E.last, lastReply: E.lastReply, barged: E.barged }, Date.now()); E.barged = false;
+      if (echo) return; // Tina's own voice heard back by the mic: not saved as a person's line
+      userSays(t, 'voice');
+    },
+  }),
+  stop: () => { micStop(); stopTina(); },
+});
+function stopListening() { LST.off(); status('Stopped listening.'); try { speechSynthesis.cancel(); } catch {} }
+function askConsent() {
+  const box = $('listenConsent'); if (!box) return startListening(true);
+  box.hidden = false; $('listenYes').onclick = () => { try { localStorage.setItem(CONSENT_KEY(), '1'); } catch {} box.hidden = true; startListening(true); };
+  $('listenNo').onclick = () => { box.hidden = true; status('Not listening. You can still type to Tina.'); };
+}
+async function startListening(consented) {
+  if (!consented && !hasConsent()) return askConsent();
+  tCtx(); // unlock audio on this tap
+  await LST.turnOn(); syncButtons();
+}
+async function toggleTalk() { if (LST.on && LST.state !== 'stalled') stopListening(); else startListening(false); }
 
 /* ---------- polling: the board and the chat stay live ---------- */
 async function pull(first) {
