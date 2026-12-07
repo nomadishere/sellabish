@@ -21,7 +21,7 @@ const decemberFive = parameters.get('rewind') === '2026-12-05';
 const decemberSeven = parameters.get('rewind') === '2026-12-07';
 const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const rewindDays = ['2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
-const extraDay = rewindDays.includes(parameters.get('rewind')) && !['2026-12-03','2026-12-05','2026-12-07'].includes(parameters.get('rewind')) ? parameters.get('rewind') : null;
+const extraDay = rewindDays.includes(parameters.get('rewind')) && !['2026-12-05','2026-12-07'].includes(parameters.get('rewind')) ? parameters.get('rewind') : null;
 const homeDay = extraDay || (decemberSeven ? '2026-12-07' : '2026-12-05');
 const requestedMoment = (decemberFive || decemberSeven || extraDay) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
   ? Number(parameters.get('moment')) : null;
@@ -216,7 +216,7 @@ async function load() {
           ['#today-2026-12-05-draft-midnight-level-1', 'Midnight draft'],
           ['#today-2026-12-05-draft-late-level-1', '12:46 a.m. draft']
         );
-        if (bookDay === '2026-12-06' || bookDay === '2026-12-07') {
+        if (['2026-12-03', '2026-12-06', '2026-12-07'].includes(bookDay)) {
           bookLinks.push(['#today-' + bookDay + '-draft-working-level-1', 'Working day book']);
         }
         for (const [path, label] of bookLinks) {
