@@ -1450,7 +1450,7 @@ function validTodayDay(day){
   return Number.isFinite(parsed.getTime())&&parsed.getUTCFullYear()>0&&parsed.toISOString().slice(0,10)===day;
 }
 function todayRoute(hash){
-  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late|working))?(?:-level-(0|[1-9][0-9]*))?$/.exec(hash);
+  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late|working|alternate))?(?:-level-(0|[1-9][0-9]*))?$/.exec(hash);
   if(!match)return null;
   var day=match[1]||null,draft=match[2]||null;
   if((day&&!validTodayDay(day))||(draft&&!day)||(match[3]&&!Number.isSafeInteger(Number(match[3]))))return null;
@@ -1823,11 +1823,12 @@ function todayBooks(data,root){
   root.append(nav,pages);
 }
 function todayPreviewNav(data,root){
-  if(data.day!=="2026-12-05"&&data.preview?.cutoff!=="working")return;
+  if(data.day!=="2026-12-05"&&!["working","alternate"].includes(data.preview?.cutoff))return;
   var navigation=document.createElement("nav");
   navigation.setAttribute("aria-label","Day book review drafts");
   var choices=data.preview?.cutoff==="working"?[["working","Working draft"]]:
     [["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
+  if(data.day==="2026-12-04")choices=[["working","Working draft"],["alternate","Revised halvings for review"]];
   choices.forEach(function(choice){
     var link=todayElement("a",choice[1]);
     link.href=todayEditionRoute(data.day,1,choice[0]);
