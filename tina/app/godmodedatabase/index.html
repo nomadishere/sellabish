@@ -545,6 +545,8 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
   <input id="em" type="email" placeholder="Email" autocomplete="username">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
   <button class="pill gold" id="go" style="height:44px;padding:0 28px">Sign in</button>
+  <button class="pill" id="showpw" type="button" aria-pressed="false">Show password</button>
+  <button class="pill" id="maillink" type="button">Email me a sign-in link</button>
   <div class="err" id="err"></div>
 </div>
 <div id="app" class="hide">
@@ -846,6 +848,8 @@ function enter(){
   })
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){sessionStorage.removeItem("tina_signed_out");$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
+$("showpw").onclick=function(){var h=$("pw").type==="password";$("pw").type=h?"text":"password";this.textContent=h?"Hide password":"Show password";this.setAttribute("aria-pressed",h)};
+$("maillink").onclick=function(){var em=$("em").value.trim();if(!em){$("err").textContent="Type your own email first, then tap again.";return}$("err").textContent="";fetch(U+"/auth/v1/otp",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:em,create_user:false,options:{emailRedirectTo:location.origin+location.pathname}})}).then(function(r){$("err").textContent=r.ok?"If that email has an account, a sign-in link is on its way. Open it on this device.":"Could not send the link. Try again."}).catch(function(){$("err").textContent="Could not send the link. Try again."})};
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
 $("out").onclick=function(){sessionStorage.setItem("tina_signed_out","1");ls(SK,"");location.reload()};
 async function getAgentChats(){
@@ -3342,6 +3346,7 @@ function groupModal(){
     rpc("gm_web_new_group",{p_name:$("gn").value||mem.join(", "),p_members:mem}).then(function(id){if(typeof id!=="string")throw new Error("not created");m.remove();return rpc("gm_web_convs").then(function(c){convs=c;openConv(id,"ALL")})}).catch(function(e){toast("Group not created: "+e.message)})}
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)poll(true)});
+(function(){var h=location.hash||"";if(h.indexOf("access_token=")<0)return;try{var q=new URLSearchParams(h.slice(1));if(q.get("access_token")&&q.get("refresh_token")){sessionStorage.removeItem("tina_signed_out");take({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});history.replaceState(null,"",location.pathname+location.search)}}catch(e){}})();
 var s0;try{s0=JSON.parse(ls(SK)||"null")}catch(e){}
 if(s0&&s0.r)enter();
 else if(!sessionStorage.getItem("tina_signed_out"))window.addEventListener("load",function(){

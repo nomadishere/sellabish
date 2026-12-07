@@ -191,7 +191,7 @@ function addLog(m) {
   while (L.children.length > 60) L.firstChild.remove();
 }
 async function saveLog(speaker, channel, words, round_no) {
-  const [row] = await post('/rest/v1/room_log', { room: 'creative-room', speaker, channel, words, round_no: round_no ?? null });
+  const [row] = await post('/rest/v1/room_log', { room: 'creative-room', speaker, channel, words, round_no: round_no ?? null, meta: speaker === 'Tina' ? { via: 'tina' } : { via: 'person' } });
   addLog(row); return row;
 }
 
