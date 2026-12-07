@@ -505,6 +505,18 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
       item.id = 'rewind-moment-' + moment.id;
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
       if (moment.day && moment.day !== homeDay) item.append(create('p','Carryover from '+moment.day));
+      if (moment.source_turns?.length) {
+        const source = create('details');
+        source.append(create('summary', 'Recorded source turns · ' + moment.source_turns.length));
+        for (const turn of moment.source_turns) {
+          const label = create('p', 'Turn ' + turn.number + ' · ' + turn.speaker);
+          label.id = 'recorded-moment-turn-' + turn.id;
+          const quote = create('blockquote', turn.body);
+          quote.setAttribute('aria-labelledby', label.id);
+          source.append(label, quote);
+        }
+        item.append(source);
+      }
       if (moment.edition_links?.length) {
         const editions = create('nav');
         editions.setAttribute('aria-label', 'Book editions using this moment');
