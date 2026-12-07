@@ -1679,7 +1679,7 @@ function todayEditionInline(container,source,day,draft){
       var href=token[2];
       var parentFile=href.match(/^level-(0|[1-9][0-9]*)\.md$/);
       if(parentFile)href=todayEditionRoute(day,parentFile[1],draft);
-      var local=todayRoute(href)?.day!=null;
+      var local=todayRoute(href)?.day!=null||/^\.\/inner-work-out-loud\/\?rewind=\d{4}-\d{2}-\d{2}&moment=[1-9]\d*$/.test(href);
       var chat=/^codex:\/\/threads\/[\da-f-]{36}$/i.test(href);
       var external=false;
       try{
