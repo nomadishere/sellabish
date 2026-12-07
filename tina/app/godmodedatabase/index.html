@@ -1826,9 +1826,9 @@ function todayPreviewNav(data,root){
   if(data.day!=="2026-12-05"&&!["working","alternate"].includes(data.preview?.cutoff))return;
   var navigation=document.createElement("nav");
   navigation.setAttribute("aria-label","Day book review drafts");
-  var choices=data.preview?.cutoff==="working"?[["working","Working draft"]]:
+  var choices=data.day!=="2026-12-05"?[["working","Working draft"]]:
     [["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
-  if(data.has_alternate)choices=[["working","Working draft"],["alternate","Revised halvings for review"]];
+  if(data.has_alternate)choices.push(["alternate","Revised halvings for review"]);
   choices.forEach(function(choice){
     var link=todayElement("a",choice[1]);
     link.href=todayEditionRoute(data.day,1,choice[0]);
