@@ -13,3 +13,7 @@ Use this repository for shared tool definitions and integration code. Use privat
 | Genie, OpenArt Worlds, Rive Editor | Hosted research or authoring | Provider account access as needed |
 
 Prefer upstream references and pinned dependency manifests over copying external source trees or model weights. The pinned package files are the shared setup for a browser build or server worker. Run new experiments from a signed-in web surface and archive their inputs, outputs and provenance in God Mode. Local exploration installs are disposable. Shared runtime availability is verified separately.
+
+
+## The toolbox (single home, Dec 7 2026)
+`toolkit.json` in this folder lists every tool, its status (on, pinned-unused, half, wanted, candidate) and where it lives. The God Mode page `godmodedatabase/toolkit/` shows it. Rule: install here first and link back here from anywhere else. Brush and DigitalOcean are recorded as wanted: Brush needs a Mac install or the Chrome web demo, DigitalOcean needs Woz's yes and a spending limit.
