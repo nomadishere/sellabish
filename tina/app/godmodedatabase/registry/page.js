@@ -108,3 +108,22 @@ function wires(E){
 document.addEventListener('scroll',()=>wires(),true);
 $('#retry').addEventListener('click',()=>load().catch(e=>status.textContent='Could not load: '+e.message));
 load().catch(e=>status.textContent='Could not load: '+e.message);
+
+// ---- Buckets and modes (added Dec 7 2026, additive; reads gm_registry_buckets)
+async function loadBuckets(){
+  try{
+    const token=await accessToken();if(!token)return;
+    const r=await fetch(origin+'/rest/v1/rpc/gm_registry_buckets',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok)return;const b=await r.json();
+    let host=document.getElementById('bm');
+    if(!host){host=document.createElement('section');host.id='bm';const f=document.querySelector('#app footer');(f?f.parentNode:document.getElementById('app')).insertBefore(host,f||null)}
+    const kinds=['rule','ability','process'];
+    const ts=Object.entries(b.trigger_status||{}).map(([k,v])=>esc(k)+': '+v).join(' · ');
+    host.innerHTML=`<h2>Buckets and sub-buckets <small style="color:var(--mut)">draft, sorted by keyword, waiting for your agreement</small></h2>`
+     +kinds.map(k=>`<h3 style="margin:.9rem 0 .3rem">${esc(k)} buckets</h3><div class="chips">`+b.buckets.filter(x=>x[0]===k).map(x=>`<span class="chip" title="${esc(x[2]||'')}">${esc(x[1])} <small style="color:var(--mut)">${x[4]}</small></span>`).join('')+`</div>`).join('')
+     +`<h2>Modes (${b.modes.length}) <small style="color:var(--mut)">live and proposed</small></h2><table><thead><tr><th>Mode</th><th>Status</th><th>Talk style</th><th>Rules loaded</th><th>Say</th></tr></thead><tbody>`
+     +b.modes.map(m=>`<tr><td>${esc(m[0])}</td><td>${esc(m[1])}</td><td>${esc(m[5]||'')}</td><td>${(m[4]||[]).join(', ')}</td><td>${esc(m[3]||'')}</td></tr>`).join('')
+     +`</tbody></table><p style="color:var(--mut);font-size:.88rem">Trigger phrases by agreement status — ${ts||'none yet'}</p>`;
+  }catch(e){}
+}
+setTimeout(loadBuckets,1500);
