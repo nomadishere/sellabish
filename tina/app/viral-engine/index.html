@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Viral video engine checklist</title>
+<style>body{margin:0;background:#07060d;color:#eae6f5;font:15px/1.45 system-ui,sans-serif;padding:18px;max-width:900px;margin:auto}
+h1{font-size:20px;letter-spacing:.12em;color:#18d6c4;margin:0 0 4px}.sub{color:#9a93b8;margin-bottom:14px}
+.bar{height:10px;background:#1a1730;border-radius:6px;overflow:hidden;margin:8px 0 18px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff2d95,#18d6c4)}
+h2{font-size:14px;color:#ff2d95;margin:22px 0 6px;border-bottom:1px solid #2a2547;padding-bottom:4px}
+.r{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid #15122a}.b{flex:0 0 22px;height:22px;border:2px solid #4a4470;border-radius:6px;text-align:center;font-size:14px;line-height:19px}
+.done .b{background:#18d6c4;border-color:#18d6c4;color:#07060d}.doing .b{border-color:#ffd24a}.needs_woz .b{border-color:#ff2d95}
+.done .t{color:#8a84a8;text-decoration:line-through}.ev{font-size:12px;color:#7d77a0}.tag{font-size:11px;color:#ff9fd0;border:1px solid #ff2d95;border-radius:999px;padding:0 8px;margin-left:6px}</style></head><body>
+<h1>VIRAL VIDEO ENGINE · CHECKLIST</h1><div class="sub" id="s">loading from the God brain…</div><div class="bar"><i id="p" style="width:0"></i></div><div id="o"></div>
+<script>
+const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function load(){try{const r=await fetch(U+'viral_checklist_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});const d=await r.json();
+const done=d.filter(x=>x.status==='done').length;document.getElementById('s').textContent=done+' of '+d.length+' done · live from the God brain · refreshes every 20 seconds';document.getElementById('p').style.width=(100*done/d.length)+'%';
+let g='',h='';d.forEach(x=>{if(x.grp!==g){g=x.grp;h+='<h2>'+esc(g)+'</h2>'}h+='<div class="r '+x.status+'"><div class="b">'+(x.status==='done'?'✓':x.status==='doing'?'…':'')+'</div><div><div class="t">'+esc(x.item)+(x.status==='needs_woz'?'<span class="tag">needs you</span>':x.status==='doing'?'<span class="tag" style="color:#ffd24a;border-color:#ffd24a">doing now</span>':'')+'</div>'+(x.evidence?'<div class="ev">'+esc(x.evidence)+'</div>':'')+'</div></div>'});
+document.getElementById('o').innerHTML=h}catch(e){document.getElementById('s').textContent='could not load: '+e.message}}
+load();setInterval(load,20000);
+</script></body></html>
