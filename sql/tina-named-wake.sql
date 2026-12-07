@@ -58,7 +58,7 @@ begin
   if is_address then
     normalized := regexp_replace(remainder, '^[[:space:]]*[,.!?:—-][[:space:]]*', '');
   end if;
-  is_quiet := normalized ~ '^((can|could) you +)?(please[ ,]+)?(be quiet|stop listening)( for now)?([ ,]+please)?[.!?]*$';
+  is_quiet := normalized ~ '^((can|could) you +)?(please[ ,]+)?(be quiet|stop listening)( for now)?([ ,]+please)?[.!?]*$|^(please[ ,]+)?just listen([ ,]+please)?[.!?]*$';
 
   if p_commit then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(

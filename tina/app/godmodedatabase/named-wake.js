@@ -10,7 +10,7 @@
       const message = text.trim();
       const address = direct.exec(message);
       const cue = address ? message.slice(address[0].length) : message;
-      const quiet = /^(?:(?:can|could) you +)?(?:please[ ,]+)?(?:be quiet|stop listening)(?: for now)?(?:[ ,]+please)?[.!?]*$/i.test(cue);
+      const quiet = /^(?:(?:can|could) you +)?(?:please[ ,]+)?(?:be quiet|stop listening)(?: for now)?(?:[ ,]+please)?[.!?]*$|^(?:please[ ,]+)?just listen(?:[ ,]+please)?[.!?]*$/i.test(cue);
       return { quiet, wake: Boolean(address) };
     }
 

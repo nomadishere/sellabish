@@ -20,6 +20,16 @@ test("direct quiet and named wake govern both inputs to the same route", () => {
   assert.equal(gate.canSpeculate(route, "Let's continue now", "Tina"), true);
 });
 
+test("the saved just-listen instruction holds for the direct cue only", () => {
+  const gate = createGate();
+  assert.equal(gate.commit("tina", "She said “just listen.”", "Tina"), "reply");
+  assert.equal(gate.commit("tina", "Please just listen to this example.", "Tina"), "reply");
+  assert.equal(gate.commit("tina", "Just listen, please.", "Tina"), "quiet");
+  assert.equal(gate.commit("tina", "Hey Claude.", "Tina"), "hold");
+  assert.equal(gate.commit("tina", "Hey Tina.", "Tina"), "reply");
+  assert.equal(gate.commit("tina", "Please just listen.", "Tina"), "quiet");
+});
+
 test("quoted cues and quiet in other agents, chats and accounts stay separate", () => {
   const gate = createGate();
   assert.equal(gate.commit("one", "I said be quiet yesterday", "Professor Indra"), "reply");
