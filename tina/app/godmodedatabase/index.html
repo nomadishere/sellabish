@@ -1762,6 +1762,19 @@ function todayBooks(data,root){
     details.id="today-level-"+book.level;
     details.append(summary);
     if(typeof book.author==="string"&&book.author.trim())details.append(todayElement("p","By "+book.author));
+    var related=(data.edition_moments||[]).filter(function(moment){
+      return moment.level===book.level&&Number.isSafeInteger(moment.id)&&moment.id>0;
+    });
+    if(related.length){
+      var moments=document.createElement("nav");
+      moments.setAttribute("aria-label","Source moments for "+label);
+      related.forEach(function(moment){
+        var link=todayElement("a",moment.title);
+        link.href="./inner-work-out-loud/?rewind="+data.day+"&moment="+moment.id;
+        moments.append(link);
+      });
+      details.append(moments);
+    }
     var drive=todayDriveLink(book.receipt&&book.receipt.drive_url);
     if(drive){
       var files=document.createElement("nav");
@@ -1843,7 +1856,7 @@ async function loadToday(inPlace){
   }
   $("today-retry").hidden=true;
   try{
-    var rpcPath=route.draft?"gm_indra_today_preview":"gm_indra_today_v2";
+    var rpcPath=route.draft?"gm_indra_today_preview_v2":"gm_indra_today_v2";
     var parameters=route.day?{p_day:route.day}:{};
     if(route.draft)parameters.p_cutoff=route.draft;
     var response=await api("/rest/v1/rpc/"+rpcPath,{method:"POST",body:JSON.stringify(parameters),cache:"no-store"});
