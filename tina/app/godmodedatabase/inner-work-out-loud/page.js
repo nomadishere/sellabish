@@ -518,6 +518,20 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         item.append(source);
       }
       if (moment.source_revision_changed) item.append(create('p', 'A saved source has been revised. Its original attachment needs review.'));
+      for (const source of moment.review_sources || []) {
+        const label = { candidate: 'Candidate source', disputed: 'Disputed source', verified: 'Verified source' }[source.status];
+        if (!label || typeof source.note !== 'string') continue;
+        const note = create('p', source.note + ' ');
+        const url = URL.parse(source.url);
+        if (url?.protocol === 'https:') {
+          const link = create('a', label);
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          note.append(link);
+        }
+        item.append(note);
+      }
       if (moment.related_source_books?.length) {
         const books = create('nav');
         books.setAttribute('aria-label', 'Books with this source turn');
