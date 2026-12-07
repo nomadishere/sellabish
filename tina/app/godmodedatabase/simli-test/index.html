@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Tina face test (Simli)</title>
+<style>
+body{margin:0;background:#111;color:#f3f3f3;font:17px/1.4 -apple-system,system-ui,sans-serif;padding:16px;box-sizing:border-box}
+h1{margin:0 0 4px;font-size:22px;color:#ff5fa2}
+p{margin:4px 0 12px;color:#bbb}
+video{width:100%;max-width:420px;aspect-ratio:1/1;background:#000;border-radius:18px;border:1px solid #40e0d0;display:block;margin:0 auto 12px;object-fit:cover}
+.r{display:flex;gap:8px;margin:8px 0}
+input{flex:1;min-width:0;font-size:17px;padding:12px;border-radius:12px;border:1px solid #40e0d0;background:#111;color:#fff}
+button{font-size:17px;padding:12px 16px;border-radius:12px;border:0;background:#ff5fa2;color:#111;font-weight:700}
+button:disabled{background:#333;color:#888}
+#log{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;color:#40e0d0;background:#1b1b1b;border-radius:12px;padding:12px;min-height:120px;margin-top:12px}
+.bad{color:#ff8a8a}
+</style></head><body>
+<h1>Tina face test</h1>
+<p id="who">Stock Simli face for now. Add ?face=FACEID to the address to use Tina's own.</p>
+<video id="v" autoplay playsinline></video><audio id="a" autoplay></audio>
+<div class="r"><button id="start">1. Start face</button><button id="stop" disabled>Stop</button></div>
+<div class="r"><input id="msg" value="Hey Tina, say good morning to me in one short sentence." autocomplete="off"><button id="say" disabled>2. Say it</button></div>
+<div id="log"></div>
+<script type="module">
+const U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
+const $=i=>document.getElementById(i),logEl=$("log");
+const log=(t,c)=>{const d=document.createElement("div");if(c)d.className=c;d.textContent=t;logEl.appendChild(d)};
+const face=new URLSearchParams(location.search).get("face")||"";
+if(face)$("who").textContent="Using face "+face.slice(0,8)+"…";
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
+async function tok(){const s=sess();if(!s||!s.a)return null;
+ if(s.e&&s.r&&s.e<Math.floor(Date.now()/1000)+60){
+  try{const r=await fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.r})});const j=await r.json();
+   if(j.access_token){localStorage.setItem("godmode_session_v1",JSON.stringify({a:j.access_token,r:j.refresh_token,e:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)}));return j.access_token}}catch(e){}
+  return null}
+ return s.a}
+let client=null,SimliClient=null;
+async function loadSdk(){if(SimliClient)return;const m=await import("https://esm.sh/simli-client");SimliClient=m.SimliClient;window.__LogLevel=m.LogLevel}
+$("start").onclick=async()=>{
+ $("start").disabled=true;logEl.textContent="";
+ const t=await tok();if(!t){log("Your sign-in expired. Open the Tina page, sign in, then come back.","bad");$("start").disabled=false;return}
+ try{
+  const t0=performance.now();await loadSdk();log("SDK loaded "+Math.round(performance.now()-t0)+" ms");
+  const t1=performance.now();
+  const r=await fetch(U+"/functions/v1/tina-simli-token",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(face?{faceId:face}:{})});
+  const j=await r.json();if(!j.ok){log(j.error||"Token failed ("+r.status+")","bad");$("start").disabled=false;return}
+  log("Session token "+Math.round(performance.now()-t1)+" ms");
+  if(j.warnings&&j.warnings.length)log("Simli warnings: "+JSON.stringify(j.warnings));
+  const t2=performance.now();
+  client=new SimliClient(j.session_token,$("v"),$("a"),null,window.__LogLevel?window.__LogLevel.INFO:undefined);
+  client.on("stop",()=>log("Face session ended"));
+  await client.start();
+  log("Face live "+Math.round(performance.now()-t2)+" ms. Now tap 2.");
+  $("say").disabled=false;$("stop").disabled=false;
+ }catch(e){log("Start failed: "+(e&&e.message||e),"bad");$("start").disabled=false}
+};
+$("stop").onclick=async()=>{try{if(client)await client.stop()}catch(e){};client=null;$("say").disabled=true;$("stop").disabled=true;$("start").disabled=false};
+function b64u8(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+// 24 kHz PCM16 mono -> 16 kHz (linear), carrying a leftover sample between chunks
+let carry=null;
+function down(u8){const n=u8.length>>1,src=new Int16Array(u8.buffer,u8.byteOffset,n);
+ const all=carry?(()=>{const a=new Int16Array(carry.length+n);a.set(carry);a.set(src,carry.length);return a})():src;
+ const outLen=Math.floor((all.length-1)*2/3);const out=new Int16Array(outLen);
+ for(let i=0;i<outLen;i++){const p=i*1.5,k=Math.floor(p),f=p-k;out[i]=all[k]*(1-f)+all[k+1]*f}
+ const used=Math.ceil(outLen*1.5);carry=all.slice(Math.min(used,all.length-1));
+ return new Uint8Array(out.buffer)}
+$("say").onclick=async()=>{
+ if(!client)return;$("say").disabled=true;carry=null;
+ const t=await tok();if(!t){log("Sign-in expired.","bad");$("say").disabled=false;return}
+ const t0=performance.now();let firstText=0,firstPcm=0,sent=0,bytes=0;
+ try{
+  const r=await fetch(U+"/functions/v1/tina-voice?op=chat",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({message:$("msg").value,agent:"Tina",spec:true,pcm:true})});
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",reply="";
+  while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+   let i;while((i=buf.indexOf("\n\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith("data: "))continue;
+    let e;try{e=JSON.parse(line.slice(6))}catch(x){continue}
+    if(e.t==="text"){if(!firstText){firstText=performance.now()-t0;log("First word of text "+Math.round(firstText)+" ms")}reply+=e.d}
+    else if(e.t==="pcm"){if(!firstPcm){firstPcm=performance.now()-t0;log("First sound sent to face "+Math.round(firstPcm)+" ms")}
+     const p=down(b64u8(e.b64));for(let o=0;o<p.length;o+=6000)client.sendAudioData(p.subarray(o,o+6000));bytes+=p.length}
+    else if(e.t==="error")log("Voice error: "+e.e,"bad");
+    else if(e.t==="done")log("Done. Reply: "+(e.reply||reply))}}
+  log("Audio sent: "+(bytes/32000).toFixed(1)+" s. Watch the face above.")
+ }catch(e){log("Say failed: "+(e&&e.message||e),"bad")}
+ $("say").disabled=false};
+</script></body></html>
