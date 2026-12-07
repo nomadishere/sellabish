@@ -596,4 +596,58 @@ window.__recSave=function(r,rules,chips){const rl=rules||(r.rules)||null;if(rule
 pillTxt();
 })();
 </script>
+
+<style>
+#aliastray{display:none;position:fixed;left:10px;right:10px;bottom:10px;height:42vh;z-index:8;background:#0d0b18f7;border:1px solid #18d6c4;border-radius:14px;flex-direction:column;overflow:hidden;box-shadow:0 -8px 40px #000a}
+#aliastray.on{display:flex}
+#aliastray .ah{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid #2a2547;flex:none}
+#aliastray .ah b{color:#18d6c4;letter-spacing:.12em;font-size:12px;text-transform:uppercase;white-space:nowrap}
+#aliastray .ah span{color:#8f88bd;font-size:11px;flex:1;min-width:0}
+#aliastray input{background:#14102a;border:1px solid #3b3563;color:#e9e4ff;border-radius:8px;padding:5px 10px;font-size:12px;width:220px}
+#aliastray .ah button{background:none;border:1px solid #3b3563;color:#9a93c9;border-radius:6px;padding:3px 10px;cursor:pointer}
+#aliastray .ab{overflow:auto;padding:10px 14px;column-width:300px;column-gap:22px;flex:1;font-size:12px;color:#c9c3ee}
+#aliastray .g{break-inside:avoid;margin:0 0 12px}
+#aliastray .g b{color:#fff;font-size:13px}#aliastray .g i{color:#8f88bd;font-style:normal;font-size:11px;margin-left:6px}
+#aliastray .g .l{margin-top:3px;line-height:1.7}
+#aliastray .c{display:inline-block;border:1px solid #2a2547;border-radius:999px;padding:0 8px;margin:0 4px 3px 0;font-size:11px;background:#14102a}
+#aliastray .c.alias{color:#18d6c4;border-color:#18d6c455}#aliastray .c.trigger{color:#ff2d95;border-color:#ff2d9555}#aliastray .c.form{color:#ffc933;border-color:#ffc93355}#aliastray .c.related{color:#fff}
+#treebtn{background:none;border:1px solid #ff2d95;color:#ff9fd0;border-radius:999px;padding:3px 12px;font:600 12px system-ui;cursor:pointer;margin-left:6px}
+#treedrop{display:none;position:fixed;left:10px;top:128px;width:min(820px,96vw);max-height:62vh;overflow:auto;z-index:8;background:#0d0b18f7;border:1px solid #ff2d95;border-radius:14px;padding:10px 14px;box-shadow:0 12px 40px #000b}
+#treedrop.on{display:block}
+#treedrop .th{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#ff9fd0;font-weight:700;font-size:13px}
+#treedrop .th button{background:none;border:1px solid #3b3563;color:#9a93c9;border-radius:6px;padding:3px 10px;cursor:pointer}
+#treedrop details{margin:2px 0 2px 10px}#treedrop summary{cursor:pointer;color:#e9e4ff}#treedrop summary i{color:#8f88bd;font-style:normal;font-size:11px}
+#treedrop .ln{font-size:12px;color:#c9c3ee;margin:2px 0 2px 14px}#treedrop .ln s{text-decoration:none;color:#8f88bd}
+#treedrop .ch{display:inline-block;border:1px solid #2a2547;border-radius:999px;padding:0 8px;margin:2px 4px 2px 0;font-size:11px}
+#pl h2 #stat{position:static!important;display:inline-block;margin-left:14px;text-transform:none;letter-spacing:0;font-size:12px!important;opacity:1!important;color:#ffc933;text-align:left}
+</style>
+<script>
+(function(){
+const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 1. counter moves into the Loads this turn header */
+function moveStat(){const st=$('stat'),h=document.querySelector('#pl h2');if(st&&h&&st.parentNode!==h){h.appendChild(st)}}
+moveStat();setTimeout(moveStat,800);setTimeout(moveStat,2500);
+/* 2. aliases: typed out at the bottom, no floaty drawer */
+const tray=document.createElement('div');tray.id='aliastray';
+tray.innerHTML='<div class="ah"><b>Aliases</b><span id="alsub">loading from the God brain…</span><input id="alq" placeholder="filter aliases"><button id="alx">close ✕</button></div><div class="ab" id="alb"></div>';
+document.body.appendChild(tray);
+let loaded=false,rows=[];
+function draw(){const q=($('alq').value||'').toLowerCase();const g=new Map();
+ rows.forEach(r=>{if(q&&!((r[0]+' '+r[2]).toLowerCase().includes(q)))return;if(!g.has(r[0]))g.set(r[0],{k:r[1],a:[]});g.get(r[0]).a.push(r)});
+ let n=0;$('alb').innerHTML=[...g].map(([t,v])=>{n+=v.a.length;return '<div class="g"><b>'+esc(t)+'</b><i>'+esc(v.k)+' · '+v.a.length+'</i><div class="l">'+v.a.map(r=>'<span class="c '+esc(r[3])+'" title="'+esc(r[3])+', weight '+esc(r[4])+'">'+esc(r[2])+'</span>').join('')+'</div></div>'}).join('');
+ $('alsub').textContent=n+' aliases on '+g.size+' things, typed out, grouped by thing. teal = alias · pink = trigger · yellow = form · white = related. Live from the God brain.'}
+async function openAliases(){tray.classList.add('on');if(loaded){draw();return}
+ try{const r=await fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});rows=await r.json();loaded=true;draw()}catch(e){$('alsub').textContent='could not load: '+e.message}}
+$('alq').oninput=draw;$('alx').onclick=()=>tray.classList.remove('on');
+document.querySelectorAll('#cats .ct[data-k="aliases"]').forEach(t=>t.addEventListener('click',ev=>{ev.stopImmediatePropagation();ev.preventDefault();const dr=$('dr');if(dr)dr.classList.remove('on');openAliases()},true));
+/* 3. rules tree as a dropdown at the top */
+const cats=$('cats');const tb=document.createElement('button');tb.id='treebtn';tb.type='button';tb.textContent='rules tree ▾';cats&&cats.appendChild(tb);
+const td=document.createElement('div');td.id='treedrop';td.innerHTML='<div class="th"><span>Rules tree · organized by group · open a branch to talk about it</span><button id="tdx">close ✕</button></div><div id="tdb"></div>';document.body.appendChild(td);
+tb.onclick=()=>{if(td.classList.contains('on')){td.classList.remove('on');tb.textContent='rules tree ▾';return}const R=$('reg');$('tdb').innerHTML=R?R.innerHTML:'tree not loaded';td.classList.add('on');tb.textContent='rules tree ▴'};
+$('tdx').onclick=()=>{td.classList.remove('on');tb.textContent='rules tree ▾'};
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){tray.classList.remove('on');td.classList.remove('on');tb.textContent='rules tree ▾'}});
+})();
+</script>
 </body></html>
