@@ -496,7 +496,12 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 #bar-pages summary::-webkit-details-marker{display:none}
 #bar-pages-list{position:absolute;left:0;top:calc(100% + 7px);z-index:50;display:flex;flex-direction:column;gap:6px;min-width:15rem;padding:10px;background:var(--bg,#0b0b0b);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #bar-pages-list .header-link{width:100%;justify-content:flex-start;font-size:12.5px;min-height:34px}
+#bar-pages-list .header-link[hidden]{display:none}
 #header-navigation button,#header-navigation .header-link{font-size:12.5px}
+@media(max-width:800px){
+  #bar-pages-list{position:fixed;left:auto;right:12px;top:var(--tina-header-bottom);width:min(15rem,calc(100vw - 24px));min-width:0;max-height:calc(100dvh - var(--tina-header-bottom) - 12px);overflow:auto}
+  body.in:has(#bar-pages[open]) :is(#app,#ppl,#lnk){visibility:hidden}
+}
 
 /* uniform header chips: one size, thin line, gold line on hover */
 #header-navigation>button,#header-navigation>a,#header-navigation>details>summary,#bar .header-link,#bar-more summary{box-sizing:border-box;height:32px;min-height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:400;letter-spacing:.01em;line-height:1;background:transparent;border:.5px solid var(--line);border-radius:999px;color:var(--ink);transition:border-color .18s,box-shadow .18s,color .18s}
@@ -522,6 +527,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     <button id="behavior2-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader v2</button>
     <button id="pointers-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Pointers, moments &amp; books</button>
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
+    <a id="tina-face-talk-link" class="header-link" href="./simli-test/?turns=hands-free&amp;motion=head" target="_blank" rel="noopener" hidden>Talk to Tina with her face</a>
     <a id="meet-tina-flow-link" class="header-link" href="/tina/app/signin-v1/">Meet Tina flow</a>
     <a id="toolbox-link" class="header-link" href="./toolkit/">Toolbox</a>
     <a class="header-link" href="./registry/">God Brain Registry</a>
@@ -529,7 +535,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     </div></details>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
-    <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
+    <a class="header-link" href="/tina/app/godmodedatabase/creative-room/">Room</a>
     <button class="pill" id="xs" type="button" aria-label="Hide navigation">✕</button>
     <details id="bar-more"><summary aria-label="More Tina controls">☰</summary><div id="bar-extra"><div id="bar-actions"><button id="sensor-open" type="button" hidden>Sensor preview</button><button id="bday-mobile" type="button">Day Mode</button><button id="bweb" type="button" aria-pressed="false">Web</button><button id="bview" type="button">View: Last 3 days</button><button id="bmir" type="button">Miracles <span id="mc">0</span></button><button id="bwave" type="button">Wave</button><button id="brew" type="button">Rewind</button><button id="bwh" type="button">Whisper</button><button id="blnk" type="button">Links &#9662;</button><button id="bvibe" type="button">Pearl</button><button id="bmode" type="button">Say a mode</button></div></div></details>
   </div>
@@ -865,6 +871,7 @@ function enter(){
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
     $("library-today-open").hidden=me!=="Woz";
+    $("tina-face-talk-link").hidden=me!=="Woz";
     openConv(DEF,me==="Woz"&&location.hash==="#ryan-room"?"ryan-and-codex":location.hash==="#tina-chat"?"Tina":restoreManagedTarget());loadManagedCapabilities();loadSide();checkAgentChatsAccess();refreshRyanBudget();refreshTinaControls();setInterval(refreshRyanBudget,15000);setInterval(refreshTinaControls,7500);setInterval(function(){poll();refreshManagedStatus()},1500);setInterval(function(){if(!document.hidden)loadSide()},60000)
     if(me==="Woz"&&isTodayRoute())openToday();
   }).catch(function(e){
@@ -2953,6 +2960,10 @@ function stopTalkForRouteChange(){
   if(dictating||recog)stopDictation(false);
   cancelPlayback()
 }
+$("tina-face-talk-link").onclick=function(){
+  liveStop();
+  stopTalkForRouteChange()
+};
 function rearmTalk(){
   if(live.on)return;
   if(!talking||recog||cur||messageSending||ryanUploading||talkTimer!==null)return;
@@ -3291,20 +3302,23 @@ async function liveStart(mode){
   var tokenRequest=api("/functions/v1/tina-voice?op=token",{method:"POST"}).then(function(r){return r.json()}).catch(function(){return null});
   var capture=Promise.resolve().then(function(){
     return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})
+  }).then(function(media){
+    if(startup!==live.startId){media.getTracks().forEach(function(track){track.stop()});return null}
+    live.media=media;
+    return media
   }).catch(function(){return null});
   var results=await Promise.all([tokenRequest,capture]),tr=results[0],media=results[1];
-  if(startup!==live.startId||!tr||!tr.ok||!tr.token){
-    if(media)media.getTracks().forEach(function(track){track.stop()});
-    return startup!==live.startId?"cancelled":false
-  }
+  if(startup!==live.startId)return "cancelled";
+  if(!tr||!tr.ok||!tr.token){liveStop();return false}
   if(!media){$("err2").textContent="Allow microphone access for this site and try again.";return "denied"}
-  var ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.5&token="+encodeURIComponent(tr.token));
+  var ws=live.ws=new WebSocket("wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.5&token="+encodeURIComponent(tr.token));
   var opened=await new Promise(function(res){
     var t=setTimeout(function(){res(false)},6000);
     ws.onopen=function(){clearTimeout(t);res(true)};
     ws.onerror=function(){clearTimeout(t);res(false)}
   });
-  if(!opened||startup!==live.startId){media.getTracks().forEach(function(t){t.stop()});try{ws.close()}catch(e){}return startup!==live.startId?"cancelled":false}
+  if(startup!==live.startId)return "cancelled";
+  if(!opened){liveStop();return false}
   var ctx=new (window.AudioContext||window.webkitAudioContext)(),rate=ctx.sampleRate,acc=[],accN=0;
   function pcm(f){
     acc.push(f);accN+=f.length;
@@ -3451,6 +3465,10 @@ $("bmute").onclick=function(){$("snd").click()};
 $("bday-mobile").onclick=function(){$("day").click()};
 $("bday").onclick=function(){$("day").click();$("bday").textContent=$("day").textContent;$("bday-mobile").textContent=$("day").textContent};$("bday").textContent=$("day").textContent;
 var barMore=$("bar-more");
+var barPages=$("bar-pages");
+$("bar-pages-list").addEventListener("click",function(event){if(event.target.closest("a,button"))barPages.open=false});
+document.addEventListener("click",function(event){if(barPages.open&&!barPages.contains(event.target))barPages.open=false});
+document.addEventListener("keydown",function(event){if(event.key==="Escape"&&barPages.open){barPages.open=false;barPages.querySelector("summary").focus()}});
 var budgetArea=$("ryan-budget"),budgetPanel=$("budget-panel"),budgetToggle=$("budget-toggle"),budgetPinned=false,budgetDismissed=false,budgetHideTimer=null;
 function showBudgetEditor(open){
   budgetPanel.hidden=!open;
