@@ -300,6 +300,17 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
     if (value != null) element.textContent = value;
     return element;
   };
+  function configureBookLink(link, url) {
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (!(url.origin === parentOrigin && url.pathname === '/tina/app/godmodedatabase/' && !url.search && /^#today-\d{4}-\d{2}-\d{2}(?:-draft-(?:working|alternate|late|midnight))?-level-\d+$/.test(url.hash))) return;
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      channel.port1.postMessage({ type: 'open-rewind-book', hash: url.hash });
+    });
+  }
   const branch = (key, label) => {
     const element = create('details');
     element.dataset.key = key;
@@ -525,9 +536,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         const url = URL.parse(source.url);
         if (url?.protocol === 'https:') {
           const link = create('a', label);
-          link.href = url.href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
+          configureBookLink(link, url);
           note.append(link);
         }
         item.append(note);
@@ -547,9 +556,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
           const link = create('a', book.title + ' · ' + version);
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + book.day + (book.cutoff ? '-draft-' + book.cutoff : '') + '-level-0';
-          link.href = url.href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
+          configureBookLink(link, url);
           books.append(link);
         }
         item.append(books);
@@ -563,9 +570,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
           const link = create('a', 'Level ' + edition.level + ' · ' + (title ?? 'Saved day book'));
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + edition.day + (title ? '-draft-' + edition.cutoff : '') + '-level-' + edition.level;
-          link.href = url.href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
+          configureBookLink(link, url);
           editions.append(link);
         }
         item.append(editions);
@@ -705,7 +710,15 @@ window.addEventListener('message', event => {
       event.data?.type !== 'inner-work-rewind-ready' || event.data.nonce !== currentRewindNonce ||
       !event.ports[0]) return;
   rewindPort?.close();
-  rewindPort = event.ports[0];
+  const port = event.ports[0];
+  rewindPort = port;
+  port.onmessage = ({ data }) => {
+    if (port !== rewindPort || page.hidden || !session()?.a || data?.type !== 'open-rewind-book' ||
+        typeof data.hash !== 'string' || !/^#today-\d{4}-\d{2}-\d{2}(?:-draft-(?:working|alternate|late|midnight))?-level-\d+$/.test(data.hash)) return;
+    const book = new URL('/tina/app/godmodedatabase/', location.origin);
+    book.hash = data.hash;
+    location.assign(book.href);
+  };
   void syncRewind();
 });
 window.addEventListener('storage', event => {
