@@ -216,6 +216,9 @@ async function load() {
           ['#today-2026-12-05-draft-midnight-level-1', 'Midnight draft'],
           ['#today-2026-12-05-draft-late-level-1', '12:46 a.m. draft']
         );
+        if (bookDay === '2026-12-06' || bookDay === '2026-12-07') {
+          bookLinks.push(['#today-' + bookDay + '-draft-working-level-1', 'Working day book']);
+        }
         for (const [path, label] of bookLinks) {
           const link = doc.createElement('a');
           link.href = new URL('../' + path, location.href).href;

@@ -1823,6 +1823,7 @@ function todayPreviewNav(data,root){
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
+  if(data.book_experience?.title)root.append(todayElement("h4",data.book_experience.title));
   $("today-status").textContent=[todayDateLabel(data.day),data.preview&&(data.preview.cutoff==="working"?"Private working draft":"Private review draft"),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   drawTodayCalendar(data);
   todayPreviewNav(data,root);
