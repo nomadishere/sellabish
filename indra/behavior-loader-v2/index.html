@@ -53,8 +53,8 @@ function lg(n){return Math.log10((n||0)+1)}
 function legend(){var el=document.getElementById("legend"),w=N.filter(function(n){return n.grp==="wired"}).length,t=N.filter(function(n){return n.grp==="table"}).length,co=N.filter(function(n){return n.grp==="column"}).length,m=N.filter(function(n){return n.grp==="missing"}).length;
  el.innerHTML='<div><span class="dot" style="background:#ffc83c"></span>Loaded each turn by the loader: '+w+'<small>loader, rules, trigger words, engines</small></div><div><span class="dot" style="background:#3cd6c4"></span>Table exists, not tied to gestalts: '+t+'</div><div><span class="dot" style="background:#a98bff"></span>Only a column, no table: '+co+'</div><div><span class="dot" style="background:#78788c"></span>Not built yet: '+m+'<small>'+N.filter(function(n){return n.grp==="missing"}).map(function(n){return n.lab}).join(', ')+'</small></div><div><small>Glow and thickness = how many real rows connect (log scale). Orange lines between engines glow by their weight; a green tick means a recorded success.</small></div>'}
 build(null);
-var P,PX,PY,PS,LT=0,down=false,resume=0;
-function frame(ts){requestAnimationFrame(frame);var dt=Math.min(.05,(ts-LT)/1000||.016);LT=ts;if(!down&&ts>resume)yaw+=dt*.1;pulse=Math.max(0,pulse-dt*.7);
+var P,PX,PY,PS,LT=0,down=false,resume=0,lastEv=0;
+function frame(ts){requestAnimationFrame(frame);var dt=Math.min(.05,(ts-LT)/1000||.016);LT=ts;if(down&&ts-lastEv>3000){pts.clear();down=false;resume=ts}if(!down&&ts>resume)yaw+=dt*.1;pulse=Math.max(0,pulse-dt*.7);
  var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),F=900,L=N.length,cx=(innerWidth>800&&!EMB?W-272:W)/2;
  if(!PX||PX.length!==L){PX=new Float32Array(L);PY=new Float32Array(L);PS=new Float32Array(L)}
  for(var i=0;i<L;i++){var n=N[i],x=n.x*cy-n.z*sy,z=n.x*sy+n.z*cy,y=n.y*cp-z*sp;z=n.y*sp+z*cp;var d=F/(F+z+720/zoom);PX[i]=cx+panX+x*d*zoom;PY[i]=H/2+panY+y*d*zoom;PS[i]=d}
@@ -81,8 +81,8 @@ requestAnimationFrame(frame);
 var pts=new Map(),pd=0,mid=null,moved=0,sx=0,sy2=0,shiftDown=false;
 addEventListener("keydown",function(e){if(e.key==="Shift")shiftDown=true});addEventListener("keyup",function(e){if(e.key==="Shift")shiftDown=false});
 function mp(){var a=[...pts.values()];return [(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]}function dist(){var a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}
-c.addEventListener("pointerdown",function(e){try{c.setPointerCapture(e.pointerId)}catch(x){}pts.set(e.pointerId,[e.clientX,e.clientY]);down=true;moved=0;sx=e.clientX;sy2=e.clientY;if(pts.size===2){pd=dist();mid=mp()}});
-c.addEventListener("pointermove",function(e){var last=pts.get(e.pointerId);if(!last)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+c.addEventListener("pointerdown",function(e){lastEv=performance.now();try{c.setPointerCapture(e.pointerId)}catch(x){}pts.set(e.pointerId,[e.clientX,e.clientY]);down=true;moved=0;sx=e.clientX;sy2=e.clientY;if(pts.size===2){pd=dist();mid=mp()}});
+c.addEventListener("pointermove",function(e){lastEv=performance.now();var last=pts.get(e.pointerId);if(!last)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){var d=dist(),n=mp();if(pd)zoom=Math.max(.4,Math.min(4,zoom*d/pd));if(mid){panX+=n[0]-mid[0];panY+=n[1]-mid[1]}pd=d;mid=n;return}
  var dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);if(e.shiftKey||shiftDown){panX+=dx;panY+=dy;return}yaw+=dx*.006;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.006))});
 function up(e){if(!pts.delete(e.pointerId))return;

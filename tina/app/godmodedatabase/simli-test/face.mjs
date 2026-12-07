@@ -1,3 +1,4 @@
+import '../named-wake.js?v=1';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait7';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait7';
@@ -138,6 +139,9 @@ let output;
 let turn;
 let micState = 'idle';
 const history = [];
+const wakeGate = window.createNamedWakeGate();
+const wakeRoute = 'face-preview';
+const quietStatus = 'Tina is quiet. Say or type “Hey Tina” to resume.';
 async function getSpeechToken(signal) {
   const headers = await signedHeaders();
   const response = await fetch(functions + '/tina-voice?op=token', {
@@ -170,12 +174,15 @@ const microphone = createMicrophone({
   onState(state, message) {
     micState = state;
     showMicrophone();
-    if (message) status(message);
+    if (message) {
+      const listening = state === 'listening' || state === 'talk-listening';
+      status(listening && wakeGate.isQuiet(wakeRoute) ? quietStatus : message);
+    }
   },
   async onTranscript(text, resume) {
     const target = output;
     if (!target) return;
-    await sendMessage(text, Boolean(resume));
+    await sendMessage(text, { waitForPlayback: Boolean(resume) });
     if (resume && output === target) resume();
   },
 });
@@ -310,7 +317,7 @@ ui.start.addEventListener('click', async () => {
       output = await openSimli(selected, await signedHeaders());
     }
     enableConversation(true);
-    status(`Tina is ready · ${readyLabel}`);
+    status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
     status(error.message || 'Could not start Tina.', true);
@@ -332,10 +339,17 @@ function addLine(name, text) {
   return content;
 }
 
-async function sendMessage(value, waitForPlayback = false) {
+async function sendMessage(value, { waitForPlayback = false, fromComposer = false } = {}) {
   const message = value.trim();
   const target = output;
   if (!message || !target) return;
+  const action = wakeGate.commit(wakeRoute, message, 'Tina');
+  if (action !== 'reply') {
+    if (action === 'quiet') interrupt();
+    status(quietStatus);
+    return;
+  }
+  if (fromComposer) microphone.cancel();
   interrupt();
   const request = new AbortController();
   turn = request;
@@ -420,8 +434,7 @@ async function sendMessage(value, waitForPlayback = false) {
 ui.prompt.addEventListener('submit', event => {
   event.preventDefault();
   if (!output || !ui.message.value.trim()) return;
-  microphone.cancel();
-  void sendMessage(ui.message.value);
+  void sendMessage(ui.message.value, { fromComposer: true });
   ui.message.value = '';
 });
 document.addEventListener('visibilitychange', () => {
