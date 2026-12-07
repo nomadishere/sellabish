@@ -509,7 +509,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         const source = create('details');
         source.append(create('summary', 'Recorded source turns · ' + moment.source_turns.length));
         for (const turn of moment.source_turns) {
-          const label = create('p', 'Turn ' + turn.number + ' · ' + turn.speaker);
+          const label = create('p', (turn.archive ? turn.archive + ' · ' : '') + 'Turn ' + turn.number + ' · ' + turn.speaker);
           label.id = 'recorded-moment-turn-' + turn.id;
           const quote = create('blockquote', turn.body);
           quote.setAttribute('aria-labelledby', label.id);
@@ -522,10 +522,10 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         editions.setAttribute('aria-label', 'Book editions using this moment');
         editions.className = 'rewind-dates';
         for (const edition of moment.edition_links) {
-          const link = create('a', 'Level ' + edition.level + ' · ' +
-            (edition.cutoff === 'working' ? 'Working day book' : edition.cutoff === 'late' ? '12:46 a.m. draft' : 'Midnight draft'));
+          const title = {working: 'Working day book', late: '12:46 a.m. draft', midnight: 'Midnight draft'}[edition.cutoff];
+          const link = create('a', 'Level ' + edition.level + ' · ' + (title ?? 'Saved day book'));
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
-          url.hash = 'today-' + edition.day + '-draft-' + edition.cutoff + '-level-' + edition.level;
+          url.hash = 'today-' + edition.day + (title ? '-draft-' + edition.cutoff : '') + '-level-' + edition.level;
           link.href = url.href;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
@@ -641,7 +641,7 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = extraDay || decemberSeven ? 'inner_work_day_rewind_v2' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
+    const route = extraDay || decemberSeven ? 'inner_work_day_rewind_v3' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
