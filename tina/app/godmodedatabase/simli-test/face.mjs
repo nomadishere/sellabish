@@ -4,7 +4,8 @@ import { createPortraitAudio } from './portrait-audio.mjs?v=portrait4';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
-const timedMouth = new URLSearchParams(location.search).get('motion') === 'timed';
+const motion = new URLSearchParams(location.search).get('motion');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
@@ -234,7 +235,6 @@ ui.start.addEventListener('click', async () => {
   try {
     if (usingPortrait) {
       let face;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.reset();
         else face?.setMouth(openness, roundness);
@@ -288,6 +288,7 @@ async function sendMessage(value) {
   const resample = resampleForSimli();
   let reply = '';
   let gotAudio = false;
+  let gotMouthTiming = false;
   status('Tina is thinking…');
   try {
     const headers = await signedHeaders();
@@ -297,7 +298,7 @@ async function sendMessage(value) {
       signal: request.signal,
       body: JSON.stringify({
         message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true,
-        ...(timedMouth && target.type === 'portrait' && { mouth: true }),
+        ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
     });
     for await (const event of voiceEvents(response)) {
@@ -307,9 +308,12 @@ async function sendMessage(value) {
         caption.textContent = reply;
       } else if (event.t === 'mouth') {
         target.addMouthCues?.(event.n, event.cues);
-      } else if (event.t === 'mouth_stats' && timedMouth) {
-        if (Number.isFinite(event.audioSeconds) && Number.isFinite(event.lastCueEnd)) {
+      } else if (event.t === 'mouth_stats') {
+        if (motion === 'timed' && Number.isFinite(event.audioSeconds) && Number.isFinite(event.lastCueEnd)) {
           log(`Mouth timing: ${event.cueCount} cues, ${event.packets} packets, ${event.audioSeconds.toFixed(2)} s audio, last cue ${event.lastCueEnd.toFixed(2)} s.`);
+        } else if (!gotMouthTiming && event.cueCount > 0) {
+          log('Mouth motion is using the voice timing.');
+          gotMouthTiming = true;
         }
       } else if (event.t === 'pcm' && event.b64) {
         const rate = event.rate || 24000;
