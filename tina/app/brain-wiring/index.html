@@ -426,6 +426,8 @@ $('gcp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(JSON.st
 function sync(){b.classList.toggle('on',l.classList.contains('on'))}
 new MutationObserver(sync).observe(l,{attributes:true,attributeFilter:['class']});
 window.liveTest=function(on){l.classList.toggle('on',on!==false);sync()};
+try{const u=localStorage.getItem('bw_live_user');if(u)l.classList.toggle('on',u==='on');}catch(e){}
+new MutationObserver(()=>{try{localStorage.setItem('bw_live_user',l.classList.contains('on')?'on':'off')}catch(e){}}).observe(l,{attributes:true,attributeFilter:['class']});
 if(/live/.test(location.hash+location.search))window.liveTest(true);sync();})();
 </script><script>
 (function(){
@@ -440,7 +442,7 @@ async function tick(){
   const rb=document.querySelector('[data-k="rules"] b');if(rb)rb.textContent=j.live;
   document.querySelectorAll('summary').forEach(s=>{if(/Possibly missing/.test(s.textContent)&&j.candidate==0)s.innerHTML='<b>Possibly missing — 0 now</b> (all Juicy rules loaded live Dec 7)'});
   document.querySelectorAll('.chip,.pill,.ct').forEach(e=>{if(/109 missing|missing 109/i.test(e.textContent))e.style.display='none'});
-  window.liveTest&&window.liveTest(!!j.live_test);
+  try{const seen=localStorage.getItem('bw_state_seen');if(j.state_changed&&j.state_changed!==seen){localStorage.setItem('bw_state_seen',j.state_changed);localStorage.setItem('bw_live_user',j.live_test?'on':'off');window.liveTest&&window.liveTest(!!j.live_test);}}catch(e2){}
  }catch(e){p.className='err';p.innerHTML='<b>offline</b> '+e.message+' (retrying)'}
 }
 tick();setInterval(tick,1500);
@@ -456,7 +458,7 @@ tick();setInterval(tick,1500);
 #liverec .e b{color:#19e3d1}#liverec .e i{color:#ffc933;font-style:normal}#liverec .e div{color:#8f88bd;font-size:12px}
 </style>
 <button id="bigtest" type="button">LIVE TEST OFF<small>the brain tells this button</small></button>
-<div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the bottom</h2><div class="n">Stacks forever in this view. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
+<div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the bottom</h2><div class="n">Stacks forever, and stays after a reload. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
 <script>
 (function(){
 const bt=document.getElementById('bigtest'),live=document.getElementById('live'),out=document.getElementById('out'),inp=document.getElementById('in'),recl=document.getElementById('recl');
@@ -464,6 +466,12 @@ function sync(){const on=live&&live.classList.contains('on');bt.classList.toggle
 if(live)new MutationObserver(sync).observe(live,{attributes:true,attributeFilter:['class']});
 bt.onclick=()=>{live&&live.classList.toggle('on');sync()};sync();
 let t,lastTxt='',count=0;
+const KEY='bw_liverec';let saved=[];try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+function keepRec(tm,w,det){saved.push({tm,w,det,day:new Date().toLocaleDateString()});if(saved.length>300)saved=saved.slice(-300);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
+saved.forEach(x=>{const d=document.createElement('div');d.className='e';d.innerHTML='<b></b> &nbsp; <i></i><div></div>';d.querySelector('b').textContent=(x.day||'')+' '+x.tm;d.querySelector('i').textContent='"'+x.w+'"';d.querySelector('div').textContent=x.det;recl.appendChild(d)});
+const SB='https://cstozxwrwbaufyzbetba.supabase.co/functions/v1/tina-speak',SK='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';let q=Promise.resolve();
+function sayIt(text){q=q.then(async()=>{try{const r=await fetch(SB,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,380),agent:'Tina'})});const j=await r.json();if(!j.ok)throw new Error(j.error||r.status);await new Promise((res,rej)=>{const a=new Audio('data:'+j.mime+';base64,'+j.b64);a.onended=res;a.onerror=rej;a.play().catch(rej)})}catch(e){try{const u=new SpeechSynthesisUtterance(text);speechSynthesis.speak(u)}catch(e2){}}})}
+window.tinaSay=sayIt;
 function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;lastTxt=w;count++;
  const rules=[...out.querySelectorAll('.r')].map(r=>r.querySelector('i').textContent);
  const chips=[...out.querySelectorAll('.chip')].map(c=>c.textContent);
@@ -471,7 +479,8 @@ function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;la
  d.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> &nbsp; <i></i><div></div>';
  d.querySelector('i').textContent='"'+w+'"';
  d.querySelector('div').textContent=rules.length+' rules loaded: '+rules.join(', ')+(chips.length?' · '+chips.join(' · '):'');
- recl.appendChild(d);}
+ recl.appendChild(d);keepRec(new Date().toLocaleTimeString(),w,d.querySelector('div').textContent);
+ if(live&&live.classList.contains('on'))sayIt(rules.length+' rules loaded'+(chips.length?'. '+chips.join('. '):'')+'.');}
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(snap,700)}).observe(out,{childList:true,subtree:true});
 setInterval(()=>{const p=document.getElementById('pulse');const m=p&&/turns saved (\d+)/.exec(p.textContent);if(m)document.getElementById('recn').textContent=m[1]},1500);
 })();
