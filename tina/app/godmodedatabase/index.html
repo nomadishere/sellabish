@@ -1898,6 +1898,23 @@ function drawToday(data){
     root.append(sourceMoments);
   }
   todayPreviewNav(data,root);
+  if(data.source_review_items?.length){
+    var review=document.createElement("section");
+    var heading=todayElement("h3","Source questions");
+    review.append(heading);
+    var items=document.createElement("ul");
+    data.source_review_items.forEach(function(source){
+      var item=document.createElement("li");
+      var link=todayElement("a",source.title);
+      link.href="./inner-work-out-loud/?rewind="+data.day+"&moment="+source.moment_id;
+      var status=source.status==="disputed"?"Disputed source":"Candidate source";
+      item.append(link,todayElement("p",status+" · "+source.note+" · Receipt #"+source.receipt_id));
+      items.append(item);
+    });
+    review.append(items);
+    root.append(review);
+  }
+
   if(data.related_books?.length){
     var related=document.createElement("nav");
     related.setAttribute("aria-label","Related day books");
