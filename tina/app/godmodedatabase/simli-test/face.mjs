@@ -266,10 +266,15 @@ ui.start.addEventListener('click', async () => {
   try {
     if (usingPortrait) {
       let face;
+      let pose;
       local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.resetMouth();
         else face?.setMouth(openness, roundness);
-      }, () => face?.resetMouth());
+        pose?.refresh();
+      }, () => {
+        face?.resetMouth();
+        pose?.refresh();
+      });
       const [, account] = await Promise.all([
         local.start(),
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
@@ -278,12 +283,25 @@ ui.start.addEventListener('click', async () => {
       face = selected.face;
       readyLabel = selected.label;
       ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
-      const stopBlink = face.supportsBlink ? startPortraitBlink(face.setBlink, reducedMotion) : undefined;
+      if (motion === 'head' && face.supportsBlink) {
+        try {
+          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait8');
+          pose = createPortraitPose(ui.portrait, reducedMotion);
+        } catch {
+          // Keep the voice-driven portrait available if the optional pose renderer fails.
+        }
+      }
+      const stopBlink = face.supportsBlink ? startPortraitBlink(amount => {
+        face.setBlink(amount);
+        pose?.refresh();
+      }, reducedMotion) : undefined;
       output = {
         ...local,
         type: 'portrait',
+        nod: pose?.nod,
         stop() {
           stopBlink?.();
+          pose?.stop();
           return local.stop();
         },
       };
@@ -367,6 +385,7 @@ async function sendMessage(value, waitForPlayback = false) {
           target.sendAudioData(audio, rate, event.n);
         }
         if (!gotAudio) {
+          target.nod?.();
           log(`First reply audio received in ${Math.round(performance.now() - began)} ms.`);
           status('Tina is replying…');
         }
