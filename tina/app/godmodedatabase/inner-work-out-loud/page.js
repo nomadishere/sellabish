@@ -552,7 +552,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         editions.setAttribute('aria-label', 'Book editions using this moment');
         editions.className = 'rewind-dates';
         for (const edition of moment.edition_links) {
-          const title = {working: 'Working day book', late: '12:46 a.m. draft', midnight: 'Midnight draft'}[edition.cutoff];
+          const title = {working: 'Working day book', alternate: 'Revised halvings', late: '12:46 a.m. draft', midnight: 'Midnight draft'}[edition.cutoff];
           const link = create('a', 'Level ' + edition.level + ' · ' + (title ?? 'Saved day book'));
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + edition.day + (title ? '-draft-' + edition.cutoff : '') + '-level-' + edition.level;
