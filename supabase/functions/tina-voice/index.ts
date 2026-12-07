@@ -61,7 +61,6 @@ async function elKey(url: string, H: Record<string, string>): Promise<string | n
   return null;
 }
 
-const rulesCache: Record<string, { v: any; t: number }> = {};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -152,25 +151,31 @@ Deno.serve(async (req) => {
         const t0 = Date.now();
         // voice for this agent
         let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
-        const rulesP = fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message, p_agent: agent }) })
-          .then((r) => r.json()).then((v) => { rulesCache[agent] = { v, t: Date.now() }; return v; }).catch(() => ({}));
+        const rulesP = fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, {
+          method: "POST", headers: H,
+          signal: AbortSignal.any([req.signal, AbortSignal.timeout(4_000)]),
+          body: JSON.stringify({ p_words: message, p_agent: agent }),
+        }).then((response) => response.ok ? response.json() : null)
+          .catch(() => null);
         const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
         const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
-        // Do not let the rules lookup hold up the first word: use last turn's rules if the fresh load is slower than 250 ms.
         const requestedMode = ownerVoice ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
-        const cached = rulesCache[agent]?.v;
-        const lr = cached && !requestedMode
-          ? await Promise.race([rulesP, new Promise((res) => setTimeout(() => res(cached), 250))])
-          : await rulesP;
-        const selectedMode = resolveVoiceMode(lr ?? {}, requestedMode, await ownerModeP);
+        const savedInput = spec ? null : save("woz", message);
+        const lr = await rulesP;
+        if (!lr || !Array.isArray(lr.core)) {
+          await savedInput;
+          send({ t: "error", e: "Rule load unavailable" });
+          ctrl.close();
+          return;
+        }
+        const selectedMode = resolveVoiceMode(lr, requestedMode, await ownerModeP);
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
         speed = voiceSpeedForMode(selectedMode, speed);
-        if (!spec) save("woz", message);
         const tLoaded = Date.now() - t0;
-        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderVoiceTurn(lr ?? {}, selectedMode)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
+        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderVoiceTurn(lr, selectedMode)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
         const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
           method: "POST",

@@ -75,6 +75,7 @@ test("the Edge handler applies mode speed only after owner admission", async () 
   const prompts = [];
   const speeds = [];
   let ownerLookups = 0;
+  let loaderAvailable = true;
   globalThis.Deno = {
     env: { get: (name) => env[name] },
     serve: (callback) => { handler = callback; },
@@ -86,7 +87,9 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       assert.equal(init.headers.authorization, "Bearer fixture-owner");
       return Response.json(selected);
     }
-    if (url.endsWith("/gm_load_turn_svc")) return Response.json(turn);
+    if (url.endsWith("/gm_load_turn_svc")) {
+      return loaderAvailable ? Response.json(turn) : Response.json({}, { status: 503 });
+    }
     if (url.includes("gm_agent_voices")) return Response.json([{voice_id: "fixture", speed: 1.02}]);
     if (url.endsWith("/gm_live_facts_svc")) return Response.json("");
     if (url.startsWith("https://api.fireworks.ai/")) {
@@ -104,16 +107,19 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       .replace(/^import "jsr:[^"]+";$/m, "")
       .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
     await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
-    async function speak(message, guarded) {
+    async function speak(message, guarded, expected = /"t":"done"/) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
         body: JSON.stringify({message, spec: true, named_wake_context: guarded ? "" : undefined}),
       }));
-      assert.match(await response.text(), /"t":"done"/);
+      assert.match(await response.text(), expected);
     }
     await speak("No, go back to super ultra god mode. Remember.", true);
     await speak("She said “Enter Super Ultra God Mode.”", true);
     await speak("Enter Super Ultra God Mode.", false);
+    loaderAvailable = false;
+    await speak("This turn needs fresh rules.", true, /"t":"error","e":"Rule load unavailable"/);
+    assert.equal(prompts.length, 3);
     assert.equal(ownerLookups, 1);
     assert.match(prompts[0], /TALK MODE NOW: Super Ultra God Mode/);
     assert.equal(prompts.slice(1).some(prompt => prompt.includes("TALK MODE NOW: Super Ultra God Mode")), false);
