@@ -126,4 +126,4 @@ async function loadBuckets(){
      +`</tbody></table><p style="color:var(--mut);font-size:.88rem">Trigger phrases by agreement status — ${ts||'none yet'}</p>`;
   }catch(e){}
 }
-setTimeout(loadBuckets,1500);
+setTimeout(loadBuckets,1500);setInterval(()=>{if(!document.getElementById("app").hidden&&!document.getElementById("bm"))loadBuckets()},3000);
