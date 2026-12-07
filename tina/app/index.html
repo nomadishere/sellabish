@@ -1,1 +1,91 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>God mode database</title><meta http-equiv="refresh" content="0;url=/tina/app/godmodedatabase/"><script>location.replace("/tina/app/godmodedatabase/"+location.search+location.hash)</script></head><body style="background:#000;color:#EDE6D6;font-family:sans-serif"><p>Opening God mode database... <a href="/tina/app/godmodedatabase/" style="color:#3FD6C4">tap here</a></p></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TINA</title>
+<style>
+:root{--gold:#d9b86a;--ink:#ede6d6;--bg:#0b0b10}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#sky{position:fixed;inset:0;z-index:0}
+#box{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(380px,92vw);padding:24px 0}
+h1{margin:0 0 6px;font:600 44px Georgia,serif;letter-spacing:.18em;color:var(--gold)}
+#sub{margin:0 0 14px;opacity:.7;font-size:15px}
+#gbtn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;height:62px;border-radius:31px;border:0;background:#fff;color:#1f1f1f;font:600 19px system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 10px 34px rgba(255,200,90,.28);transition:transform .18s cubic-bezier(.2,.7,.2,1.2),box-shadow .18s}
+#gbtn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 14px 44px rgba(255,200,90,.42)}#gbtn:active{transform:scale(.98)}#gbtn svg{width:26px;height:26px}
+#or{display:flex;align-items:center;gap:10px;width:100%;opacity:.5;font-size:13px}#or:before,#or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}
+.row{position:relative;width:100%}
+input{width:100%;height:46px;border-radius:12px;border:.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--ink);padding:0 44px 0 14px;font-size:16px}
+#eye{position:absolute;right:6px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--ink);opacity:.7;cursor:pointer;font-size:18px}
+.pill{height:44px;padding:0 26px;border-radius:22px;border:.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:var(--ink);font-size:15px;cursor:pointer}
+.gold{background:linear-gradient(#e6c97f,#c9a24f);color:#1a1405;border:0;font-weight:600;min-width:140px}
+.links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:14px}
+.links button{background:none;border:0;color:#3fd6c4;text-decoration:underline;cursor:pointer;font-size:14px}
+#msg{min-height:20px;font-size:14px;text-align:center;opacity:.9;max-width:100%}
+</style></head><body>
+<canvas id="sky"></canvas>
+<div id="box">
+ <h1>TINA</h1><p id="sub">Welcome in.</p>
+ <button id="gbtn" type="button" aria-label="Continue with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+ <div id="or">or use your email</div>
+ <div class="row"><input id="em" type="email" placeholder="Email" autocomplete="username"></div>
+ <div class="row"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="eye" type="button" aria-label="Show password" aria-pressed="false">👁</button></div>
+ <button class="pill gold" id="go" type="button">Sign in</button>
+ <button class="pill" id="mk" type="button">Create account</button>
+ <div class="links"><button id="fp" type="button">Forgot password?</button><button id="ml" type="button">Email me a sign-in link</button></div>
+ <div id="msg" role="status"></div>
+</div>
+<script>
+// Front door for everyone. Same session key as the God Mode page so both stay signed in.
+// After sign-in: Woz and Alex (public.room_member() says so) go to /tina/app/gmdb/; everyone else starts at /tina/app/start/ as a newcomer.
+(function(){
+var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
+var $=function(i){return document.getElementById(i)},say=function(t){$("msg").textContent=t};
+function save(n){try{localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at||Math.floor(Date.now()/1000)+(n.expires_in||3600)}));sessionStorage.removeItem("tina_signed_out")}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}}
+function go(tok){say("Welcome…");
+ fetch(U+"/rest/v1/rpc/room_member",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:"{}"})
+ .then(function(r){return r.ok?r.json():null}).then(function(m){location.replace(m?"/tina/app/gmdb/":"/tina/app/start/")})
+ .catch(function(){location.replace("/tina/app/start/")})}
+function resume(){var s=load();if(!s||!s.a)return false;
+ if(s.e>Date.now()/1000+30){go(s.a);return true}
+ if(!s.r)return false;
+ fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.r})})
+ .then(function(r){return r.ok?r.json():null}).then(function(n){if(n&&n.access_token){save(n);go(n.access_token)}});return true}
+// back from Google (tokens in the address hash)
+var h=location.hash||"";
+if(h.indexOf("access_token=")>=0){var q=new URLSearchParams(h.slice(1));
+ if(q.get("access_token")&&q.get("refresh_token")){save({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});history.replaceState(null,"",location.pathname);go(q.get("access_token"))}}
+else if(new URLSearchParams(location.search).get("out")==="1"){try{localStorage.removeItem(SK)}catch(e){}}
+else resume();
+$("gbtn").onclick=function(){say("Opening Google…");
+ fetch(U+"/auth/v1/settings",{headers:{apikey:K}}).then(function(r){return r.json()}).then(function(d){
+  if(!d||!d.external||!d.external.google){say("Google sign-in is being switched on. Use your email for now.");return}
+  location.href=U+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(location.origin+"/tina/app/")})
+ .catch(function(){say("Could not reach Google. Try again.")})};
+$("eye").onclick=function(){var p=$("pw"),on=p.type==="password";p.type=on?"text":"password";this.setAttribute("aria-pressed",String(on))};
+function pwd(){var e=$("em").value.trim(),p=$("pw").value;if(!e||!p){say("Type your email and password.");return null}return{email:e,password:p}}
+$("go").onclick=function(){var c=pwd();if(!c)return;say("Signing in…");
+ fetch(U+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(c)})
+ .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(x.ok&&x.j.access_token){save(x.j);go(x.j.access_token)}else say("That email and password did not match.")})
+ .catch(function(){say("Could not sign in. Try again.")})};
+$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
+$("mk").onclick=function(){var c=pwd();if(!c)return;if(c.password.length<8){say("Pick a password with at least 8 characters.");return}say("Creating your account…");
+ fetch(U+"/auth/v1/signup",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:c.email,password:c.password,options:{emailRedirectTo:location.origin+"/tina/app/"}})})
+ .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){
+  if(!x.ok){say("Could not create that account. Try a different email.");return}
+  if(x.j.access_token){save(x.j);go(x.j.access_token)}else say("Check your email and tap the link to finish. Then come back here.")})
+ .catch(function(){say("Could not create the account. Try again.")})};
+$("ml").onclick=function(){var e=$("em").value.trim();if(!e){say("Type your email first, then tap again.");return}
+ fetch(U+"/auth/v1/otp",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:e,create_user:true,options:{emailRedirectTo:location.origin+"/tina/app/"}})})
+ .then(function(r){say(r.ok?"A sign-in link is on its way. Open it on this device.":"Could not send the link. Try again.")}).catch(function(){say("Could not send the link.")})};
+$("fp").onclick=function(){var e=$("em").value.trim();if(!e){say("Type your email first, then tap again.");return}
+ fetch(U+"/auth/v1/recover",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:e,redirect_to:location.origin+"/tina/app/godmodedatabase/"})})
+ .then(function(r){say(r.ok?"If that email has an account, a reset link is on its way.":"Could not send the reset. Try again.")}).catch(function(){say("Could not send the reset.")})};
+// slow moving stars
+var c=$("sky"),x=c.getContext("2d"),S=[],W,H;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;S=[];for(var i=0;i<110;i++)S.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,v:Math.random()*.12+.02,p:Math.random()*6})}
+size();addEventListener("resize",size);
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function draw(t){x.clearRect(0,0,W,H);var g=x.createRadialGradient(W*.3,H*.7,0,W*.3,H*.7,W*.6);g.addColorStop(0,"rgba(63,214,196,.10)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+ var g2=x.createRadialGradient(W*.75,H*.25,0,W*.75,H*.25,W*.5);g2.addColorStop(0,"rgba(217,184,106,.09)");g2.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g2;x.fillRect(0,0,W,H);
+ S.forEach(function(s){if(!reduce){s.y-=s.v;if(s.y<0){s.y=H;s.x=Math.random()*W}}x.globalAlpha=.4+.4*Math.sin(t/1600+s.p);x.fillStyle="#fff";x.beginPath();x.arc(s.x,s.y,s.r,0,6.3);x.fill()});x.globalAlpha=1;if(!reduce)requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+})();
+</script></body></html>

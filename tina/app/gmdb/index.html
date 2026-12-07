@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TINA</title>
+<style>html,body{background:#0b0b10;color:#ede6d6;font-family:system-ui,sans-serif}</style></head><body><p style="padding:24px">Opening…</p>
+<script>
+// /tina/app/gmdb/ is the new address of the God Mode database.
+// It loads the one real page (../godmodedatabase/) live and runs it here, so the two never drift apart and the old address keeps working.
+// Only Woz and Alex (public.room_member()) may stay; anyone else goes to the newcomer start.
+(function(){
+var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
+var s=null;try{s=JSON.parse(localStorage.getItem(SK))}catch(e){}
+function front(){location.replace("/tina/app/")}
+if(!s||!s.a){front();return}
+fetch(U+"/rest/v1/rpc/room_member",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+s.a,"Content-Type":"application/json"},body:"{}"})
+.then(function(r){return r.status===401?"retry":(r.ok?r.json():null)}).then(function(m){
+ if(m==="retry"){load();return}   // expired token: the God Mode page refreshes it itself
+ if(!m){location.replace("/tina/app/start/");return}
+ load()}).catch(load);
+function load(){
+ fetch("/tina/app/godmodedatabase/index.html?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(h){
+  h=h.replace(/<head([^>]*)>/i,'<head$1><base href="/tina/app/godmodedatabase/">');
+  document.open();document.write(h);document.close()})
+ .catch(function(){location.replace("/tina/app/godmodedatabase/")})}
+})();
+</script></body></html>
