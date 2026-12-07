@@ -497,6 +497,12 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 #bar-pages-list{position:absolute;left:0;top:calc(100% + 7px);z-index:50;display:flex;flex-direction:column;gap:6px;min-width:15rem;padding:10px;background:var(--bg,#0b0b0b);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #bar-pages-list .header-link{width:100%;justify-content:flex-start;font-size:12.5px;min-height:34px}
 #header-navigation button,#header-navigation .header-link{font-size:12.5px}
+
+/* uniform header chips: one size, thin line, gold line on hover */
+#header-navigation>button,#header-navigation>a,#header-navigation>details>summary,#bar .header-link,#bar-more summary{box-sizing:border-box;height:32px;min-height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:400;letter-spacing:.01em;line-height:1;background:transparent;border:.5px solid var(--line);border-radius:999px;color:var(--ink);transition:border-color .18s,box-shadow .18s,color .18s}
+#bmute{width:32px;padding:0}
+#bar-more summary{width:32px;padding:0;font-size:16px}
+#header-navigation>button:hover,#header-navigation>a:hover,#header-navigation>details>summary:hover,#bar .header-link:hover,#bar-more summary:hover,#header-navigation>details[open]>summary{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 .5px var(--gold),0 0 10px rgba(227,192,106,.25)}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" data-liquid-gold aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-liquid-gold.png" alt=""></button>
