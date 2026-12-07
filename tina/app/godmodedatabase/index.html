@@ -1843,7 +1843,9 @@ $("today-create-moment-form").onsubmit=async function(event){
   event.preventDefault();
   var form=this, button=form.querySelector("button"), day=todayMomentDate;
   var status=$("today-create-moment-status"), owner=ryanAuthUser;
-  if(!day||!S||me!=="Woz"||button.disabled)return;
+  var selectedDay=todayRoute(location.hash)?.day;
+  if(!day||!S||me!=="Woz"||button.disabled||$("today-create-moment").hidden||
+      (selectedDay&&selectedDay!==day))return;
   var values=new FormData(form), id=Number(values.get("turn_id"));
   if(!Number.isSafeInteger(id)||id<=0){status.textContent="Enter a valid archive turn ID.";return}
   button.disabled=true;
@@ -1928,6 +1930,7 @@ async function loadToday(inPlace){
     return current?.day===route.day&&current?.draft===route.draft;
   }
   if(inPlace!==true){
+    $("today-create-moment").hidden=true;
     content.replaceChildren();
     note.textContent="Loading Today…";
   }
