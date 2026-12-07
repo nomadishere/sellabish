@@ -369,6 +369,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       signal: request.signal,
       body: JSON.stringify({
         message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
+        ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
     });
@@ -406,6 +407,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         gotAudio = true;
       } else if (event.t === 'rules' && Array.isArray(event.rule_ids)) {
         log('Registry rules in this reply: ' + (event.rule_ids.join(', ') || 'none listed') + '.');
+        if (event.named_wake_rendering?.active_name === 'Tina') {
+          log(`Named-wake pilot loaded for Tina (#${event.named_wake_rendering.ability_id} ${event.named_wake_rendering.ability_version}).`);
+        }
       } else if (event.t === 'done') {
         reply = event.reply || reply;
         caption.textContent = reply || '…';

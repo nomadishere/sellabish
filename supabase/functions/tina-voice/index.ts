@@ -151,7 +151,18 @@ Deno.serve(async (req) => {
         const t0 = Date.now();
         // voice for this agent
         let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
-        const rulesP = fetch(`${url}/rest/v1/rpc/gm_load_turn_svc`, {
+        const traceAllowed = body.rule_trace === true
+          ? checkVoiceQuiet(fetch, url, req, { conversation, context: "voice-rule-receipt", agent, message: "" })
+          : null;
+        const wantsWakePilot = spec && agent === "Tina" && body.named_wake_loader_pilot === true;
+        const useWakePilot = wantsWakePilot && await traceAllowed === "reply";
+        if (wantsWakePilot && !useWakePilot) {
+          send({ t: "error", e: "Named-wake pilot requires owner diagnostic access" });
+          ctrl.close();
+          return;
+        }
+        const loader = useWakePilot ? "gm_load_turn_svc_named_wake_pilot" : "gm_load_turn_svc";
+        const rulesP = fetch(`${url}/rest/v1/rpc/${loader}`, {
           method: "POST", headers: H,
           signal: AbortSignal.any([req.signal, AbortSignal.timeout(4_000)]),
           body: JSON.stringify({ p_words: message, p_agent: agent }),
@@ -163,11 +174,9 @@ Deno.serve(async (req) => {
           ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const savedInput = spec ? null : save("woz", message);
-        const traceAllowed = body.rule_trace === true
-          ? checkVoiceQuiet(fetch, url, req, { conversation, context: "voice-rule-receipt", agent, message: "" })
-          : null;
         const lr = await rulesP;
-        if (!lr || !Array.isArray(lr.core)) {
+        if (!lr || !Array.isArray(lr.core) ||
+            (useWakePilot && lr.named_wake_rendering?.active_name !== agent)) {
           await savedInput;
           send({ t: "error", e: "Rule load unavailable" });
           ctrl.close();
@@ -316,7 +325,10 @@ Deno.serve(async (req) => {
           if (Array.isArray(ins) && ins[1]) msgId = ins[1].id;
         }
         if (traceAllowed && await traceAllowed === "reply") {
-          send({ t: "rules", rule_ids: [...appliedRules] });
+          send({
+            t: "rules", rule_ids: [...appliedRules],
+            ...(useWakePilot && { named_wake_rendering: lr.named_wake_rendering }),
+          });
         }
         send({ t: "done", reply: full.trim(), msg_id: msgId, first_token_ms: firstTok, total_ms: Date.now() - t0, audio: Boolean(EL) });
         ctrl.close();

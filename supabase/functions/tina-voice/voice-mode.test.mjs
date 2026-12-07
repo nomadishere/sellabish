@@ -76,12 +76,23 @@ test("the Edge handler applies mode speed only after owner admission", async () 
   const speeds = [];
   let ownerLookups = 0;
   let loaderAvailable = true;
+  let ownerAdmitted = true;
+  let pilotLoads = 0;
   globalThis.Deno = {
     env: { get: (name) => env[name] },
     serve: (callback) => { handler = callback; },
   };
   globalThis.fetch = async (url, init) => {
-    if (url.endsWith("/gm_tina_named_wake")) return Response.json("reply");
+    if (url.endsWith("/gm_tina_named_wake")) {
+      return ownerAdmitted ? Response.json("reply") : Response.json({}, { status: 403 });
+    }
+    if (url.endsWith("/gm_load_turn_svc_named_wake_pilot")) {
+      pilotLoads++;
+      return Response.json({
+        ...turn,
+        named_wake_rendering: { active_name: "Tina", ability_id: 183, ability_version: "v3" },
+      });
+    }
     if (url.endsWith("/gm_tina_owner_talk_mode")) {
       ownerLookups++;
       assert.equal(init.headers.authorization, "Bearer fixture-owner");
@@ -107,10 +118,10 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       .replace(/^import "jsr:[^"]+";$/m, "")
       .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
     await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
-    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false) {
+    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false, wakePilot = false) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
-        body: JSON.stringify({message, spec: true, rule_trace: true, owner_talk_mode: ownerPilot, named_wake_context: guarded ? "" : undefined}),
+        body: JSON.stringify({message, spec: true, rule_trace: true, owner_talk_mode: ownerPilot, named_wake_loader_pilot: wakePilot, named_wake_context: guarded ? "" : undefined}),
       }));
       const events = await response.text();
       assert.match(events, expected);
@@ -129,6 +140,18 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     assert.match(prompts[0], /TALK MODE NOW: Super Ultra God Mode/);
     assert.equal(prompts.slice(1, 3).some(prompt => prompt.includes("TALK MODE NOW: Super Ultra God Mode")), false);
     assert.deepEqual(speeds, [0.7, 1.02, 1.02, 0.7]);
+    assert.equal(pilotLoads, 0);
+
+    ownerAdmitted = false;
+    await speak("Check the staged rules.", false, /Named-wake pilot requires owner diagnostic access/, false, true);
+    assert.equal(pilotLoads, 0);
+    assert.equal(prompts.length, 4);
+
+    ownerAdmitted = true;
+    const namedWake = await speak("Check the staged rules.", false, /"t":"done"/, false, true);
+    assert.match(namedWake, /"named_wake_rendering":\{"active_name":"Tina","ability_id":183,"ability_version":"v3"\}/);
+    assert.equal(pilotLoads, 1);
+    assert.equal(prompts.length, 5);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.Deno = previousDeno;
