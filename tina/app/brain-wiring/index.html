@@ -458,7 +458,7 @@ tick();setInterval(tick,1500);
 #liverec .e b{color:#19e3d1}#liverec .e i{color:#ffc933;font-style:normal}#liverec .e div{color:#8f88bd;font-size:12px}#liverec .tr{margin:6px 0 0;color:#ff9fd0;font-style:italic;font-size:13px}
 </style>
 <button id="bigtest" type="button">LIVE TEST OFF<small>the brain tells this button</small></button>
-<div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the bottom</h2><div class="n">Stacks forever, and stays after a reload. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
+<div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the top</h2><div class="n">Stacks forever, and stays after a reload. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
 <script>
 (function(){
 setTimeout(()=>{const r=document.getElementById('liverec');if(r)r.scrollTop=1e9},300);const bt=document.getElementById('bigtest'),live=document.getElementById('live'),out=document.getElementById('out'),inp=document.getElementById('in'),recl=document.getElementById('recl');
@@ -571,21 +571,21 @@ function syncLive(){if(!userClosed)show(true)}
 
 /* bottom strip: saved turns from the God brain */
 const pl=document.createElement('div');pl.id='pl';while(panel.firstChild)pl.appendChild(panel.firstChild);panel.appendChild(pl);
-const pr=document.createElement('div');pr.id='pr';pr.innerHTML='<h2>Saved turns · God brain · newest at the bottom</h2><div class="hn">Every turn typed here is saved with the rules it loaded and what Tina said (or that live test was off).</div><div id="hist"></div>';panel.appendChild(pr);
+const pr=document.createElement('div');pr.id='pr';pr.innerHTML='<h2>Saved turns · God brain · newest at the top</h2><div class="hn">Every turn typed here is saved with the rules it loaded and what Tina said (or that live test was off).</div><div id="hist"></div>';panel.appendChild(pr);
 const hist=$('hist');let histN=0;const rendered={};
 function esc(x){return String(x==null?'':x)}
-function row(r){let d=rendered[r.client_id];if(!d){d=document.createElement('div');d.className='h';d.innerHTML='<b></b> &nbsp; <i></i><div class="d"></div><div class="tr"></div>';hist.appendChild(d);d.dataset.id=r.client_id;rendered[r.client_id]=d;histN++;pillTxt()}
+function row(r){let d=rendered[r.client_id];if(!d){d=document.createElement('div');d.className='h';d.innerHTML='<b></b> &nbsp; <i></i><div class="d"></div><div class="tr"></div>';hist.insertBefore(d,hist.firstChild);d.dataset.id=r.client_id;rendered[r.client_id]=d;histN++;pillTxt()}
  const t=new Date(r.said_at||Date.now());d.querySelector('b').textContent=t.toLocaleDateString([], {month:'short',day:'numeric'})+' '+t.toLocaleTimeString();
  d.querySelector('i').textContent=(r.speaker&&r.speaker!=='Justin'?r.speaker+': ':'')+'"'+esc(r.words)+'"';
  const rl=Array.isArray(r.rules)?r.rules:[];d.querySelector('.d').textContent=(rl.length?rl.length+' rules loaded: '+rl.join(', '):esc(r.summary||'no rules loaded'));
  const tr=d.querySelector('.tr');d.classList.toggle('off',!r.live_on);let hb=d.querySelector('.hear');if(r.tina_reply){if(!hb){hb=document.createElement('button');hb.className='hear';hb.textContent='▶ hear Tina';hb.onclick=()=>window.tinaSay&&window.tinaSay(hb.dataset.t);d.appendChild(hb)}hb.dataset.t=r.tina_reply}
  tr.textContent=r.tina_reply?('Tina: '+r.tina_reply):(r.live_on?(r.tina_status?'Tina: ('+r.tina_status+')':'Tina: …'):'Tina: (live test was off, so she stayed quiet)')}
-async function loadAll(){try{const r=await fetch(U+'brain_liverec_list',{method:'POST',headers:H,body:JSON.stringify({p_limit:300})});const j=await r.json();if(Array.isArray(j)){j.forEach(row);hist.scrollTop=1e9}}catch(e){}}
+async function loadAll(){try{const r=await fetch(U+'brain_liverec_list',{method:'POST',headers:H,body:JSON.stringify({p_limit:300})});const j=await r.json();if(Array.isArray(j)){j.forEach(row);hist.scrollTop=0}}catch(e){}}
 async function post(r,rules){const body={p_client_id:r.id,p_words:r.w,p_rules:rules||null,p_summary:r.det||null,p_live_on:!!r.live,p_reply:r.reply||null,p_status:r.status||null,p_speaker:r.speaker||'Justin'};
  try{const x=await fetch(U+'brain_liverec_save',{method:'POST',headers:H,body:JSON.stringify(body)});if(!x.ok)throw new Error(x.status)}catch(e){r.unsaved=true}}
 window.__recSave=function(r,rules,chips){const rl=rules||(r.rules)||null;if(rules)r.rules=rules;
  row({client_id:r.id,said_at:new Date().toISOString(),words:r.w,rules:r.rules||[],summary:r.det,live_on:r.live,tina_reply:r.reply,tina_status:r.status});
- post(r,r.rules);setTimeout(()=>{hist.scrollTop=1e9},50);};
+ post(r,r.rules);setTimeout(()=>{hist.scrollTop=0},50);};
 /* backfill any older turns that only lived in this browser */
 (async()=>{let saved=[];try{saved=JSON.parse(localStorage.getItem('bw_liverec')||'[]')}catch(e){}
  let ch=false;for(const x of saved){if(!x.id){x.id='t'+Math.random().toString(36).slice(2,10)+(x.tm||'').replace(/\W/g,'');ch=true}}
@@ -650,4 +650,42 @@ $('tdx').onclick=()=>{td.classList.remove('on');tb.textContent='rules tree ▾'}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){tray.classList.remove('on');td.classList.remove('on');tb.textContent='rules tree ▾'}});
 })();
 </script>
+<style>
+#panelgrip{position:fixed;left:10px;right:10px;height:16px;z-index:9;cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
+#panelgrip i{width:90px;height:5px;border-radius:3px;background:#18d6c4;opacity:.7;box-shadow:0 0 8px #18d6c4aa}#panelgrip:hover i{opacity:1}
+#aliaslist{margin:18px 0 26px;padding:12px 14px;border:1px solid #18d6c4;border-radius:14px;background:#0d0b18}
+#aliaslist h3{margin:0 0 4px;color:#18d6c4;font-size:15px;letter-spacing:.06em}#aliaslist .sb{color:#8f88bd;font-size:12px;margin-bottom:8px}
+#aliaslist .ab{column-width:300px;column-gap:22px;font-size:12px;color:#c9c3ee;max-height:none}
+#aliaslist .g{break-inside:avoid;margin:0 0 12px}#aliaslist .g b{color:#fff;font-size:13px}#aliaslist .g i{color:#8f88bd;font-style:normal;font-size:11px;margin-left:6px}#aliaslist .g .l{margin-top:3px;line-height:1.7}
+#aliaslist .c{display:inline-block;border:1px solid #2a2547;border-radius:999px;padding:0 8px;margin:0 4px 3px 0;font-size:11px;background:#14102a}
+#aliaslist .c.alias{color:#18d6c4;border-color:#18d6c455}#aliaslist .c.trigger{color:#ff2d95;border-color:#ff2d9555}#aliaslist .c.form{color:#ffc933;border-color:#ffc93355}#aliaslist .c.related{color:#fff;border-color:#fff4}
+</style>
+<script>(function(){
+const $=id=>document.getElementById(id);
+/* 1. drag the top edge of the bottom panel to make it taller or shorter */
+const panel=$('panel');if(panel){
+ const grip=document.createElement('div');grip.id='panelgrip';grip.title='drag up or down to resize';grip.innerHTML='<i></i>';document.body.appendChild(grip);
+ let h=0;try{h=parseInt(localStorage.getItem('bw_panel_h')||'0')}catch(e){}
+ const clamp=v=>Math.max(110,Math.min(innerHeight-90,v));
+ function setH(v){h=clamp(v);panel.style.setProperty('height',h+'px','important');grip.style.bottom=(h+10-8)+'px'}
+ setH(h||Math.round(innerHeight*0.38));
+ let drag=null;
+ grip.addEventListener('pointerdown',e=>{drag={y:e.clientY,h:h};grip.setPointerCapture(e.pointerId);e.preventDefault()});
+ grip.addEventListener('pointermove',e=>{if(drag)setH(drag.h+(drag.y-e.clientY))});
+ const end=()=>{if(drag){drag=null;try{localStorage.setItem('bw_panel_h',String(h))}catch(e){}}};
+ grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);
+ addEventListener('resize',()=>setH(h));
+ const sync=()=>{grip.style.display=document.body.classList.contains('f')?'none':'flex'};
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});sync();
+}
+/* 2. aliases typed out on the back side, above the alias web */
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const h2=[...document.querySelectorAll('h2')].find(e=>/^\s*Alias web/.test(e.textContent));
+if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML='<h3>ALIASES, typed out</h3><div class="sb" id="alsub2">loading from the God brain…</div><div class="ab" id="alb2"></div>';h2.parentNode.insertBefore(box,h2);
+ const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+ fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(rows=>{
+  const g=new Map();rows.forEach(r=>{if(!g.has(r[0]))g.set(r[0],{k:r[1],a:[]});g.get(r[0]).a.push(r)});
+  $('alb2').innerHTML=[...g].map(([t,v])=>'<div class="g"><b>'+esc(t)+'</b><i>'+esc(v.k)+' · '+v.a.length+'</i><div class="l">'+v.a.map(r=>'<span class="c '+esc(r[3])+'">'+esc(r[2])+'</span>').join('')+'</div></div>').join('');
+  $('alsub2').textContent=rows.length+' aliases on '+g.size+' things. teal = alias · pink = trigger · yellow = form · white = related. Live from the God brain.'}).catch(e=>{$('alsub2').textContent='could not load: '+e.message})}
+})();</script>
 </body></html>
