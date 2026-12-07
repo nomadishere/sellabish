@@ -467,7 +467,7 @@ if(live)new MutationObserver(sync).observe(live,{attributes:true,attributeFilter
 bt.onclick=()=>{live&&live.classList.toggle('on');sync()};sync();
 let t,lastTxt='',count=0;
 const KEY='bw_liverec';let saved=[];try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-function keepRec(tm,w,det){saved.push({tm,w,det,day:new Date().toLocaleDateString()});return saved[saved.length-1]}function persistRec(){if(saved.length>300)saved=saved.slice(-300);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
+function keepRec(tm,w,det){saved.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tm,w,det,day:new Date().toLocaleDateString(),live:!!(live&&live.classList.contains('on'))});return saved[saved.length-1]}function persistRec(){if(saved.length>300)saved=saved.slice(-300);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
 saved.forEach(x=>{const d=document.createElement('div');d.className='e';d.innerHTML='<b></b> &nbsp; <i></i><div></div><p class="tr"></p>';d.querySelector('b').textContent=(x.day||'')+' '+x.tm;d.querySelector('i').textContent='"'+x.w+'"';d.querySelector('div').textContent=x.det;d.querySelector('.tr').textContent=x.reply?'Tina: '+x.reply:'';recl.appendChild(d)});
 const SB='https://cstozxwrwbaufyzbetba.supabase.co/functions/v1/tina-speak',SK='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';let q=Promise.resolve();
 function sayIt(text){q=q.then(async()=>{try{const r=await fetch(SB,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,380),agent:'Tina'})});const j=await r.json();if(!j.ok)throw new Error(j.error||r.status);await new Promise((res,rej)=>{const a=new Audio('data:'+j.mime+';base64,'+j.b64);a.onended=res;a.onerror=rej;a.play().catch(rej)})}catch(e){try{const u=new SpeechSynthesisUtterance(text);speechSynthesis.speak(u)}catch(e2){}}})}
@@ -482,7 +482,7 @@ async function tinaReply(w,el,rec){el.textContent='Tina: …';let full='',pq=Pro
    if(j.t==='text'){full+=j.d;el.textContent='Tina: '+full;document.getElementById('liverec').scrollTop=1e9}
    else if(j.t==='audio'){pq=pq.then(()=>playB64(j.b64,j.mime||'audio/mpeg'))}
    else if(j.t==='done'&&j.reply){full=j.reply;el.textContent='Tina: '+full}}}
- rec.reply=full;persistRec()}catch(e){el.textContent='Tina: (no reply: '+e.message+')'}}
+ rec.reply=full;persistRec();window.__recSave&&window.__recSave(rec)}catch(e){el.textContent='Tina: (no reply: '+e.message+')';rec.status='no reply: '+e.message;window.__recSave&&window.__recSave(rec)}}
 
 function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;lastTxt=w;count++;
  const rules=[...out.querySelectorAll('.r')].map(r=>r.querySelector('i').textContent);
@@ -491,7 +491,7 @@ function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;la
  d.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> &nbsp; <i></i><div></div><p class="tr"></p>';
  d.querySelector('i').textContent='"'+w+'"';
  d.querySelector('div').textContent=rules.length+' rules loaded: '+rules.join(', ')+(chips.length?' · '+chips.join(' · '):'');
- recl.appendChild(d);document.getElementById('liverec').scrollTop=1e9;const rec=keepRec(new Date().toLocaleTimeString(),w,d.querySelector('div').textContent);persistRec();
+ recl.appendChild(d);document.getElementById('liverec').scrollTop=1e9;const rec=keepRec(new Date().toLocaleTimeString(),w,d.querySelector('div').textContent);persistRec();window.__recSave&&window.__recSave(rec,rules,chips);
  if(live&&live.classList.contains('on'))tinaReply(w,d.querySelector('.tr'),rec);}
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(snap,700)}).observe(out,{childList:true,subtree:true});
 setInterval(()=>{const p=document.getElementById('pulse');const m=p&&/turns saved (\d+)/.exec(p.textContent);if(m)document.getElementById('recn').textContent=m[1]},1500);
@@ -522,6 +522,78 @@ function render(map){const R=document.getElementById('reg');if(!R)return;
 async function tick(){try{const r=await fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});const j=await r.json();if(!Array.isArray(j))return;const map=new Map(j.map(x=>[x[0],x]));
  const sig=j.map(x=>x[0]+x[1]+x[2]).join('|').length+':'+j.length;render(map)}catch(e){}}
 tick();setInterval(tick,4000);
+})();
+</script>
+
+<style>
+#liverec{display:none;position:fixed;left:10px;top:150px;bottom:auto;width:340px;height:46vh;min-width:240px;min-height:46px;resize:both;overflow:auto;padding:0 12px 10px;z-index:7;box-shadow:0 8px 40px #000a}
+#liverec.on{display:block}
+#liverec h2{position:sticky;top:0;margin:0 -12px 6px;padding:8px 12px;background:#14102a;border-bottom:1px solid #ff2d95;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none;z-index:2}
+#liverec h2 .t{flex:1;min-width:0}
+#liverec h2 .rb{display:flex;gap:4px;flex:none}
+#liverec h2 .rb button{background:none;border:1px solid #ff2d95;color:#ff9fd0;border-radius:6px;font-size:13px;line-height:1;padding:3px 8px;cursor:pointer}
+#liverec.min{height:auto!important;resize:none;overflow:hidden}
+#liverec.min .n,#liverec.min #recl{display:none}
+#recpill{position:fixed;left:12px;top:150px;z-index:6;font:700 12px system-ui;color:#ff9fd0;background:#14102a;border:1px solid #ff2d95;border-radius:999px;padding:6px 12px;cursor:pointer;box-shadow:0 0 14px #ff2d9555}
+#recpill.hide{display:none}
+#panel{display:flex;gap:16px;align-items:flex-start}
+#panel #pl{flex:1 1 42%;min-width:0}
+#panel #pr{flex:1 1 58%;min-width:0;border-left:1px solid #2a2547;padding-left:14px}
+#hist .h{border:1px solid #2a2547;border-radius:8px;padding:6px 10px;margin:6px 0;background:#0e0b20;font-size:12px;color:#c9c3ee}
+#hist .h b{color:#19e3d1}#hist .h i{color:#ffc933;font-style:normal}#hist .h .d{color:#8f88bd}#hist .h .tr{color:#ff9fd0;font-style:italic;margin-top:3px}
+#hist .h.off .tr{color:#6f6a99}
+#hist .hn{color:#8f88bd;font-size:11px;margin-bottom:4px}
+</style>
+<script>
+(function(){
+const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const H={apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
+const rec=$('liverec'),live=$('live'),panel=$('panel'),out=$('out');if(!rec||!panel)return;
+/* window chrome: drag, minimize, close, pill */
+const h2=rec.querySelector('h2');const title=h2.textContent;
+h2.innerHTML='<span class="t"></span><span class="rb"><button id="recmin" title="minimize">–</button><button id="recx" title="close">✕</button></span>';
+h2.querySelector('.t').textContent=title;
+const pill=document.createElement('div');pill.id='recpill';pill.className='hide';document.body.appendChild(pill);
+let userClosed=false;
+function pillTxt(){const n=($('recn')||{}).textContent;pill.textContent='● record · '+(histN||0)+' saved'}
+function show(on){rec.classList.toggle('on',on);pill.classList.toggle('hide',on);if(on){rec.scrollTop=1e9}}
+function pos(l,t){const w=rec.offsetWidth,hh=rec.offsetHeight;l=Math.max(0,Math.min(innerWidth-60,l));t=Math.max(0,Math.min(innerHeight-40,t));rec.style.left=l+'px';rec.style.top=t+'px'}
+try{const p=JSON.parse(localStorage.getItem('bw_rec_pos')||'null');if(p)pos(p.l,p.t);if(localStorage.getItem('bw_rec_min')==='1')rec.classList.add('min')}catch(e){}
+let o=null;
+h2.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=rec.getBoundingClientRect();o=[e.clientX-r.left,e.clientY-r.top];h2.setPointerCapture(e.pointerId);e.preventDefault()});
+h2.addEventListener('pointermove',e=>{if(o)pos(e.clientX-o[0],e.clientY-o[1])});
+h2.addEventListener('pointerup',()=>{if(o){o=null;try{localStorage.setItem('bw_rec_pos',JSON.stringify({l:rec.offsetLeft,t:rec.offsetTop}))}catch(e){}}});
+$('recmin').onclick=()=>{rec.classList.toggle('min');try{localStorage.setItem('bw_rec_min',rec.classList.contains('min')?'1':'0')}catch(e){}};
+$('recx').onclick=()=>{userClosed=true;show(false)};
+pill.onclick=()=>{userClosed=false;rec.classList.remove('min');show(true)};
+function syncLive(){const on=live&&live.classList.contains('on');if(on&&!userClosed)show(true);else if(!on)show(false);}
+if(live)new MutationObserver(()=>{userClosed=false;syncLive()}).observe(live,{attributes:true,attributeFilter:['class']});
+/* bottom strip: saved turns from the God brain */
+const pl=document.createElement('div');pl.id='pl';while(panel.firstChild)pl.appendChild(panel.firstChild);panel.appendChild(pl);
+const pr=document.createElement('div');pr.id='pr';pr.innerHTML='<h2>Saved turns · God brain · newest at the bottom</h2><div class="hn">Every turn typed here is saved with the rules it loaded and what Tina said (or that live test was off).</div><div id="hist"></div>';panel.appendChild(pr);
+const hist=$('hist');let histN=0;const rendered={};
+function esc(x){return String(x==null?'':x)}
+function row(r){let d=rendered[r.client_id];if(!d){d=document.createElement('div');d.className='h';d.innerHTML='<b></b> &nbsp; <i></i><div class="d"></div><div class="tr"></div>';hist.appendChild(d);rendered[r.client_id]=d;histN++;pillTxt()}
+ const t=new Date(r.said_at||Date.now());d.querySelector('b').textContent=t.toLocaleDateString([], {month:'short',day:'numeric'})+' '+t.toLocaleTimeString();
+ d.querySelector('i').textContent='"'+esc(r.words)+'"';
+ const rl=Array.isArray(r.rules)?r.rules:[];d.querySelector('.d').textContent=(rl.length?rl.length+' rules loaded: '+rl.join(', '):esc(r.summary||'no rules loaded'));
+ const tr=d.querySelector('.tr');d.classList.toggle('off',!r.live_on);
+ tr.textContent=r.tina_reply?('Tina: '+r.tina_reply):(r.live_on?(r.tina_status?'Tina: ('+r.tina_status+')':'Tina: …'):'Tina: (live test was off, so she stayed quiet)')}
+async function loadAll(){try{const r=await fetch(U+'brain_liverec_list',{method:'POST',headers:H,body:JSON.stringify({p_limit:300})});const j=await r.json();if(Array.isArray(j)){j.forEach(row);hist.parentNode.scrollTop=1e9;panel.scrollTop=1e9}}catch(e){}}
+async function post(r,rules){const body={p_client_id:r.id,p_words:r.w,p_rules:rules||null,p_summary:r.det||null,p_live_on:!!r.live,p_reply:r.reply||null,p_status:r.status||null};
+ try{const x=await fetch(U+'brain_liverec_save',{method:'POST',headers:H,body:JSON.stringify(body)});if(!x.ok)throw new Error(x.status)}catch(e){r.unsaved=true}}
+window.__recSave=function(r,rules,chips){const rl=rules||(r.rules)||null;if(rules)r.rules=rules;
+ row({client_id:r.id,said_at:new Date().toISOString(),words:r.w,rules:r.rules||[],summary:r.det,live_on:r.live,tina_reply:r.reply,tina_status:r.status});
+ post(r,r.rules);panel.scrollTop=1e9;};
+/* backfill any older turns that only lived in this browser */
+(async()=>{let saved=[];try{saved=JSON.parse(localStorage.getItem('bw_liverec')||'[]')}catch(e){}
+ let ch=false;for(const x of saved){if(!x.id){x.id='t'+Math.random().toString(36).slice(2,10)+(x.tm||'').replace(/\W/g,'');ch=true}}
+ if(ch)try{localStorage.setItem('bw_liverec',JSON.stringify(saved))}catch(e){}
+ await loadAll();
+ for(const x of saved){if(!rendered[x.id]){row({client_id:x.id,said_at:new Date().toISOString(),words:x.w,rules:[],summary:x.det,live_on:!!x.live,tina_reply:x.reply});await post(x,null)}}
+ pillTxt();syncLive();if(!rec.classList.contains('on'))pill.classList.remove('hide');})();
+pillTxt();
 })();
 </script>
 </body></html>

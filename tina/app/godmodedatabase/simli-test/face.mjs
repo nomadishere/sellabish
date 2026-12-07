@@ -1,6 +1,7 @@
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait2';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait4';
+import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
@@ -236,9 +237,9 @@ ui.start.addEventListener('click', async () => {
     if (usingPortrait) {
       let face;
       local = createPortraitAudio((openness, roundness) => {
-        if (reducedMotion.matches) face?.reset();
+        if (reducedMotion.matches) face?.resetMouth();
         else face?.setMouth(openness, roundness);
-      }, () => face?.reset());
+      }, () => face?.resetMouth());
       const [, account] = await Promise.all([
         local.start(),
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
@@ -247,7 +248,15 @@ ui.start.addEventListener('click', async () => {
       face = selected.face;
       readyLabel = selected.label;
       ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
-      output = { ...local, type: 'portrait' };
+      const stopBlink = face.supportsBlink ? startPortraitBlink(face.setBlink, reducedMotion) : undefined;
+      output = {
+        ...local,
+        type: 'portrait',
+        stop() {
+          stopBlink?.();
+          return local.stop();
+        },
+      };
       ui.portrait.hidden = false;
     } else {
       output = await openSimli(selected, await signedHeaders());
