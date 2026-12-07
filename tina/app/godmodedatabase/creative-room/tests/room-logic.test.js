@@ -29,6 +29,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   m = mk({ parse: () => ({ action: 'open', round: 9 }), run: async () => { throw new Error('boom'); } }, true); await api.routeUserLine('x', 'text', m.d); ok(/did not work/.test(m.log.say[0][0]), 'run throws -> safe line');
   m = mk({ parse: () => ({ action: 'open', round: 99 }), run: async () => ({ ok: false, message: 'Round 99 is not on the board.' }) }, true); await api.routeUserLine('x', 'text', m.d); ok(m.log.say[0][0] === 'Round 99 is not on the board.', 'failure message confirmed');
 
+  for (const channel of ['text', 'voice']) {
+    m = mk(RB, true);
+    ok(await api.routeUserLine('stop listening', channel, m.d) === 'sleep' && m.st.stop === 1, channel + ': direct quiet');
+    for (const words of ['Hey, Codex', '“Hey, Tina”', 'She said hey Tina']) {
+      ok(await api.routeUserLine(words, channel, m.d) === 'quiet' && m.log.ask.length === 0, channel + ': ignored ' + words);
+    }
+    ok(await api.routeUserLine('Hey, Tina', channel, m.d) === 'ask' && m.log.ask.length === 1, channel + ': matching direct wake');
+  }
+
   // echo guard
   const now = 100000;
   ok(api.isEcho('hello', { speaking: true, last: now, lastReply: '', barged: false }, now), 'drop while she speaks');

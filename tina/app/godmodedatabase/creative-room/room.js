@@ -243,7 +243,8 @@ async function askTina(text, spoken) {
   } catch (e) { if (e.name !== 'AbortError') status('Tina is not answering right now (' + e.message + '). Your words are saved and Michelle can still read them.'); }
 }
 /* @@testable-start (pure logic; tests/room-logic.test.js evals this block with stubs) */
-const WAKE_RE = /\b(hey|hi|ok|okay),?\s+tina\b/i, SLEEP_RE = /\b(goodbye|good bye|bye),?\s+tina\b|please,?\s+just\s+listen/i;
+const WAKE_RE = /^hey\s*,?\s+tina(?:$|[\s,.!?:—-])/i;
+const SLEEP_RE = /^(?:hey\s*,?\s+tina[,.!?:—-]?\s+)?(?:(?:please[ ,]+)?(?:be quiet|stop listening|stop talking)(?: for now)?(?:[ ,]+please)?|(?:goodbye|good bye|bye),?\s+tina|please,?\s+just\s+listen)[.!?]*$/i;
 
 /* Tina's own replies may carry board actions as a line like [[action:{"action":"open","round":27}]].
    The tag is stripped from what is shown and saved, and each action is passed to window.RoomBoards.run.
@@ -272,6 +273,7 @@ function confirmLine(res) {
 async function routeUserLine(words, channel, d) {
   words = String(words || '').trim(); if (!words) return 'empty';
   const sleeping = SLEEP_RE.test(words);
+  if (sleeping) { d.setAwake(false); d.stopTina(); }
   let RB = null, act = null, runP = null;
   if (!sleeping) {
     try { RB = d.boards(); } catch { RB = null; }
@@ -290,7 +292,7 @@ async function routeUserLine(words, channel, d) {
     return 'command';
   }
   if (!saved) return 'unsaved';
-  if (sleeping) { d.setAwake(false); d.stopTina(); return 'sleep'; }
+  if (sleeping) return 'sleep';
   if (WAKE_RE.test(words)) d.setAwake(true);
   if (d.awake()) { d.askTina(words, channel === 'voice'); return 'ask'; }
   d.status('Tina is listening quietly. Say or type "Hey, Tina" when you want her.'); return 'quiet';
