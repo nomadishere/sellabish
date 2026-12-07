@@ -98,3 +98,4 @@ html[data-mode=day] .rb-badge{background:#2a2418}
 .rb-cmpcols>div{overflow-y:auto;min-width:0}
 @media (max-width:640px){.rb-cmpcols{grid-template-columns:1fr 1fr}.rb-bar b{display:none}.rb-gal{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.rb-neb,.rb-scene .ly{animation:none}.rb-ph img,.rb-ph video{transition:none}.rb-single,.rb-list{scroll-behavior:auto}.rb-ph.sk::before{animation:none}}
+#rb [hidden]{display:none!important}
