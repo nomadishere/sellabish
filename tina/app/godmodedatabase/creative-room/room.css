@@ -41,4 +41,11 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 .notes h4{margin:.2rem 0;font:600 .72rem system-ui;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
 #gate{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;gap:1rem;text-align:center;z-index:10}
 #gate[hidden]{display:none}
+#viral{position:fixed;inset:0;background:rgba(5,5,5,.94);z-index:8;overflow-y:auto;padding:1rem;display:flex;justify-content:center;align-items:flex-start}
+#viral[hidden]{display:none}
+#viral .vcard{position:relative;max-width:560px;width:100%;background:#080808;border:1px solid rgba(201,150,47,.4);border-radius:26px;padding:1.2rem 1.3rem 1.5rem}
+#viral h2{margin:.2rem 3.5rem .6rem 0;font:600 1.4rem Georgia,serif;color:var(--gold2)}
+#viral h3{margin:1rem 0 .4rem;font:600 .8rem system-ui;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+#viral .steps{margin:0;padding-left:1.4rem;font-size:.92rem}#viral .steps li{margin:.15rem 0}
+#viralClose{position:absolute;top:.8rem;right:.8rem}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

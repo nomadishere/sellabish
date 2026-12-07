@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=2">
+<link rel="stylesheet" href="./room.css?v=3">
 <body>
 <header id="dock" aria-label="Talk with Tina">
   <div id="dockTop">
@@ -23,6 +23,7 @@
       <button id="dict" class="pill" type="button" aria-pressed="false">Dictate</button>
       <button id="talk" class="pill gold" type="button" aria-pressed="false">Talk to Tina</button>
       <a class="pill" href="https://claude.ai/artifact/8SWvL8mFWua86LViaL13P4" target="_blank" rel="noopener noreferrer">Open live Claude board</a>
+      <button id="viralOpen" class="pill" type="button" aria-controls="viral" aria-expanded="false">Viral video engine</button>
     </div>
   </form>
 </header>
@@ -35,11 +36,35 @@
     <button class="pill small" id="znew" type="button">Newest</button>
   </div>
 </main>
+<section id="viral" hidden aria-labelledby="viralH">
+  <div class="vcard">
+    <button id="viralClose" class="pill small" type="button">Close</button>
+    <h2 id="viralH">Viral video engine</h2>
+    <p>A shared workspace for the viral videos that inspire HEAL B&hearts;TCH. Paste a link or upload a video and every one gets the same package: the video, audio and a transcript, stills and scene beats, a script breakdown, formula tags, a storyboard, why it worked, and six HEAL B&hearts;TCH versions, one per girl plus the all-five version. Results feed back so the analysis keeps getting smarter. AI characters are always labelled AI.</p>
+    <p><a class="pill gold" href="https://claude.ai/artifact/998654b3-22e6-49bd-9082-df23d421bbbb" target="_blank" rel="noopener noreferrer">Open the viral workspace design (Explorer board)</a></p>
+    <h3>Rule 1170: the 12 steps every viral video gets</h3>
+    <ol class="steps">
+      <li>Database row, marked unverified</li>
+      <li>Video file, audio file and transcript</li>
+      <li>Three sizes (full, phone, thumb) saved to Drive</li>
+      <li>Stills every 2 seconds and scene-cut beats</li>
+      <li>Stats</li>
+      <li>Script breakdown: hook, spoken script, takes and length</li>
+      <li>Formula tags with confidence and reason</li>
+      <li>Storyboard lined up to the script moments</li>
+      <li>Why it worked, or why it does not land</li>
+      <li>For our own videos: how to make it more like the inspiration</li>
+      <li>Six HEAL B&hearts;TCH versions</li>
+      <li>Results feed back so the analysis gets smarter</li>
+    </ol>
+    <p class="muted">Coming soon: Add a video, by link or upload, right here.</p>
+  </div>
+</section>
 <section id="gate" hidden>
   <h1>Creative Room</h1>
   <p>Sign in to God Mode first, then come back here.</p>
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=2"></script>
+<script type="module" src="./room.js?v=3"></script>
 </html>

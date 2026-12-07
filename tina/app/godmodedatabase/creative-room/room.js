@@ -347,5 +347,7 @@ $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = 
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
 $('dict').onclick = () => toggleDictation($('dict'), $('chatIn'));
 $('talk').onclick = toggleTalk;
+$('viralOpen').onclick = () => { $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
+$('viralClose').onclick = () => { $('viral').hidden = true; $('viralOpen').setAttribute('aria-expanded', 'false'); };
 window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
 start();
