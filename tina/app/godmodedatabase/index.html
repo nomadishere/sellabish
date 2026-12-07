@@ -1434,7 +1434,7 @@ function validTodayDay(day){
   return Number.isFinite(parsed.getTime())&&parsed.getUTCFullYear()>0&&parsed.toISOString().slice(0,10)===day;
 }
 function todayRoute(hash){
-  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late))?(?:-level-(0|[1-9][0-9]*))?$/.exec(hash);
+  var match=/^#today(?:-(\d{4}-\d{2}-\d{2}))?(?:-draft-(midnight|late|working))?(?:-level-(0|[1-9][0-9]*))?$/.exec(hash);
   if(!match)return null;
   var day=match[1]||null,draft=match[2]||null;
   if((day&&!validTodayDay(day))||(draft&&!day)||(match[3]&&!Number.isSafeInteger(Number(match[3]))))return null;
@@ -1802,10 +1802,11 @@ function todayBooks(data,root){
   root.append(nav,pages);
 }
 function todayPreviewNav(data,root){
-  if(data.day!=="2026-12-05")return;
+  if(data.day!=="2026-12-05"&&data.preview?.cutoff!=="working")return;
   var navigation=document.createElement("nav");
-  navigation.setAttribute("aria-label","December 5 review drafts");
-  var choices=[["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
+  navigation.setAttribute("aria-label","Day book review drafts");
+  var choices=data.preview?.cutoff==="working"?[["working","Working draft"]]:
+    [["midnight","Draft through midnight"],["late","Draft through 12:46 a.m."]];
   choices.forEach(function(choice){
     var link=todayElement("a",choice[1]);
     link.href=todayEditionRoute(data.day,1,choice[0]);
@@ -1822,7 +1823,7 @@ function todayPreviewNav(data,root){
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
-  $("today-status").textContent=[todayDateLabel(data.day),data.preview&&"Private review draft",todayWindowLabel(data.window)].filter(Boolean).join(" · ");
+  $("today-status").textContent=[todayDateLabel(data.day),data.preview&&(data.preview.cutoff==="working"?"Private working draft":"Private review draft"),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   drawTodayCalendar(data);
   todayPreviewNav(data,root);
   todaySourceLinks(data,root);
