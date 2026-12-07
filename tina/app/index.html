@@ -20,7 +20,7 @@ input{width:100%;padding:13px 14px;background:rgba(0,0,0,.7);border:1px solid #3
 .mini{display:flex;gap:8px;margin:0 0 10px}.mini .row{margin:0;justify-content:center;padding:11px 6px}.mini .t{margin:0;flex:none}.mini .row{flex:1}input[type=password]{padding-right:44px}.pwrow{position:relative}#eye{position:absolute;right:6px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--txt);font-size:16px;cursor:pointer}.fine button{background:none;border:0;color:var(--gold);cursor:pointer;font:inherit}
 @media (prefers-reduced-motion:reduce){.orb{animation:none}}
 </style></head><body>
-<video id="film" autoplay muted loop playsinline preload="auto" poster="/tina/app/film/tina-journey-v2-poster.jpg" aria-hidden="true"><source src="/tina/app/film/tina-journey-v2.mp4" type="video/mp4"></video><canvas id="sky" aria-hidden="true"></canvas><div class="shade"></div>
+<video id="film" muted loop playsinline preload="auto" poster="/tina/app/film/tina-journey-v3-poster.jpg" aria-hidden="true"></video><audio id="snd" loop preload="none" src="/tina/app/film/tina-journey-v3.m4a"></audio><button id="mute" type="button" aria-pressed="false" style="position:fixed;top:12px;right:12px;z-index:6;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #3a3320;background:rgba(10,10,10,.7);color:#f5efe0;font:600 14px system-ui;cursor:pointer">Sound off</button><canvas id="sky" aria-hidden="true"></canvas><div class="shade"></div>
 <main><div class="box">
 <div class="orb"></div><h1>Meet Tina</h1><p class="sub">Sign in. Tina will remember you.</p>
 <button class="row" id="gbtn"><span class="ic">G</span><span class="t">Continue with Google</span></button>
@@ -116,6 +116,7 @@ function frame(now){
   x.strokeStyle='rgba(255,210,130,.55)';x.lineWidth=1.2;x.strokeRect(W*.08,H*.08,cx-gap/2-W*.08,H*.84);x.strokeRect(cx+gap/2,H*.08,W-W*.08-cx-gap/2,H*.84)}
  x.globalAlpha=1;
  if(!reduce2)requestAnimationFrame(frame)}
-var f=$("film");function fb(){c.style.display="block";f.style.display="none";requestAnimationFrame(frame)}f.addEventListener("error",fb,true);var pp=f.play&&f.play();if(pp&&pp.catch)pp.catch(function(){});
+var f=$("film");var wide=innerWidth>=900&&innerWidth>innerHeight;f.src="/tina/app/film/tina-journey-v3-"+(wide?"wide":"phone")+".mp4";function fb(){c.style.display="block";f.style.display="none";requestAnimationFrame(frame)}f.addEventListener("error",fb,true);var pp=f.play&&f.play();if(pp&&pp.catch)pp.catch(function(){});
+var snd=$("snd"),mb=$("mute");mb.onclick=function(){if(snd.paused){snd.volume=.6;var q=snd.play();if(q&&q.catch)q.catch(function(){});mb.textContent="Sound on";mb.setAttribute("aria-pressed","true")}else{snd.pause();mb.textContent="Sound off";mb.setAttribute("aria-pressed","false")}};
 })();
 </script></body></html>
