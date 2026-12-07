@@ -502,6 +502,22 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
       item.id = 'rewind-moment-' + moment.id;
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
       if (moment.day && moment.day !== homeDay) item.append(create('p','Carryover from '+moment.day));
+      if (moment.edition_links?.length) {
+        const editions = create('nav');
+        editions.setAttribute('aria-label', 'Book editions using this moment');
+        editions.className = 'rewind-dates';
+        for (const edition of moment.edition_links) {
+          const link = create('a', 'Level ' + edition.level + ' · ' +
+            (edition.cutoff === 'late' ? '12:46 a.m. draft' : 'Midnight draft'));
+          const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
+          url.hash = 'today-' + edition.day + '-draft-' + edition.cutoff + '-level-' + edition.level;
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          editions.append(link);
+        }
+        item.append(editions);
+      }
       addWeb(item, moment);
       const wiring = create('section');
       wiring.className = 'rewind-wiring-map';
@@ -610,7 +626,7 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = extraDay ? 'inner_work_day_rewind' : decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
+    const route = extraDay ? 'inner_work_day_rewind' : decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
