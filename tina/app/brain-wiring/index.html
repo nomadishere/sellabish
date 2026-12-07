@@ -682,7 +682,7 @@ const panel=$('panel');if(panel){
 /* 2. aliases typed out on the back side, above the alias web */
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const h2=[...document.querySelectorAll('h2')].find(e=>/^\s*Alias web/.test(e.textContent));
-if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML='<h3 id="alh" style="cursor:pointer">▸ NEW ALIASES, typed out (tap to open)</h3><div class="sb" id="alsub2">loading from the God brain…</div><div class="ab" id="alb2"></div>';h2.parentNode.insertBefore(box,h2);box.classList.add('shut');const alh=box.querySelector('#alh');alh.onclick=()=>{const c=box.classList.toggle('shut');alh.textContent=(c?'▸ ':'▾ ')+'NEW ALIASES, typed out'+(c?' (tap to open)':'')};
+if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML='<h3 id="alh" style="cursor:pointer">▾ NEW ALIASES, typed out</h3><div class="sb" id="alsub2">loading from the God brain…</div><div class="ab" id="alb2"></div>';h2.parentNode.insertBefore(box,h2);const alh=box.querySelector('#alh');alh.onclick=()=>{const c=box.classList.toggle('shut');alh.textContent=(c?'▸ ':'▾ ')+'NEW ALIASES, typed out'+(c?' (tap to open)':'')};
  const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
  fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(rows=>{
   const g=new Map();rows.forEach(r=>{if(!g.has(r[0]))g.set(r[0],{k:r[1],a:[]});g.get(r[0]).a.push(r)});
