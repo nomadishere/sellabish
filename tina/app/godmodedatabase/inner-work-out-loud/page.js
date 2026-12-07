@@ -18,7 +18,9 @@ const page = document.querySelector('#page');
 const retry = document.querySelector('#retry');
 const parameters = new URLSearchParams(location.search);
 const decemberFive = parameters.get('rewind') === '2026-12-05';
-const requestedMoment = decemberFive && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
+const decemberSeven = parameters.get('rewind') === '2026-12-07';
+const homeDay = decemberSeven ? '2026-12-07' : '2026-12-05';
+const requestedMoment = (decemberFive || decemberSeven) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
   ? Number(parameters.get('moment')) : null;
 
 function session() {
@@ -141,14 +143,14 @@ async function load() {
       nav.after(versions);
     }
     const rewindNonce = crypto.randomUUID();
-    if (!versionRequest || decemberFive || parameters.get('rewind') === '2026-12-03') {
+    if (!versionRequest || decemberFive || decemberSeven || parameters.get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
       const heading = doc.createElement('h2');
       heading.id = 'december-rewind';
-      heading.textContent = decemberFive ? 'December 5 rewind' : 'December 3 rewind';
+      heading.textContent = decemberSeven ? 'December 7 rewind' : decemberFive ? 'December 5 rewind' : 'December 3 rewind';
       const intro = doc.createElement('p');
-      intro.textContent = decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
+      intro.textContent = decemberSeven ? 'December 7 moments, each shown with what it links to.' : decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
       const tasks = doc.createElement('ol');
       for (const label of [
         'Read the halving ladder in order and agree on Level One.',
@@ -185,19 +187,19 @@ async function load() {
       doc.head.append(rules);
       const receiver = doc.createElement('script');
       receiver.textContent = mountV5.toString() + '\n(' + receiveRewind.toString() + ')(' +
-        [location.origin, rewindNonce, requestedMoment].map(value => JSON.stringify(value)).join(',') + ');';
+        [location.origin, rewindNonce, requestedMoment, homeDay].map(value => JSON.stringify(value)).join(',') + ');';
       doc.body.append(receiver);
       const dayNav = doc.createElement('nav');
       dayNav.setAttribute('aria-label', 'Rewind dates');
       dayNav.className = 'rewind-dates';
-      for (const day of ['2026-12-05','2026-12-03']) {
+      for (const day of ['2026-12-07','2026-12-05','2026-12-03']) {
         const link = doc.createElement('a');
         const url = new URL(location.pathname, location.origin);
         url.searchParams.set('rewind',day);
         link.href = url.href;
         link.className = 'nav-chip';
-        link.textContent = day === '2026-12-05' ? 'December 5' : 'December 3';
-        if ((decemberFive ? '2026-12-05' : '2026-12-03') === day) link.setAttribute('aria-current','page');
+        link.textContent = day === '2026-12-07' ? 'December 7' : day === '2026-12-05' ? 'December 5' : 'December 3';
+        if ((decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03') === day) link.setAttribute('aria-current','page');
         dayNav.append(link);
       }
       panel.append(heading, dayNav, intro);
@@ -283,7 +285,7 @@ return ()=>{controller.abort();viewport.disconnect();resize.disconnect();cancelA
 }
 
 
-function receiveRewind(parentOrigin, nonce, requested) {
+function receiveRewind(parentOrigin, nonce, requested, homeDay) {
   const panel = document.getElementById('december-rewind-memories');
   const status = document.getElementById('december-rewind-status');
   const create = (name, value) => {
@@ -495,7 +497,7 @@ function receiveRewind(parentOrigin, nonce, requested) {
       const item = branch('moment-' + moment.id, badge+moment.title);
       item.id = 'rewind-moment-' + moment.id;
       item.append(create('h3', moment.title), create('p', 'Moment weight ' + (moment.weight ?? '—')));
-      if (moment.day && moment.day !== '2026-12-05') item.append(create('p','Carryover from '+moment.day));
+      if (moment.day && moment.day !== homeDay) item.append(create('p','Carryover from '+moment.day));
       addWeb(item, moment);
       const wiring = create('section');
       wiring.className = 'rewind-wiring-map';
@@ -604,7 +606,7 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
+    const route = decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
