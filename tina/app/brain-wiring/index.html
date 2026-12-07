@@ -536,13 +536,13 @@ tick();setInterval(tick,4000);
 #liverec.min .n,#liverec.min #recl{display:none}
 #recpill{position:fixed;left:12px;top:150px;z-index:6;font:700 12px system-ui;color:#ff9fd0;background:#14102a;border:1px solid #ff2d95;border-radius:999px;padding:6px 12px;cursor:pointer;box-shadow:0 0 14px #ff2d9555}
 #recpill.hide{display:none}
-#panel{display:flex;gap:16px;align-items:flex-start}
-#panel #pl{flex:1 1 42%;min-width:0}
-#panel #pr{flex:1 1 58%;min-width:0;border-left:1px solid #2a2547;padding-left:14px}
+#panel{display:flex;gap:16px;align-items:stretch;height:38vh;max-height:none!important;overflow:hidden!important}
+#panel #pl{flex:1 1 38%;min-width:0;overflow:auto}
+#panel #pr{flex:1 1 62%;min-width:0;border-left:1px solid #2a2547;padding-left:14px;display:flex;flex-direction:column;overflow:hidden}#pr #hist{flex:1;overflow:auto;padding-right:6px}
 #hist .h{border:1px solid #2a2547;border-radius:8px;padding:6px 10px;margin:6px 0;background:#0e0b20;font-size:12px;color:#c9c3ee}
 #hist .h b{color:#19e3d1}#hist .h i{color:#ffc933;font-style:normal}#hist .h .d{color:#8f88bd}#hist .h .tr{color:#ff9fd0;font-style:italic;margin-top:3px}
 #hist .h.off .tr{color:#6f6a99}
-#hist .hn{color:#8f88bd;font-size:11px;margin-bottom:4px}
+#hist .hear{background:none;border:1px solid #ff2d95;color:#ff9fd0;border-radius:999px;padding:1px 10px;font-size:11px;margin-top:4px;cursor:pointer}#hist .hn{color:#8f88bd;font-size:11px;margin-bottom:4px}
 </style>
 <script>
 (function(){
@@ -555,7 +555,7 @@ const h2=rec.querySelector('h2');const title=h2.textContent;
 h2.innerHTML='<span class="t"></span><span class="rb"><button id="recmin" title="minimize">–</button><button id="recx" title="close">✕</button></span>';
 h2.querySelector('.t').textContent=title;
 const pill=document.createElement('div');pill.id='recpill';pill.className='hide';document.body.appendChild(pill);
-let userClosed=false;
+let userClosed=false;try{userClosed=localStorage.getItem('bw_rec_closed')==='1'}catch(e){}
 function pillTxt(){const n=($('recn')||{}).textContent;pill.textContent='● record · '+(histN||0)+' saved'}
 function show(on){rec.classList.toggle('on',on);pill.classList.toggle('hide',on);if(on){rec.scrollTop=1e9}}
 function pos(l,t){const w=rec.offsetWidth,hh=rec.offsetHeight;l=Math.max(0,Math.min(innerWidth-60,l));t=Math.max(0,Math.min(innerHeight-40,t));rec.style.left=l+'px';rec.style.top=t+'px'}
@@ -565,27 +565,27 @@ h2.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const
 h2.addEventListener('pointermove',e=>{if(o)pos(e.clientX-o[0],e.clientY-o[1])});
 h2.addEventListener('pointerup',()=>{if(o){o=null;try{localStorage.setItem('bw_rec_pos',JSON.stringify({l:rec.offsetLeft,t:rec.offsetTop}))}catch(e){}}});
 $('recmin').onclick=()=>{rec.classList.toggle('min');try{localStorage.setItem('bw_rec_min',rec.classList.contains('min')?'1':'0')}catch(e){}};
-$('recx').onclick=()=>{userClosed=true;show(false)};
-pill.onclick=()=>{userClosed=false;rec.classList.remove('min');show(true)};
-function syncLive(){const on=live&&live.classList.contains('on');if(on&&!userClosed)show(true);else if(!on)show(false);}
-if(live)new MutationObserver(()=>{userClosed=false;syncLive()}).observe(live,{attributes:true,attributeFilter:['class']});
+$('recx').onclick=()=>{userClosed=true;try{localStorage.setItem('bw_rec_closed','1')}catch(e){}show(false)};
+pill.onclick=()=>{userClosed=false;try{localStorage.removeItem('bw_rec_closed')}catch(e){}rec.classList.remove('min');show(true)};
+function syncLive(){if(!userClosed)show(true)}
+
 /* bottom strip: saved turns from the God brain */
 const pl=document.createElement('div');pl.id='pl';while(panel.firstChild)pl.appendChild(panel.firstChild);panel.appendChild(pl);
 const pr=document.createElement('div');pr.id='pr';pr.innerHTML='<h2>Saved turns · God brain · newest at the bottom</h2><div class="hn">Every turn typed here is saved with the rules it loaded and what Tina said (or that live test was off).</div><div id="hist"></div>';panel.appendChild(pr);
 const hist=$('hist');let histN=0;const rendered={};
 function esc(x){return String(x==null?'':x)}
-function row(r){let d=rendered[r.client_id];if(!d){d=document.createElement('div');d.className='h';d.innerHTML='<b></b> &nbsp; <i></i><div class="d"></div><div class="tr"></div>';hist.appendChild(d);rendered[r.client_id]=d;histN++;pillTxt()}
+function row(r){let d=rendered[r.client_id];if(!d){d=document.createElement('div');d.className='h';d.innerHTML='<b></b> &nbsp; <i></i><div class="d"></div><div class="tr"></div>';hist.appendChild(d);d.dataset.id=r.client_id;rendered[r.client_id]=d;histN++;pillTxt()}
  const t=new Date(r.said_at||Date.now());d.querySelector('b').textContent=t.toLocaleDateString([], {month:'short',day:'numeric'})+' '+t.toLocaleTimeString();
- d.querySelector('i').textContent='"'+esc(r.words)+'"';
+ d.querySelector('i').textContent=(r.speaker&&r.speaker!=='Justin'?r.speaker+': ':'')+'"'+esc(r.words)+'"';
  const rl=Array.isArray(r.rules)?r.rules:[];d.querySelector('.d').textContent=(rl.length?rl.length+' rules loaded: '+rl.join(', '):esc(r.summary||'no rules loaded'));
- const tr=d.querySelector('.tr');d.classList.toggle('off',!r.live_on);
+ const tr=d.querySelector('.tr');d.classList.toggle('off',!r.live_on);let hb=d.querySelector('.hear');if(r.tina_reply){if(!hb){hb=document.createElement('button');hb.className='hear';hb.textContent='▶ hear Tina';hb.onclick=()=>window.tinaSay&&window.tinaSay(hb.dataset.t);d.appendChild(hb)}hb.dataset.t=r.tina_reply}
  tr.textContent=r.tina_reply?('Tina: '+r.tina_reply):(r.live_on?(r.tina_status?'Tina: ('+r.tina_status+')':'Tina: …'):'Tina: (live test was off, so she stayed quiet)')}
-async function loadAll(){try{const r=await fetch(U+'brain_liverec_list',{method:'POST',headers:H,body:JSON.stringify({p_limit:300})});const j=await r.json();if(Array.isArray(j)){j.forEach(row);hist.parentNode.scrollTop=1e9;panel.scrollTop=1e9}}catch(e){}}
-async function post(r,rules){const body={p_client_id:r.id,p_words:r.w,p_rules:rules||null,p_summary:r.det||null,p_live_on:!!r.live,p_reply:r.reply||null,p_status:r.status||null};
+async function loadAll(){try{const r=await fetch(U+'brain_liverec_list',{method:'POST',headers:H,body:JSON.stringify({p_limit:300})});const j=await r.json();if(Array.isArray(j)){j.forEach(row);hist.scrollTop=1e9}}catch(e){}}
+async function post(r,rules){const body={p_client_id:r.id,p_words:r.w,p_rules:rules||null,p_summary:r.det||null,p_live_on:!!r.live,p_reply:r.reply||null,p_status:r.status||null,p_speaker:r.speaker||'Justin'};
  try{const x=await fetch(U+'brain_liverec_save',{method:'POST',headers:H,body:JSON.stringify(body)});if(!x.ok)throw new Error(x.status)}catch(e){r.unsaved=true}}
 window.__recSave=function(r,rules,chips){const rl=rules||(r.rules)||null;if(rules)r.rules=rules;
  row({client_id:r.id,said_at:new Date().toISOString(),words:r.w,rules:r.rules||[],summary:r.det,live_on:r.live,tina_reply:r.reply,tina_status:r.status});
- post(r,r.rules);panel.scrollTop=1e9;};
+ post(r,r.rules);setTimeout(()=>{hist.scrollTop=1e9},50);};
 /* backfill any older turns that only lived in this browser */
 (async()=>{let saved=[];try{saved=JSON.parse(localStorage.getItem('bw_liverec')||'[]')}catch(e){}
  let ch=false;for(const x of saved){if(!x.id){x.id='t'+Math.random().toString(36).slice(2,10)+(x.tm||'').replace(/\W/g,'');ch=true}}
@@ -641,7 +641,7 @@ function draw(){const q=($('alq').value||'').toLowerCase();const g=new Map();
 async function openAliases(){tray.classList.add('on');if(loaded){draw();return}
  try{const r=await fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});rows=await r.json();loaded=true;draw()}catch(e){$('alsub').textContent='could not load: '+e.message}}
 $('alq').oninput=draw;$('alx').onclick=()=>tray.classList.remove('on');
-document.querySelectorAll('#cats .ct[data-k="aliases"]').forEach(t=>t.addEventListener('click',ev=>{ev.stopImmediatePropagation();ev.preventDefault();const dr=$('dr');if(dr)dr.classList.remove('on');openAliases()},true));
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#cats .ct[data-k="aliases"]');if(!t)return;ev.stopImmediatePropagation();ev.stopPropagation();ev.preventDefault();document.body.classList.remove('f');const dr=$('dr');if(dr)dr.classList.remove('on');openAliases()},true);
 /* 3. rules tree as a dropdown at the top */
 const cats=$('cats');const tb=document.createElement('button');tb.id='treebtn';tb.type='button';tb.textContent='rules tree ▾';cats&&cats.appendChild(tb);
 const td=document.createElement('div');td.id='treedrop';td.innerHTML='<div class="th"><span>Rules tree · organized by group · open a branch to talk about it</span><button id="tdx">close ✕</button></div><div id="tdb"></div>';document.body.appendChild(td);
