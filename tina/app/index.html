@@ -1,36 +1,43 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TINA</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Sign in to Tina</title>
 <style>
-:root{--gold:#d9b86a;--ink:#ede6d6;--bg:#0b0b10}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
-body{display:flex;align-items:center;justify-content:center;overflow:hidden}
-#sky{position:fixed;inset:0;z-index:0}
-#box{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(380px,92vw);padding:24px 0}
-h1{margin:0 0 6px;font:600 44px Georgia,serif;letter-spacing:.18em;color:var(--gold)}
-#sub{margin:0 0 14px;opacity:.7;font-size:15px}
-#gbtn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;height:62px;border-radius:31px;border:0;background:#fff;color:#1f1f1f;font:600 19px system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 10px 34px rgba(255,200,90,.28);transition:transform .18s cubic-bezier(.2,.7,.2,1.2),box-shadow .18s}
-#gbtn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 14px 44px rgba(255,200,90,.42)}#gbtn:active{transform:scale(.98)}#gbtn svg{width:26px;height:26px}
-#or{display:flex;align-items:center;gap:10px;width:100%;opacity:.5;font-size:13px}#or:before,#or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}
-.row{position:relative;width:100%}
-input{width:100%;height:46px;border-radius:12px;border:.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--ink);padding:0 44px 0 14px;font-size:16px}
-#eye{position:absolute;right:6px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--ink);opacity:.7;cursor:pointer;font-size:18px}
-.pill{height:44px;padding:0 26px;border-radius:22px;border:.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:var(--ink);font-size:15px;cursor:pointer}
-.gold{background:linear-gradient(#e6c97f,#c9a24f);color:#1a1405;border:0;font-weight:600;min-width:140px}
-.links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:14px}
-.links button{background:none;border:0;color:#3fd6c4;text-decoration:underline;cursor:pointer;font-size:14px}
-#msg{min-height:20px;font-size:14px;text-align:center;opacity:.9;max-width:100%}
+:root{--gold:#e8b84a;--gold2:#ffdf8a;--txt:#f5efe0;--mut:#b3a98c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:'DM Sans',system-ui,-apple-system,sans-serif}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+.shade{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.25),rgba(0,0,0,.78) 80%);pointer-events:none}
+main{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px calc(60px + env(safe-area-inset-bottom))}
+.box{width:100%;max-width:380px}
+.orb{width:70px;height:70px;border-radius:50%;margin:0 auto 12px;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,#7a5a14);box-shadow:0 0 44px rgba(232,184,74,.6);animation:br 3.2s ease-in-out infinite}
+@keyframes br{50%{transform:scale(1.07)}}
+h1{font-size:28px;text-align:center;margin:0 0 4px}p.sub{color:var(--mut);text-align:center;margin:0 0 18px;font-size:15px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;margin:0 0 10px;background:rgba(10,10,10,.78);border:1px solid #3a3320;color:var(--txt);border-radius:12px;font:600 15px system-ui;cursor:pointer;backdrop-filter:blur(6px)}
+.row:hover{border-color:var(--gold)}.row .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#1c1c1c;font-size:12px;font-weight:800;color:var(--gold)}
+.row .t{flex:1;text-align:center;margin-right:26px}
+.row.soon{opacity:.55}
+input{width:100%;padding:13px 14px;background:rgba(0,0,0,.7);border:1px solid #3a3320;border-radius:12px;color:var(--txt);font:16px system-ui;margin:0 0 10px}
+.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;justify-content:center}.gold .t{margin:0}
+.fine{font-size:12px;color:var(--mut);text-align:center;margin-top:12px;line-height:1.5}.fine a{color:var(--gold)}
+#msg{min-height:20px;text-align:center;color:var(--gold2);font-size:14px;margin:6px 0}
+.mini{display:flex;gap:8px;margin:0 0 10px}.mini .row{margin:0;justify-content:center;padding:11px 6px}.mini .t{margin:0;flex:none}.mini .row{flex:1}input[type=password]{padding-right:44px}.pwrow{position:relative}#eye{position:absolute;right:6px;top:3px;width:40px;height:40px;border:0;background:none;color:var(--txt);font-size:16px;cursor:pointer}.fine button{background:none;border:0;color:var(--gold);cursor:pointer;font:inherit}
+@media (prefers-reduced-motion:reduce){.orb{animation:none}}
 </style></head><body>
-<canvas id="sky"></canvas>
-<div id="box">
- <h1>TINA</h1><p id="sub">Welcome in.</p>
- <button id="gbtn" type="button" aria-label="Continue with Google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
- <div id="or">or use your email</div>
- <div class="row"><input id="em" type="email" placeholder="Email" autocomplete="username"></div>
- <div class="row"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="eye" type="button" aria-label="Show password" aria-pressed="false">👁</button></div>
- <button class="pill gold" id="go" type="button">Sign in</button>
- <button class="pill" id="mk" type="button">Create account</button>
- <div class="links"><button id="fp" type="button">Forgot password?</button><button id="ml" type="button">Email me a sign-in link</button></div>
- <div id="msg" role="status"></div>
-</div>
+<canvas id="sky" aria-hidden="true"></canvas><div class="shade"></div>
+<main><div class="box">
+<div class="orb"></div><h1>Meet Tina</h1><p class="sub">Sign in. Tina will remember you.</p>
+<button class="row" id="gbtn"><span class="ic">G</span><span class="t">Continue with Google</span></button>
+<button class="row soon" data-n="Apple"><span class="ic"></span><span class="t">Continue with Apple</span></button>
+<button class="row soon" data-n="Facebook"><span class="ic">f</span><span class="t">Continue with Facebook</span></button>
+<button class="row soon" data-n="GitHub"><span class="ic">GH</span><span class="t">Continue with GitHub</span></button>
+<button class="row soon" data-n="Discord"><span class="ic">D</span><span class="t">Continue with Discord</span></button>
+<button class="row soon" data-n="Spotify"><span class="ic">S</span><span class="t">Continue with Spotify</span></button>
+<button class="row soon" data-n="Microsoft"><span class="ic">M</span><span class="t">Continue with Microsoft</span></button>
+<button class="row soon" data-n="Phone code"><span class="ic">#</span><span class="t">Use phone number</span></button>
+<input id="em" type="email" autocomplete="email" placeholder="Email">
+<div class="pwrow"><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button id="eye" aria-pressed="false" aria-label="Show password">&#128065;</button></div>
+<div class="mini"><button class="row gold" id="go"><span class="t">Sign in</span></button><button class="row" id="mk"><span class="t">Create account</span></button></div>
+<button class="row" id="ml"><span class="ic">@</span><span class="t">Email me a magic link</span></button>
+<div id="msg" role="status"></div>
+<div class="fine"><button id="fp">Forgot password?</button><br>By continuing you agree to Tina's <a href="/tina/terms.html">Terms</a> and <a href="/tina/privacy.html">Privacy Policy</a>. Tina never posts or spends without asking you first. Adults 18+.</div>
+</div></main>
 <script>
 // Front door for everyone. Same session key as the God Mode page so both stay signed in.
 // After sign-in: Woz and Alex (public.room_member() says so) go to /tina/app/gmdb/; everyone else starts at /tina/app/start/ as a newcomer.
@@ -78,14 +85,37 @@ $("ml").onclick=function(){var e=$("em").value.trim();if(!e){say("Type your emai
 $("fp").onclick=function(){var e=$("em").value.trim();if(!e){say("Type your email first, then tap again.");return}
  fetch(U+"/auth/v1/recover",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:e,redirect_to:location.origin+"/tina/app/godmodedatabase/"})})
  .then(function(r){say(r.ok?"If that email has an account, a reset link is on its way.":"Could not send the reset. Try again.")}).catch(function(){say("Could not send the reset.")})};
-// slow moving stars
-var c=$("sky"),x=c.getContext("2d"),S=[],W,H;
-function size(){W=c.width=innerWidth;H=c.height=innerHeight;S=[];for(var i=0;i<110;i++)S.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,v:Math.random()*.12+.02,p:Math.random()*6})}
-size();addEventListener("resize",size);
-var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function draw(t){x.clearRect(0,0,W,H);var g=x.createRadialGradient(W*.3,H*.7,0,W*.3,H*.7,W*.6);g.addColorStop(0,"rgba(63,214,196,.10)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
- var g2=x.createRadialGradient(W*.75,H*.25,0,W*.75,H*.25,W*.5);g2.addColorStop(0,"rgba(217,184,106,.09)");g2.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g2;x.fillRect(0,0,W,H);
- S.forEach(function(s){if(!reduce){s.y-=s.v;if(s.y<0){s.y=H;s.x=Math.random()*W}}x.globalAlpha=.4+.4*Math.sin(t/1600+s.p);x.fillStyle="#fff";x.beginPath();x.arc(s.x,s.y,s.r,0,6.3);x.fill()});x.globalAlpha=1;if(!reduce)requestAnimationFrame(draw)}
-requestAnimationFrame(draw);
+document.querySelectorAll('.soon').forEach(function(b){b.onclick=function(){say(b.getAttribute('data-n')+' is being turned on. Use Google or email for now.')}});
+// ---- 8 second looping film: gyroscope in space -> zoom into a memory -> etheric doors open -> loop
+var c=$('sky'),x=c.getContext('2d'),W,H,D=Math.min(devicePixelRatio||1,2),stars=[];
+function size(){W=c.clientWidth;H=c.clientHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);stars=[];for(var i=0;i<160;i++)stars.push([Math.random()*2-1,Math.random()*2-1,Math.random()*.9+.1,Math.random()])}
+size();addEventListener('resize',size);
+var reduce2=matchMedia('(prefers-reduced-motion:reduce)').matches,T0=performance.now();
+function ss(a,b,t){t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
+function frame(now){
+ var t=reduce2?5.2:((now-T0)/1000)%8,cx=W/2,cy=H*.42,R=Math.min(W,H)*.34;
+ x.fillStyle='#000';x.fillRect(0,0,W,H);
+ var zoom=1+ss(2.4,6,t)*5.5;         // push in
+ var doors=ss(5.4,7.2,t);            // doors part
+ var fade=Math.min(ss(0,.6,t),1-ss(7.5,8,t));
+ x.globalAlpha=fade;
+ // stars drift outward as we fly in
+ for(var i=0;i<stars.length;i++){var s=stars[i],k=(1+ (zoom-1)*s[2]*.35);var px=cx+s[0]*W*.6*k,py=cy+s[1]*H*.6*k;x.fillStyle='rgba(255,236,190,'+(.25+.5*s[3])+')';x.fillRect(px,py,1.4*s[2]+.4,1.4*s[2]+.4)}
+ // gyroscope rings
+ var rot=t*.8;
+ x.save();x.translate(cx,cy);x.scale(zoom,zoom);
+ for(var r=0;r<3;r++){x.save();x.rotate(rot*(r%2?-1:1)*.5+r*1.05);x.scale(1,.28+.24*Math.abs(Math.sin(t*.5+r)));x.beginPath();x.arc(0,0,R*(.55+r*.22),0,6.283);x.strokeStyle='rgba(255,201,109,'+(.6-r*.12)+')';x.lineWidth=1.4/zoom*zoom*.8;x.stroke();x.restore()}
+ // memory orb
+ var g=x.createRadialGradient(0,0,2,0,0,R*.3);g.addColorStop(0,'rgba(255,240,190,.95)');g.addColorStop(.4,'rgba(239,158,61,.35)');g.addColorStop(1,'rgba(239,158,61,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,R*.3,0,6.283);x.fill();
+ x.restore();
+ // etheric doors
+ if(doors>0){var dw=W*.5*(1-doors*.0),gap=doors*W*.22;var lg=x.createLinearGradient(0,0,0,H);lg.addColorStop(0,'rgba(255,248,225,'+(.85*doors)+')');lg.addColorStop(1,'rgba(255,200,120,'+(.5*doors)+')');
+  x.fillStyle=lg;x.fillRect(cx-gap/2,0,gap,H);
+  var gl=x.createRadialGradient(cx,cy,10,cx,cy,H*.7);gl.addColorStop(0,'rgba(255,240,200,'+(.55*doors)+')');gl.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=gl;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(8,6,2,.96)';x.fillRect(0,0,cx-gap/2,H);x.fillRect(cx+gap/2,0,W,H);
+  x.strokeStyle='rgba(255,210,130,.55)';x.lineWidth=1.2;x.strokeRect(W*.08,H*.08,cx-gap/2-W*.08,H*.84);x.strokeRect(cx+gap/2,H*.08,W-W*.08-cx-gap/2,H*.84)}
+ x.globalAlpha=1;
+ if(!reduce2)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
 })();
 </script></body></html>

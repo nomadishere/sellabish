@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tina: sign in and meet her (prototype v1)</title>
+<style>
+:root{--bg:#000;--card:#101010;--line:#2a2412;--gold:#e8b84a;--gold2:#ffdf8a;--pink:#e4458f;--txt:#f5efe0;--mut:#9b927a}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:var(--txt);font-family:'DM Sans',system-ui,-apple-system,sans-serif}
+body{min-height:100vh;display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:28px 16px 90px;flex-wrap:wrap}
+.side{width:260px;max-width:100%;font-size:14px;line-height:1.5;color:var(--mut)}
+.side h1{font-size:20px;color:var(--gold);margin:0 0 6px}
+.side button{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:10px;margin:6px 0;cursor:pointer;font:inherit}
+.side button:hover,.side button.on{border-color:var(--gold);color:var(--gold2)}
+.side small{display:block;margin-top:14px;color:var(--mut)}
+.phone{width:390px;max-width:100%;height:780px;border:1px solid var(--line);border-radius:36px;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 60px rgba(232,184,74,.10)}
+.scr{position:absolute;inset:0;padding:54px 22px 26px;display:none;flex-direction:column;overflow-y:auto}
+.scr.on{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.glow{position:absolute;left:50%;top:-80px;width:340px;height:340px;transform:translateX(-50%);background:radial-gradient(circle,rgba(232,184,74,.30),transparent 65%);pointer-events:none}
+.orb{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,#7a5a14);box-shadow:0 0 40px rgba(232,184,74,.55);animation:br 3.2s ease-in-out infinite}
+@keyframes br{50%{transform:scale(1.06);box-shadow:0 0 60px rgba(232,184,74,.8)}}
+h2{font-size:26px;margin:0 0 6px;text-align:center;letter-spacing:.2px}
+.sub{color:var(--mut);text-align:center;font-size:14.5px;margin:0 0 18px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;margin:0 0 10px;background:var(--card);border:1px solid #333;color:var(--txt);border-radius:12px;font:600 15px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.row:hover{border-color:var(--gold)}
+.row .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#1c1c1c;font-size:13px;font-weight:800;color:var(--gold)}
+.row span.t{flex:1;text-align:center;margin-right:26px}
+.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;font-weight:800;text-align:center;justify-content:center}
+.gold span.t{margin:0}
+.ghost{background:none;border:1px solid var(--line);color:var(--mut)}
+.fine{font-size:12px;color:var(--mut);text-align:center;margin-top:auto;padding-top:14px;line-height:1.5}
+.say{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:16px;line-height:1.5}
+.say b{color:var(--gold)}
+.dots{display:flex;gap:6px;justify-content:center;margin:0 0 16px}
+.dots i{width:22px;height:4px;border-radius:2px;background:#2a2a2a}
+.dots i.on{background:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.door{background:var(--card);border:1px solid #333;border-radius:14px;padding:12px;color:var(--txt);text-align:left;cursor:pointer;font-family:inherit;min-height:92px}
+.door:hover,.door.sel{border-color:var(--gold);box-shadow:0 0 18px rgba(232,184,74,.18)}
+.door b{display:block;color:var(--gold2);font-size:15px;margin:2px 0 3px}
+.door small{color:var(--mut);font-size:12px;line-height:1.35;display:block}
+.door .e{font-size:20px}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(--card);border:1px solid #2c2c2c;border-radius:12px;margin:0 0 8px;font-size:14.5px}
+.tog small{display:block;color:var(--mut);font-size:12px}
+.sw{width:42px;height:24px;border-radius:12px;background:#333;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#aaa;transition:.2s}
+.sw.on{background:var(--gold)}.sw.on::after{left:21px;background:#1a1200}
+input[type=text],input[type=tel]{width:100%;padding:13px 14px;background:#0b0b0b;border:1px solid #333;border-radius:12px;color:var(--txt);font:16px inherit;font-family:inherit;margin:0 0 12px}
+input:focus{outline:none;border-color:var(--gold)}
+.win{border:1px solid var(--gold);border-radius:16px;padding:16px;background:linear-gradient(180deg,#17120a,#0b0b0b);margin:0 0 14px}
+.win h3{margin:0 0 6px;color:var(--gold2);font-size:18px}
+.win p{margin:0 0 10px;color:var(--txt);font-size:14.5px;line-height:1.5}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--gold);color:var(--gold);margin:0 6px 6px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:0 0 10px;color:var(--txt)}
+.chk i{flex:none;width:20px;height:20px;border-radius:6px;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-style:normal;font-size:13px;cursor:pointer}
+.chk i.on{background:var(--gold);color:#1a1200}
+.spacer{height:24px;flex:none}
+@media(max-width:700px){body{padding:10px 8px 90px}.phone{height:calc(100vh - 20px);min-height:640px}.side{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="side">
+<h1>Tina onboarding, v1</h1>
+<div>Clickable prototype. Tap through it like a new user. Sample flow only, nothing is connected or saved.</div>
+<div id="nav"></div>
+<small>Built from the TikTok, Canva and Windsor consent pages: black screen, stacked rows, one gold glow. Sign-in order and the 8 doors are DRAFT until Woz and Alex approve.</small>
+</div>
+
+<div class="phone" id="phone">
+
+<!-- 0 LOGIN -->
+<section class="scr" id="s0"><div class="glow"></div>
+<div class="orb"></div>
+<h2>Meet Tina</h2>
+<p class="sub">Sign in. Tina will remember you.</p>
+<button class="row" onclick="go('s1')"><span class="ic">G</span><span class="t">Continue with Google</span></button>
+<button class="row" onclick="go('s1')"><span class="ic"></span><span class="t">Continue with Apple</span></button>
+<button class="row" onclick="go('s1')"><span class="ic">f</span><span class="t">Continue with Facebook</span></button>
+<button class="row" onclick="go('s1')"><span class="ic">GH</span><span class="t">Continue with GitHub</span></button>
+<button class="row" onclick="go('s1')"><span class="ic">D</span><span class="t">Continue with Discord</span></button>
+<button class="row" onclick="go('s1')"><span class="ic">S</span><span class="t">Continue with Spotify</span></button>
+<button class="row" onclick="go('s1')"><span class="ic">M</span><span class="t">Continue with Microsoft</span></button>
+<button class="row" onclick="go('sPhone')"><span class="ic">#</span><span class="t">Use phone number</span></button>
+<button class="row" onclick="go('sMail')"><span class="ic">@</span><span class="t">Email me a magic link</span></button>
+<div class="fine">By continuing you agree to Tina's terms. Tina never posts or spends without asking you first.</div>
+<div class="spacer"></div>
+</section>
+
+<section class="scr" id="sPhone"><div class="glow"></div>
+<h2>Your phone</h2><p class="sub">Tina texts a 6-digit code. Texting is Woz-only until approved, so this is a mock.</p>
+<input type="tel" placeholder="(406) 555-0123">
+<button class="row gold" onclick="go('s1')"><span class="t">Send code</span></button>
+<button class="row ghost" onclick="go('s0')"><span class="t">Back</span></button></section>
+
+<section class="scr" id="sMail"><div class="glow"></div>
+<h2>Check your email</h2><p class="sub">One tap on the link and you are in. No password to remember.</p>
+<input type="text" placeholder="you@email.com">
+<button class="row gold" onclick="go('s1')"><span class="t">Send my link</span></button>
+<button class="row ghost" onclick="go('s0')"><span class="t">Back</span></button></section>
+
+<!-- 1 SAFETY -->
+<section class="scr" id="s1"><div class="glow"></div>
+<div class="orb" style="width:54px;height:54px"></div>
+<h2>Before we start</h2><p class="sub">Tina keeps people safe first. Two quick things.</p>
+<div class="say"><b>Tina:</b> How old are you? I only walk with adults in the full experience. Younger people get a gentler, supervised Tina.</div>
+<button class="row" onclick="age('adult')"><span class="t">18 or older</span></button>
+<button class="row" onclick="age('minor')"><span class="t">Under 18</span></button>
+<div class="say" style="margin-top:8px"><b>Tina:</b> Everything you tell me stays yours. You can see it, change it or delete it any time.</div>
+<div class="fine">Child safety is always on. Flags go to a human, never to ads.</div><div class="spacer"></div>
+</section>
+
+<section class="scr" id="sMinor"><div class="glow"></div>
+<div class="orb"></div><h2>Gentle mode</h2>
+<p class="sub">Tina asks a parent or guardian to say yes before anything is connected or saved.</p>
+<div class="win"><h3>What changes</h3><p>No money tools. No outside accounts. Games, art and learning only, with a grown-up in the loop.</p></div>
+<button class="row ghost" onclick="go('s0')"><span class="t">Back to start</span></button></section>
+
+<!-- 2 MEET -->
+<section class="scr" id="s2"><div class="glow"></div>
+<div class="orb"></div>
+<h2>Hi. I'm Tina.</h2>
+<div class="say"><b>Tina:</b> I'm here to help you remember who you are, get things done, and have some fun on the way. What should I call you?</div>
+<input type="text" id="nm" placeholder="Your name or nickname">
+<button class="row gold" onclick="setName()"><span class="t">That's me</span></button>
+<div class="fine">You can change this later in Account.</div><div class="spacer"></div>
+</section>
+
+<!-- 3 Q&A -->
+<section class="scr" id="q1"><div class="glow"></div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="say"><b>Tina:</b> <span class="hi">Nice to meet you.</span> What do you want to do first? Pick the one that pulls you most. You can do all of them later.</div>
+<div class="grid" id="doors"></div>
+<div class="spacer"></div></section>
+
+<section class="scr" id="q2"><div class="glow"></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="say"><b>Tina:</b> How much time do you have right now?</div>
+<button class="row" onclick="pick('time','2 minutes','q3')"><span class="t">2 minutes, make it quick</span></button>
+<button class="row" onclick="pick('time','10 minutes','q3')"><span class="t">About 10 minutes</span></button>
+<button class="row" onclick="pick('time','settle in','q3')"><span class="t">I'm settling in, take your time</span></button>
+</section>
+
+<section class="scr" id="q3"><div class="glow"></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="say"><b>Tina:</b> How should I talk to you?</div>
+<button class="row" onclick="pick('tone','calm','q4')"><span class="t">Calm and gentle</span></button>
+<button class="row" onclick="pick('tone','playful','q4')"><span class="t">Playful, a little sassy</span></button>
+<button class="row" onclick="pick('tone','direct','q4')"><span class="t">Short and direct</span></button>
+<button class="row" onclick="pick('tone','hype','q4')"><span class="t">Hype me up</span></button>
+</section>
+
+<section class="scr" id="q4"><div class="glow"></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="say"><b>Tina:</b> <span id="q4t">Want to bring something in so I can start with you, not from zero?</span></div>
+<button class="row gold" onclick="go('sConn')"><span class="t">Yes, choose what I share</span></button>
+<button class="row" onclick="go('sWin')"><span class="t">Not yet, start with a first win</span></button>
+</section>
+
+<!-- CONNECT -->
+<section class="scr" id="sConn"><div class="glow"></div>
+<h2>You choose what Tina sees</h2><p class="sub">Each switch is separate. Off is the default. Change it any time in Account, Connections.</p>
+<div id="ctog"></div>
+<button class="row gold" onclick="go('sWin')"><span class="t">Save my choices</span></button>
+<div class="fine">Tina never posts, sends or spends from a connection without asking you first.</div><div class="spacer"></div>
+</section>
+
+<!-- FIRST WIN -->
+<section class="scr" id="sWin"><div class="glow"></div>
+<div class="orb" style="width:54px;height:54px"></div>
+<h2 id="wt">Your first win</h2>
+<div class="say"><b>Tina:</b> <span id="wsay"></span></div>
+<div class="win"><h3 id="wh"></h3><p id="wp"></p><div id="wtags"></div></div>
+<div id="wsteps"></div>
+<button class="row gold" onclick="go('sDone')"><span class="t" id="wgo">Do it with me</span></button>
+<button class="row ghost" onclick="go('q1')"><span class="t">Pick a different door</span></button>
+<div class="spacer"></div></section>
+
+<section class="scr" id="sDone"><div class="glow"></div>
+<div class="orb"></div><h2 id="dn">You did it.</h2>
+<p class="sub" id="dsub"></p>
+<div class="win"><h3>Tina remembers</h3><p id="dmem"></p></div>
+<button class="row" onclick="go('q1')"><span class="t">Try another door</span></button>
+<button class="row ghost" onclick="go('s0')"><span class="t">Restart the demo</span></button>
+<div class="fine">Next time you open Tina, she picks up right here.</div><div class="spacer"></div></section>
+
+</div>
+
+<script>
+var S={name:'friend',door:null,tone:'calm',time:''};
+var DOORS=[
+{k:'create',e:'✨',t:'Create',d:'Make art, music, video, words',say:'Let us make something real in the next few minutes.',h:'A first piece in your own style',p:'Tell me one feeling or one picture. I make three versions, you pick the one that feels like you.',tags:['Images','Music','Video','Writing'],steps:['Name a feeling or a picture','Tina makes 3 versions','You pick one and it is saved'],go:'Make my first piece',mem:'Your first creation and what you picked.'},
+{k:'play',e:'🎮',t:'Play',d:'Enter the game world',say:'There is a whole world waiting. I will walk you in.',h:'Step into the world',p:'Create your character in under a minute. Your first quest takes two taps and gives you something to keep.',tags:['Characters','Quests','Friends'],steps:['Choose a look and a name','Walk through the first door','Finish the tiny first quest'],go:'Enter the world',mem:'Your character and first quest.'},
+{k:'build',e:'🛠',t:'Build or fix',d:'Technical tasks, code, files',say:'Give me the messy thing. I will take it from there.',h:'Get one real task done',p:'Paste a problem, a file or a link. I plan it, do it, and show you the result before anything changes.',tags:['Code','Files','Websites','Computer help'],steps:['Show me the task','Tina plans it in plain words','You say go, she does it and checks it'],go:'Give Tina a task',mem:'What we built and how, so we never redo it.'},
+{k:'remember',e:'📷',t:'Remember',d:'Explore your photos and memories',say:'Your photos hold more of your story than you think.',h:'See your life as a timeline',p:'Choose a folder or an album. I find the people, places and moments and show them back to you, nothing shared.',tags:['Photos','Videos','Voice memos'],steps:['Choose what to look at','Tina finds your moments','You pick one to keep as a memory'],go:'Explore my photos',mem:'Your first saved memory.'},
+{k:'money',e:'💰',t:'Save money',d:'Find where it leaks',say:'Let us find the quiet leaks and fix them together.',h:'Your first money win',p:'With your OK, I look at subscriptions and fees and show three things you can cancel or lower today. You do the tapping.',tags:['Subscriptions','Bills','Cash App','Venmo','Bank'],steps:['Connect read-only, you choose what','Tina lists the leaks','You choose which to fix'],go:'Find my savings',mem:'What you chose to cut and what it saved.'},
+{k:'heal',e:'🕊',t:'Heal and awaken',d:'Calm, clarity, inner work',say:'Slow down with me. No fixing, just noticing.',h:'One minute of real calm',p:'A guided minute, then one question that matters. I save your answer as the start of your story.',tags:['Breath','Reflection','Journaling'],steps:['Breathe with Tina for one minute','Answer one honest question','Tina saves it as a first memory'],go:'Begin',mem:'Your first reflection, private to you.'},
+{k:'connect',e:'🤝',t:'Connect',d:'People, groups, community',say:'You do not have to do this alone.',h:'Find your people',p:'Tell me what you care about. I show you groups and friends already here, with you choosing every introduction.',tags:['Friends','Groups','Events'],steps:['Pick three things you care about','Tina shows matching people','You say hi to one'],go:'Find my people',mem:'Who you connected with and why.'},
+{k:'surprise',e:'🎲',t:'Surprise me',d:'Let Tina pick',say:'Okay. Close your eyes. I will pick one for you.',h:'Tina picks a door',p:'I choose based on your name, time and tone, and tell you why. You can swap it in one tap.',tags:['Random','Fun'],steps:['Tina picks','You react','She learns what you like'],go:'Surprise me',mem:'What surprised you most.'}
+];
+var CONN=[['TikTok','Pull in your videos and likes'],['Instagram','Your posts and photos'],['YouTube','Your channel and playlists'],['Spotify','Playlists and what you listen to'],['Photos and files','Folders you pick'],['Cash App and Venmo','Read-only, to find savings'],['Bank (read-only)','Shown only to you']];
+var NAVS=[['s0','1. Login'],['s1','2. Safety and age'],['s2','3. Meet Tina'],['q1','4. Quick Q&A'],['sConn','5. You choose what Tina sees'],['sWin','6. First win'],['sDone','7. Tina remembers']];
+var cur='s0';
+function $(i){return document.getElementById(i)}
+function go(id){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$(id).classList.add('on');$(id).scrollTop=0;cur=id;nav()}
+function nav(){var h='';NAVS.forEach(function(n){h+='<button class="'+(n[0]===cur?'on':'')+'" onclick="jump(\''+n[0]+'\')">'+n[1]+'</button>'});$('nav').innerHTML=h}
+function jump(id){if(id==='sWin'&&!S.door){S.door=DOORS[0]}if(id==='sDone'&&!S.door){S.door=DOORS[0]}if(id==='sWin')fillWin();if(id==='sDone')fillDone();go(id)}
+function age(a){go(a==='adult'?'s2':'sMinor')}
+function setName(){var v=$('nm').value.trim();if(v)S.name=v;document.querySelectorAll('.hi').forEach(function(e){e.textContent='Nice to meet you, '+S.name+'.'});go('q1')}
+function pick(k,v,next){S[k]=v;if(next==='q4'){var m={calm:'Soft voice, no rush.',playful:'Okay, sass unlocked.',direct:'Short and direct. Got it.',hype:'Hype mode on.'};$('q4t').textContent=(m[v]||'')+' Want to bring something in so I can start with you, not from zero?'}go(next)}
+function buildDoors(){var h='';DOORS.forEach(function(d,i){h+='<button class="door" onclick="door('+i+')"><span class="e">'+d.e+'</span><b>'+d.t+'</b><small>'+d.d+'</small></button>'});$('doors').innerHTML=h}
+function door(i){S.door=DOORS[i];go('q2')}
+function buildConn(){var h='';CONN.forEach(function(c,i){h+='<div class="tog"><div>'+c[0]+'<small>'+c[1]+'</small></div><div class="sw" onclick="this.classList.toggle(\'on\')"></div></div>'});$('ctog').innerHTML=h}
+function fillWin(){var d=S.door||DOORS[0];$('wt').textContent='Your first win: '+d.t;$('wsay').textContent=d.say+' ('+S.tone+' mode'+(S.time?', '+S.time:'')+')';$('wh').textContent=d.h;$('wp').textContent=d.p;$('wtags').innerHTML=d.tags.map(function(t){return '<span class="tag">'+t+'</span>'}).join('');$('wsteps').innerHTML=d.steps.map(function(s){return '<div class="chk"><i onclick="this.classList.toggle(\'on\');this.textContent=this.classList.contains(\'on\')?\'✓\':\'\'"></i><span>'+s+'</span></div>'}).join('');$('wgo').textContent=d.go}
+function fillDone(){var d=S.door||DOORS[0];$('dn').textContent='Nice, '+S.name+'. You did it.';$('dsub').textContent='That was your first win in '+d.t+'. Tina did the heavy part.';$('dmem').textContent=d.mem}
+var _go=go;go=function(id){if(id==='sWin')fillWin();if(id==='sDone')fillDone();_go(id)};
+buildDoors();buildConn();go('s0');
+</script>
+</body></html>
