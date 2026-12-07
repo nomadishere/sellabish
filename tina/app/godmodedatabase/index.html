@@ -490,6 +490,13 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
 #today-capture-submit{justify-self:start;max-width:100%}
 #today-capture-status{margin:0}
 #attach-photos:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
+
+#bar-pages{position:relative;flex:none}
+#bar-pages summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:12.5px}
+#bar-pages summary::-webkit-details-marker{display:none}
+#bar-pages-list{position:absolute;left:0;top:calc(100% + 7px);z-index:50;display:flex;flex-direction:column;gap:6px;min-width:15rem;padding:10px;background:var(--bg,#0b0b0b);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#bar-pages-list .header-link{width:100%;justify-content:flex-start;font-size:12.5px;min-height:34px}
+#header-navigation button,#header-navigation .header-link{font-size:12.5px}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="ppl"></div><div id="lnk" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px;background:var(--card);border:.5px solid var(--line2)"></div><header id="bar" aria-label="God Mode controls">
   <div id="header-brand"><div id="tina-brand">
       <button type="button" id="tina-face" data-liquid-gold aria-label="Choose Tina’s portrait" aria-expanded="false" aria-controls="tina-face-options"><img id="tina-portrait" src="tina-liquid-gold.png" alt=""></button>
@@ -500,6 +507,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     </div></div>
   <div id="header-navigation"><button id="bchat" type="button">Chat</button><button id="bppl" type="button">People <span>&#9662;</span></button><button id="bmute" type="button" aria-label="Speaker on"><span class="speaker-icon" aria-hidden="true"></span></button>
     <button id="blib" type="button" hidden>Library</button>
+    <details id="bar-pages"><summary>Pages &#9662;</summary><div id="bar-pages-list">
     <button id="closing-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Closing with Indra</button>
     <button id="behavior-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader</button>
     <button id="behavior2-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader v2</button>
@@ -507,6 +515,9 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
     <a id="meet-tina-flow-link" class="header-link" href="/tina/app/signin-v1/">Meet Tina flow</a>
     <a id="toolbox-link" class="header-link" href="./toolkit/">Toolbox</a>
+    <a class="header-link" href="./registry/">God Brain Registry</a>
+    <a class="header-link" href="./inner-work-out-loud/">Inner Work, Out Loud</a>
+    </div></details>
     <button id="bday" type="button">Day Mode</button>
     <a class="header-link" href="http://127.0.0.1:60913/kira" target="_blank" rel="noopener">Game</a>
     <a class="header-link" href="http://127.0.0.1:60913/room" target="_blank" rel="noopener">Room</a>
