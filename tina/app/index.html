@@ -60,7 +60,7 @@ var h=location.hash||"";
 if(h.indexOf("access_token=")>=0){var q=new URLSearchParams(h.slice(1));
  if(q.get("access_token")&&q.get("refresh_token")){save({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});history.replaceState(null,"",location.pathname);go(q.get("access_token"))}}
 else if(new URLSearchParams(location.search).get("out")==="1"){try{localStorage.removeItem(SK)}catch(e){}}
-else resume();
+else if(new URLSearchParams(location.search).get("preview")!=="1")resume();
 $("gbtn").onclick=function(){say("Opening Google…");
  fetch(U+"/auth/v1/settings",{headers:{apikey:K}}).then(function(r){return r.json()}).then(function(d){
   if(!d||!d.external||!d.external.google){say("Google sign-in is being switched on. Use your email for now.");return}
