@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Moment</title>
+<style>
+:root{--pink:#ff6fb5;--blue:#5cc8ff;--bg:#0b0a14;--card:#14122a;--txt:#f3eefc;--mut:#a79fc4}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.25rem;margin:.2rem 0 .3rem;color:var(--pink)}.meta{color:var(--mut);font-size:.85rem;margin:0 0 12px}
+.rate{position:sticky;top:0;z-index:5;background:rgba(11,10,20,.95);backdrop-filter:blur(8px);border:1px solid #3a2f63;border-radius:16px;padding:12px;margin:0 0 16px}
+.rate .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.rate button{min-height:44px;min-width:44px;border:1px solid #4a3d7c;background:#1b1838;color:var(--txt);border-radius:12px;font:600 15px inherit;font-family:inherit;cursor:pointer;padding:0 12px}
+.rate button.on{background:linear-gradient(90deg,var(--pink),var(--blue));color:#10081f;border-color:transparent}
+.rate .wide{flex:1}.happy.on{background:var(--pink)}.mad.on{background:#ff4d4d;color:#fff}
+#st{min-height:20px;color:var(--blue);font-size:.9rem}
+.t{border-radius:14px;padding:10px 13px;margin:0 0 10px;max-width:92%;line-height:1.45;font-size:.97rem;white-space:pre-wrap}
+.woz{background:#16213d;border:1px solid #2e5a8f;margin-right:auto}.claude{background:#2a1530;border:1px solid #8f2e66;margin-left:auto}
+.t small{display:block;color:var(--mut);font-size:.72rem;margin-bottom:3px}
+.t.key{box-shadow:0 0 0 2px var(--pink),0 0 24px rgba(255,111,181,.35)}
+.tags{margin:6px 0}.tags span{display:inline-block;border:1px solid #4a3d7c;border-radius:99px;padding:3px 10px;margin:0 5px 5px 0;font-size:.8rem;color:var(--blue)}
+</style></head><body><main id="m"><p id="st" role="status">Checking your God Mode session…</p><p><a href="/tina/app/godmodedatabase/" style="color:#5cc8ff">Open God Mode to sign in</a></p></main>
+<script>
+const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const id=+(new URLSearchParams(location.search).get('id')||226);
+async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;
+ const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
+ localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+let pick=null,feel=null;
+function paint(d){
+ const m=d.moment,last=d.ratings[0];
+ document.getElementById('m').innerHTML=`<div class="rate"><b>Rate this moment</b> <small style="color:var(--mut)">${last?'last: '+esc(last[0])+(last[1]?' · '+esc(last[1]):''):'not rated yet'}</small>
+ <div class="row" id="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-r="${n}">${n}</button>`).join('')}</div>
+ <div class="row"><button class="wide happy" data-r="off the charts happy">Off the charts happy</button><button class="wide mad" data-r="off the charts mad">Off the charts mad</button></div>
+ <div class="row" id="feels">${['proud','moved','funny','grateful','surprised','calm'].map(f=>`<button data-f="${f}">${f}</button>`).join('')}</div>
+ <div class="row"><button class="wide" id="save">Save rating</button></div><div id="st"></div></div>
+ <h1>${esc(m.title)}</h1><p class="meta">Moment ${m.id} · ${new Date(m.start_at).toLocaleString()} · goes into Inner Work, Out Loud</p>
+ <div class="tags"><span>just listen</span><span>rule remembered</span><span>named own mistake</span></div>
+ ${d.turns.map(t=>`<div class="t ${t[1]}${t[0]===10?' key':''}"><small>${t[0]} · ${t[1]==='woz'?'Woz':'Claude'}${t[0]===10?' · exact quote':''}</small>${esc(t[3])}</div>`).join('')}`;
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{pick=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b))});
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{feel=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b))});
+ document.getElementById('save').onclick=async()=>{if(!pick){document.getElementById('st').textContent='Pick a number first.';return}
+  document.getElementById('st').textContent='Saving…';try{await rpc('gm_moment_rate',{p_id:id,p_rating:pick,p_feeling:feel,p_note:null});document.getElementById('st').textContent='Saved. Moment '+id+' rated '+pick+(feel?' · '+feel:'')+'.'}catch(e){document.getElementById('st').textContent='Could not save: '+e.message}};
+}
+rpc('gm_moment_view',{p_id:id}).then(paint).catch(e=>{document.getElementById('st').textContent=e.message==='signin'?'Sign in to God Mode, then return here.':'Could not load: '+e.message});
+</script></body></html>
