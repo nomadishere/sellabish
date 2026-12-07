@@ -39,6 +39,7 @@ test("typing the cue holds committed speech until the addressed wake", async () 
   let cancelledPlayback = 0;
   const context = vm.createContext({
     window: { createNamedWakeGate: createGate },
+    location: new URL("https://tina.fixture.test/tina/app/godmodedatabase/"),
     $: () => input,
     me: "Woz",
     conv: "Test conversation",
@@ -91,6 +92,7 @@ test("managed Codex uses one quiet gate for typed and transcribed text", async (
   const dispatched = [];
   const context = vm.createContext({
     window: { createNamedWakeGate: createGate },
+    location: new URL("https://tina.fixture.test/tina/app/godmodedatabase/"),
     $: () => input,
     me: "Woz",
     conv: "Main Conversation",
@@ -144,6 +146,7 @@ test("managed group uses the recipient receipt for typed and transcribed input",
   const receipts = [];
   const context = vm.createContext({
     window: { createNamedWakeGate: createGate },
+    location: new URL("https://tina.fixture.test/tina/app/godmodedatabase/"),
     $: () => input,
     me: "Woz",
     conv: "Main Conversation",
