@@ -19,8 +19,11 @@ const retry = document.querySelector('#retry');
 const parameters = new URLSearchParams(location.search);
 const decemberFive = parameters.get('rewind') === '2026-12-05';
 const decemberSeven = parameters.get('rewind') === '2026-12-07';
-const homeDay = decemberSeven ? '2026-12-07' : '2026-12-05';
-const requestedMoment = (decemberFive || decemberSeven) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
+const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const rewindDays = ['2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
+const extraDay = rewindDays.includes(parameters.get('rewind')) && !['2026-12-03','2026-12-05','2026-12-07'].includes(parameters.get('rewind')) ? parameters.get('rewind') : null;
+const homeDay = extraDay || (decemberSeven ? '2026-12-07' : '2026-12-05');
+const requestedMoment = (decemberFive || decemberSeven || extraDay) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
   ? Number(parameters.get('moment')) : null;
 
 function session() {
@@ -143,14 +146,14 @@ async function load() {
       nav.after(versions);
     }
     const rewindNonce = crypto.randomUUID();
-    if (!versionRequest || decemberFive || decemberSeven || parameters.get('rewind') === '2026-12-03') {
+    if (!versionRequest || decemberFive || decemberSeven || extraDay || parameters.get('rewind') === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
       const heading = doc.createElement('h2');
       heading.id = 'december-rewind';
-      heading.textContent = decemberSeven ? 'December 7 rewind' : decemberFive ? 'December 5 rewind' : 'December 3 rewind';
+      heading.textContent = extraDay ? dayLabel(extraDay) + ' rewind' : decemberSeven ? 'December 7 rewind' : decemberFive ? 'December 5 rewind' : 'December 3 rewind';
       const intro = doc.createElement('p');
-      intro.textContent = decemberSeven ? 'December 7 moments, each shown with what it links to.' : decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
+      intro.textContent = extraDay ? dayLabel(extraDay) + ' moments, each shown with what it links to.' : decemberSeven ? 'December 7 moments, each shown with what it links to.' : decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
       const tasks = doc.createElement('ol');
       for (const label of [
         'Read the halving ladder in order and agree on Level One.',
@@ -192,14 +195,14 @@ async function load() {
       const dayNav = doc.createElement('nav');
       dayNav.setAttribute('aria-label', 'Rewind dates');
       dayNav.className = 'rewind-dates';
-      for (const day of ['2026-12-07','2026-12-05','2026-12-03']) {
+      for (const day of rewindDays) {
         const link = doc.createElement('a');
         const url = new URL(location.pathname, location.origin);
         url.searchParams.set('rewind',day);
         link.href = url.href;
         link.className = 'nav-chip';
-        link.textContent = day === '2026-12-07' ? 'December 7' : day === '2026-12-05' ? 'December 5' : 'December 3';
-        if ((decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03') === day) link.setAttribute('aria-current','page');
+        link.textContent = dayLabel(day);
+        if ((extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03')) === day) link.setAttribute('aria-current','page');
         dayNav.append(link);
       }
       panel.append(heading, dayNav, intro);
@@ -606,12 +609,12 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
+    const route = extraDay ? 'inner_work_day_rewind' : decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
       headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: '{}'
+      body: JSON.stringify(extraDay ? { day_text: extraDay } : {})
     });
     if (response.status === 401 || response.status === 403) { clearPrivateRewind(port); return; }
     if (response.ok) {
