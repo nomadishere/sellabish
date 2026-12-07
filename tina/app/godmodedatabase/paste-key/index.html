@@ -26,9 +26,17 @@ var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dv
 var NAME=(new URLSearchParams(location.search).get("name")||"ELEVENLABS_API_KEY"),LAB=NAME==="SIMLI_API_KEY"?"Simli":"ElevenLabs";
 var $=function(i){return document.getElementById(i)},m=$("m");
 function say(t,c){m.className=c;m.textContent=t}
-function tok(){try{var s=JSON.parse(localStorage.getItem("godmode_session_v1")||"null");return s&&s.a}catch(e){return null}}
-function call(method,body){var t=tok();if(!t){say("Sign in on the Tina page first, then come back here.","bad");return Promise.resolve(null)}
- return fetch(U+"/functions/v1/tina-secret?name="+encodeURIComponent(NAME),{method:method,headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{ok:false,error:"bad reply"}})})}
+function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
+function tok(){var s=sess();if(!s||!s.a)return Promise.resolve(null);
+ if(s.e&&s.r&&s.e<Math.floor(Date.now()/1000)+60){
+  return fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.r})}).then(function(r){return r.json()}).then(function(j){
+   if(j&&j.access_token){localStorage.setItem("godmode_session_v1",JSON.stringify({a:j.access_token,r:j.refresh_token,e:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)}));return j.access_token}
+   return null}).catch(function(){return null})}
+ return Promise.resolve(s.a)}
+function call(method,body){return tok().then(function(t){
+ if(!t){say("Your sign-in expired. Open the Tina page, sign in, then come back here.","bad");return null}
+ return fetch(U+"/functions/v1/tina-secret?name="+encodeURIComponent(NAME),{method:method,headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===401){say("Your sign-in expired. Open the Tina page, sign in, then come back here.","bad");return null}
+  return r.json().catch(function(){return{ok:false,error:"bad reply"}})})})}
 $("eye").onclick=function(){var k=$("k");k.type=k.type==="password"?"text":"password"};
 $("who").textContent=LAB;
 $("go").onclick=function(){var v=$("k").value.trim();if(!v){say("Paste the key first.","bad");return}
