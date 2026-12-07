@@ -1,9 +1,10 @@
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait2';
-import { createPortraitAudio } from './portrait-audio.mjs?v=portrait3';
+import { createPortraitAudio } from './portrait-audio.mjs?v=portrait4';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
+const timedMouth = new URLSearchParams(location.search).get('motion') === 'timed';
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
@@ -294,13 +295,22 @@ async function sendMessage(value) {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       signal: request.signal,
-      body: JSON.stringify({ message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true }),
+      body: JSON.stringify({
+        message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true,
+        ...(timedMouth && target.type === 'portrait' && { mouth: true }),
+      }),
     });
     for await (const event of voiceEvents(response)) {
       if (turn !== request || output !== target) return;
       if (event.t === 'text') {
         reply += event.d;
         caption.textContent = reply;
+      } else if (event.t === 'mouth') {
+        target.addMouthCues?.(event.n, event.cues);
+      } else if (event.t === 'mouth_stats' && timedMouth) {
+        if (Number.isFinite(event.audioSeconds) && Number.isFinite(event.lastCueEnd)) {
+          log(`Mouth timing: ${event.cueCount} cues, ${event.packets} packets, ${event.audioSeconds.toFixed(2)} s audio, last cue ${event.lastCueEnd.toFixed(2)} s.`);
+        }
       } else if (event.t === 'pcm' && event.b64) {
         const rate = event.rate || 24000;
         const audio = decodeAudio(event.b64);
@@ -310,7 +320,8 @@ async function sendMessage(value) {
             target.sendAudioData(frames.subarray(offset, offset + 6000));
           }
         } else {
-          target.sendAudioData(audio, rate);
+          target.addMouthCues(event.n, event.cues);
+          target.sendAudioData(audio, rate, event.n);
         }
         if (!gotAudio) {
           log(`First reply audio received in ${Math.round(performance.now() - began)} ms.`);

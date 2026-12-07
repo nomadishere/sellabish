@@ -8,6 +8,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
 import { checkVoiceQuiet } from "./named-wake.ts";
+import { readTimedPcm } from "./timed-pcm.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -133,6 +134,10 @@ Deno.serve(async (req) => {
   if (!key) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
   const reqModel = typeof body.model === "string" && (body.model.startsWith("accounts/fireworks/models/") || body.model.startsWith("accounts/fireworks/routers/")) ? body.model : "";
   const model = reqModel || Deno.env.get("TINA_VOICE_MODEL") || DEFAULT_GLM;
+  const pcm = body.pcm === true;
+  const timedPcm = pcm && body.mouth === true && agent === "Tina";
+  const timingAbort = timedPcm ? new AbortController() : null;
+  const timingSignal = timingAbort ? AbortSignal.any([req.signal, timingAbort.signal]) : undefined;
 
   const enc = new TextEncoder();
   const stream = new ReadableStream({
@@ -170,6 +175,7 @@ Deno.serve(async (req) => {
         const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          ...(timingSignal ? { signal: timingSignal } : {}),
           body: JSON.stringify({
             model: mdl, stream: true, max_tokens: 400,
             ...(body.service_tier === "priority" ? { service_tier: "priority" } : {}),
@@ -183,21 +189,51 @@ Deno.serve(async (req) => {
 
         let n = 0, buf = "", full = "", firstTok = 0;
         let chain: Promise<void> = Promise.resolve();
-        const pcm: boolean = body.pcm === true;
         const speak = (raw: string) => {
           const text = clean(raw);
           if (!text || !EL) return;
           const idx = n++;
           const fmt = pcm ? "pcm_24000" : "mp3_44100_64";
-          const resP = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream?output_format=${fmt}&optimize_streaming_latency=3`, {
-            method: "POST",
-            headers: { "xi-api-key": EL, "Content-Type": "application/json" },
-            body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", voice_settings: { stability, speed } }),
-          }).catch(() => null);
+          const fetchVoice = (timed: boolean) => {
+            const endpoint = timed ? "stream/with-timestamps" : "stream";
+            return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/${endpoint}?output_format=${fmt}&optimize_streaming_latency=3`, {
+              method: "POST",
+              headers: { "xi-api-key": EL, "Content-Type": "application/json" },
+              body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", voice_settings: { stability, speed } }),
+              ...(timingSignal ? { signal: timingSignal } : {}),
+            }).catch(() => null);
+          };
+          const resP = fetchVoice(timedPcm).then(async (response) => {
+            if (timedPcm && response && [400, 404, 415, 422].includes(response.status) && !timingSignal?.aborted) {
+              await response.body?.cancel().catch(() => {});
+              return { response: await fetchVoice(false), timed: false };
+            }
+            return { response, timed: timedPcm };
+          });
           chain = chain.then(async () => {
-            const r = await resP;
+            const { response: r, timed } = await resP;
             if (!r || !r.ok || !r.body) return;
             if (!pcm) { send({ t: "audio", n: idx, b64: b64(new Uint8Array(await r.arrayBuffer())), mime: "audio/mpeg", ms: Date.now() - t0 }); return; }
+            if (timed) {
+              let seq = 0;
+              let samples = 0;
+              let cueCount = 0;
+              let lastCueEnd = 0;
+              for await (const packet of readTimedPcm(r.body)) {
+                if (timingSignal?.aborted) return;
+                samples += packet.samples;
+                cueCount += packet.cues.length;
+                for (const cue of packet.cues) lastCueEnd = Math.max(lastCueEnd, cue.end);
+                if (packet.b64) {
+                  send({ t: "pcm", n: idx, seq: seq++, b64: packet.b64, rate: 24000, ms: Date.now() - t0,
+                    ...(packet.cues.length ? { cues: packet.cues } : {}) });
+                } else if (packet.cues.length) {
+                  send({ t: "mouth", n: idx, cues: packet.cues });
+                }
+              }
+              send({ t: "mouth_stats", n: idx, packets: seq, cueCount, audioSeconds: samples / 24000, lastCueEnd });
+              return;
+            }
             // pieces go out the moment ElevenLabs makes them (raw 16-bit mono 24 kHz), in sentence order
             const rd = r.body.getReader();
             let carry: Uint8Array | null = null, seq = 0;
@@ -245,8 +281,9 @@ Deno.serve(async (req) => {
           const m2 = await callModel(FALLBACK_GLM);
           if (m2.ok && m2.body) await consume(m2);
         }
-        if (buf.trim()) speak(buf);
+        if (buf.trim() && !timingSignal?.aborted) speak(buf);
         await chain;
+        if (timingSignal?.aborted) return;
 
         // persist transcript rows (speaker "Woz (live)" so the old wake queue does not answer twice)
         let msgId: number | null = null;
@@ -268,6 +305,7 @@ Deno.serve(async (req) => {
         try { ctrl.close(); } catch { /* closed */ }
       }
     },
+    cancel() { timingAbort?.abort(); },
   });
   return new Response(stream, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 });

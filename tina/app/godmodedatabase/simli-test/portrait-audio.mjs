@@ -1,3 +1,5 @@
+import { createMouthTimeline } from './mouth-timeline.mjs?v=portrait4';
+
 function meanBandPower(spectrum, binWidth, low, high) {
   const first = Math.ceil(low / binWidth);
   const end = Math.min(Math.ceil(high / binWidth), spectrum.length);
@@ -18,12 +20,14 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   const spectrum = new Float32Array(analyser.frequencyBinCount);
   const binWidth = context.sampleRate / analyser.fftSize;
   const sources = new Set();
+  const mouthTimeline = createMouthTimeline();
   let nextStart = 0;
   let frame = 0;
   let openness = 0;
   let roundness = 0;
 
   function draw() {
+    const timed = mouthTimeline.at(context.currentTime);
     if (!sources.size) {
       frame = 0;
       openness = 0;
@@ -48,11 +52,11 @@ export function createPortraitAudio(setMouth, resetPortrait) {
       shape = Math.max(-1, Math.min(1, (contrast - 0.55) * 0.55));
     }
     roundness += (shape - roundness) * 0.35;
-    setMouth(openness, roundness);
+    setMouth(timed?.openness ?? openness, timed?.roundness ?? roundness);
     frame = requestAnimationFrame(draw);
   }
 
-  function sendAudioData(bytes, sampleRate = 24000) {
+  function sendAudioData(bytes, sampleRate = 24000, sentenceId) {
     const pcm = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const sampleCount = Math.floor(pcm.byteLength / 2);
     if (!sampleCount) return;
@@ -73,12 +77,14 @@ export function createPortraitAudio(setMouth, resetPortrait) {
       source.disconnect();
     };
     source.start(start);
+    mouthTimeline.schedule(sentenceId, start, audio.duration);
     if (!frame) frame = requestAnimationFrame(draw);
   }
 
   function clearBuffer() {
     for (const source of sources) source.stop();
     sources.clear();
+    mouthTimeline.clear();
     nextStart = 0;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -90,6 +96,7 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   return {
     start: () => context.resume(),
     sendAudioData,
+    addMouthCues: (sentenceId, cues) => mouthTimeline.add(sentenceId, cues, context.currentTime),
     clearBuffer,
     stop() {
       clearBuffer();
