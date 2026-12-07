@@ -517,6 +517,22 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         }
         item.append(source);
       }
+      if (moment.source_revision_changed) item.append(create('p', 'A saved source has been revised. Its original attachment needs review.'));
+      if (moment.related_source_books?.length) {
+        const books = create('nav');
+        books.setAttribute('aria-label', 'Books with this source turn');
+        books.className = 'rewind-dates';
+        for (const book of moment.related_source_books) {
+          const link = create('a', book.title);
+          const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
+          url.hash = 'today-' + book.day + (book.cutoff ? '-draft-' + book.cutoff : '') + '-level-0';
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          books.append(link);
+        }
+        item.append(books);
+      }
       if (moment.edition_links?.length) {
         const editions = create('nav');
         editions.setAttribute('aria-label', 'Book editions using this moment');
@@ -641,12 +657,13 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = extraDay || decemberSeven ? 'inner_work_day_rewind_v3' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
+    const selectedDay = extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : null);
+    const route = selectedDay ? 'inner_work_day_rewind_v4' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
       headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(extraDay || decemberSeven ? { day_text: extraDay || '2026-12-07' } : {})
+      body: JSON.stringify(selectedDay ? { day_text: selectedDay } : {})
     });
     if (response.status === 401 || response.status === 403) { clearPrivateRewind(port); return; }
     if (response.ok) {

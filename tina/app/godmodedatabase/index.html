@@ -658,6 +658,15 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
         <button class="pill" id="today-capture-submit" type="submit">Save turn</button>
         <p id="today-capture-status" role="status"></p>
       </form>
+      <details id="today-create-moment" hidden>
+        <summary>Create a moment from a saved turn</summary>
+        <form id="today-create-moment-form">
+          <p><label>Moment title <input name="title" required maxlength="160"></label></p>
+          <p><label>God Mode archive turn ID <input name="turn_id" inputmode="numeric" pattern="[1-9][0-9]*" required></label></p>
+          <button type="submit">Save draft moment</button>
+          <p id="today-create-moment-status" role="status"></p>
+        </form>
+      </details>
       <div id="today-content"></div>
     </div>
   </section>
@@ -1829,12 +1838,59 @@ function todayPreviewNav(data,root){
   }
   root.append(navigation);
 }
+var todayMomentDate=null;
+$("today-create-moment-form").onsubmit=async function(event){
+  event.preventDefault();
+  var form=this, button=form.querySelector("button"), day=todayMomentDate;
+  var status=$("today-create-moment-status"), owner=ryanAuthUser;
+  if(!day||!S||me!=="Woz"||button.disabled)return;
+  var values=new FormData(form), id=Number(values.get("turn_id"));
+  if(!Number.isSafeInteger(id)||id<=0){status.textContent="Enter a valid archive turn ID.";return}
+  button.disabled=true;
+  status.textContent="Checking the turn and existing moments…";
+  try{
+    var response=await api("/rest/v1/rpc/inner_work_create_sourced_moment",{method:"POST",
+      body:JSON.stringify({p_day:day,p_title:values.get("title"),p_turn_id:id})});
+    var result=await response.json().catch(function(){return null});
+    if(day!==todayMomentDate||owner!==ryanAuthUser)return;
+    if(!response.ok||!Number.isSafeInteger(result?.id)){
+      status.textContent=result?.code==="22023"||result?.code==="P0002"?result.message:"Could not save the moment.";
+      return;
+    }
+    var link=todayElement("a","Open moment");
+    link.href="./inner-work-out-loud/?rewind="+day+"&moment="+result.id;
+    status.replaceChildren(result.reused?"Existing moment found. ":"Draft moment saved. ",link);
+    loadToday(true);
+  }catch(error){
+    if(day===todayMomentDate&&owner===ryanAuthUser)status.textContent="Could not save the moment.";
+  }finally{
+    button.disabled=false;
+  }
+};
 function drawToday(data){
   var root=$("today-content"),title=data.experience&&data.experience.title;
   if(title)root.append(todayElement("h3",title));
   if(data.book_experience?.title)root.append(todayElement("h4",data.book_experience.title));
   $("today-status").textContent=[todayDateLabel(data.day),data.preview&&(data.preview.cutoff==="working"?"Private working draft":"Private review draft"),todayWindowLabel(data.window)].filter(Boolean).join(" · ");
   drawTodayCalendar(data);
+  var momentDate=data.day>="2026-11-26"&&data.day<="2026-12-07"?data.day:null;
+  if(momentDate!==todayMomentDate){
+    $("today-create-moment-form").reset();
+    $("today-create-moment-status").replaceChildren();
+    $("today-create-moment").open=false;
+    todayMomentDate=momentDate;
+  }
+  $("today-create-moment").hidden=!momentDate||isTodayReferenceRoute();
+  if(data.related_sourced_moments?.length){
+    var sourceMoments=document.createElement("nav");
+    sourceMoments.setAttribute("aria-label","Moments connected to this day book");
+    data.related_sourced_moments.forEach(function(moment){
+      var item=todayElement("a",moment.title);
+      item.href="./inner-work-out-loud/?rewind="+data.day+"&moment="+moment.id;
+      sourceMoments.append(item);
+    });
+    root.append(sourceMoments);
+  }
   todayPreviewNav(data,root);
   if(data.related_books?.length){
     var related=document.createElement("nav");
@@ -1912,6 +1968,14 @@ async function loadToday(inPlace){
       var sourceStatus=$("today-source-reference-status");
       sourceStatus.textContent=words===null?"The exact excerpt is unavailable.":"";
       sourceStatus.hidden=words!==null;
+    }
+    if(Number.isSafeInteger(data.book_experience?.id)){
+      try{
+        var relatedResponse=await api("/rest/v1/rpc/inner_work_related_sourced_moments",{method:"POST",
+          body:JSON.stringify({p_day:data.day,p_book_experience_id:data.book_experience.id})});
+        if(relatedResponse.ok)data.related_sourced_moments=await relatedResponse.json();
+      }catch(error){}
+      if(!isCurrent())return;
     }
     var opened=Array.from(content.querySelectorAll("details[open]"),function(book){return book.id});
     var selected=todayRoute(location.hash)?.level;
