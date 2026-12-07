@@ -239,12 +239,14 @@ async function askTina(text, spoken) {
     else if (!ok) status('Tina did not answer. Try again, your words are saved.');
   } catch (e) { if (e.name !== 'AbortError') status('Tina is not answering right now (' + e.message + '). Your words are saved and Michelle can still read them.'); }
 }
+const tinaAll = () => { try { return localStorage.getItem('tinaAll') !== '0'; } catch { return true; } };
+(function () { const b = document.getElementById('tinaAll'); if (!b) return; const paint = () => { const on = tinaAll(); b.setAttribute('aria-pressed', on); b.textContent = 'Tina answers everything: ' + (on ? 'on' : 'off'); }; b.onclick = () => { try { localStorage.setItem('tinaAll', tinaAll() ? '0' : '1'); } catch {} paint(); }; paint(); })();
 async function userSays(words, channel) {
   words = words.trim(); if (!words) return;
   try { await saveLog(S.me, channel, words); } catch (e) { status('Not saved: ' + e.message); return; }
   // Alex's words always go to Tina. When Woz chats, Tina only answers if he says her name; otherwise it is just Woz and Alex talking, and both see it live.
-  if (S.me === 'Alex' || /\btina\b/i.test(words)) askTina(words, channel === 'voice');
-  else status('Sent. Alex and the team can see it.');
+  if (S.me === 'Alex' || tinaAll() || /\btina\b/i.test(words)) askTina(words, channel === 'voice');
+  else status('Sent. Alex and the team can see it. Tina only answers when you say her name.');
 }
 
 /* ---------- microphone: realtime speech to text (same engine as Tina's page) ---------- */
