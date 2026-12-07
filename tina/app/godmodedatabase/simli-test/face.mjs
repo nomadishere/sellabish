@@ -94,16 +94,18 @@ ui.check.addEventListener('click', async () => {
 let output;
 let turn;
 const history = [];
+async function getSpeechToken(signal) {
+  const headers = await signedHeaders();
+  const response = await fetch(functions + '/tina-voice?op=token', {
+    method: 'POST', headers, signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok || !result.token) throw new Error('The speech service could not connect.');
+  return result.token;
+}
+
 const microphone = createMicrophone({
-  async getToken(signal) {
-    const headers = await signedHeaders();
-    const response = await fetch(functions + '/tina-voice?op=token', {
-      method: 'POST', headers, signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok || !result.token) throw new Error('The speech service could not connect.');
-    return result.token;
-  },
+  getToken: getSpeechToken,
   onState(state, message) {
     ui.talk.textContent = { idle: 'Speak', starting: 'Cancel mic', listening: 'Send voice', finishing: 'Transcribing…' }[state];
     ui.talk.disabled = !output || state === 'finishing';
@@ -112,8 +114,68 @@ const microphone = createMicrophone({
   onTranscript(text) { if (output) void sendMessage(text); },
 });
 
+// Temporary signed-in release check. Uses generated speech and the production Scribe client.
+let probe;
+let probeButton;
+let probeInput;
+if (new URLSearchParams(location.search).get('speech-check') === '1') {
+  probeInput = document.createElement('input');
+  probeInput.type = 'file';
+  probeInput.accept = 'audio/*';
+  probeInput.setAttribute('aria-label', 'Synthetic audio sample');
+  probeInput.disabled = true;
+  ui.prompt.after(probeInput);
+  probeButton = document.createElement('button');
+  probeButton.type = 'button';
+  probeButton.className = 'secondary';
+  probeButton.textContent = 'Run synthetic speech check';
+  probeButton.disabled = true;
+  ui.stop.after(probeButton);
+  probeInput.addEventListener('change', () => {
+    probeButton.disabled = output?.type !== 'portrait' || !probeInput.files.length;
+  });
+  probeButton.addEventListener('click', () => {
+    const fixture = probeInput.files[0];
+    if (output?.type !== 'portrait' || !fixture || fixture.size > 1500000) return;
+    microphone.cancel();
+    interrupt();
+    let reader;
+    let finish;
+    probe = createMicrophone({
+      getToken: getSpeechToken,
+      async openAudio(context) {
+        const destination = context.createMediaStreamDestination();
+        reader = context.createBufferSource();
+        reader.buffer = await context.decodeAudioData(await fixture.arrayBuffer());
+        if (reader.buffer.duration > 10) throw new Error('Use a synthetic sample under ten seconds.');
+        reader.connect(destination);
+        return destination.stream;
+      },
+      onState(state, message) {
+        if (state === 'idle') {
+          clearTimeout(finish);
+          probeButton.disabled = output?.type !== 'portrait' || !probeInput.files.length;
+          probeInput.disabled = output?.type !== 'portrait';
+        } else {
+          probeButton.disabled = true;
+          probeInput.disabled = true;
+        }
+        if (message) status(message);
+        if (state === 'listening') {
+          reader.start();
+          finish = setTimeout(() => probe.toggle(), reader.buffer.duration * 1000 + 80);
+          log(`Synthetic ${reader.buffer.duration.toFixed(2)} s speech sent through the live microphone pipeline.`);
+        }
+      },
+      onTranscript(text) { if (output) void sendMessage(text); },
+    });
+    probe.toggle();
+  });
+}
+
 ui.talk.addEventListener('click', () => {
   if (output) {
+    probe?.cancel();
     interrupt();
     microphone.toggle();
   }
@@ -121,6 +183,10 @@ ui.talk.addEventListener('click', () => {
 
 function enableConversation(ready) {
   for (const control of [ui.message, ui.send, ui.stop, ui.talk]) control.disabled = !ready;
+  if (probeButton) {
+    probeInput.disabled = !ready || output?.type !== 'portrait';
+    probeButton.disabled = probeInput.disabled || !probeInput.files.length;
+  }
 }
 
 function interrupt() {
@@ -134,6 +200,7 @@ async function stopSession(message = 'Session stopped.') {
   interrupt();
   output = null;
   microphone.cancel();
+  probe?.cancel();
   enableConversation(false);
   ui.face.disabled = false;
   ui.start.disabled = false;
@@ -298,6 +365,7 @@ ui.prompt.addEventListener('submit', event => {
   event.preventDefault();
   if (!output || !ui.message.value.trim()) return;
   microphone.cancel();
+  probe?.cancel();
   void sendMessage(ui.message.value);
   ui.message.value = '';
 });

@@ -2,8 +2,14 @@ import { resampleForSimli } from './voice-stream.mjs';
 
 const sampleRate = 16000;
 const minimumSamples = 2 * sampleRate;
+function openMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access is unavailable in this browser.');
+  return navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  });
+}
 
-export function createMicrophone({ getToken, onState, onTranscript }) {
+export function createMicrophone({ getToken, onState, onTranscript, openAudio = openMicrophone }) {
   let active;
 
   function release(run) {
@@ -38,13 +44,10 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
     active = run;
     onState('starting', 'Starting microphone…');
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access is unavailable in this browser.');
       const Audio = window.AudioContext || window.webkitAudioContext;
       run.context = new Audio();
       const resumed = run.context.resume();
-      const capture = navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      const capture = openAudio(run.context);
       const [, media] = await Promise.all([resumed, capture.then(stream => {
         if (active !== run) stream.getTracks().forEach(track => track.stop());
         else run.media = stream;
