@@ -442,7 +442,7 @@ async function tick(){
   const rb=document.querySelector('[data-k="rules"] b');if(rb)rb.textContent=j.live;
   document.querySelectorAll('summary').forEach(s=>{if(/Possibly missing/.test(s.textContent)&&j.candidate==0)s.innerHTML='<b>Possibly missing — 0 now</b> (all Juicy rules loaded live Dec 7)'});
   document.querySelectorAll('.chip,.pill,.ct').forEach(e=>{if(/109 missing|missing 109/i.test(e.textContent))e.style.display='none'});
-  try{const seen=localStorage.getItem('bw_state_seen');if(j.state_changed&&j.state_changed!==seen){localStorage.setItem('bw_state_seen',j.state_changed);localStorage.setItem('bw_live_user',j.live_test?'on':'off');window.liveTest&&window.liveTest(!!j.live_test);}}catch(e2){}
+  try{const seen=localStorage.getItem('bw_state_seen');if(j.state_changed&&j.state_changed!==seen){const first=(seen===null);localStorage.setItem('bw_state_seen',j.state_changed);localStorage.setItem('bw_live_user',j.live_test?'on':'off');if(first){localStorage.setItem('bw_live_user','off');}else{window.liveTest&&window.liveTest(!!j.live_test);}}}catch(e2){}
  }catch(e){p.className='err';p.innerHTML='<b>offline</b> '+e.message+' (retrying)'}
 }
 tick();setInterval(tick,1500);
@@ -452,7 +452,7 @@ tick();setInterval(tick,1500);
 #bigtest small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;margin-top:6px;opacity:.8}
 #bigtest.on{border-color:#19e3d1;background:#0b3a36;color:#19e3d1;box-shadow:0 0 34px #19e3d1aa;animation:bt 1.4s infinite}
 @keyframes bt{50%{box-shadow:0 0 54px #19e3d1}}
-#liverec{margin:40px auto 90px;max-width:1200px;padding:16px;border-top:2px solid #ff2d95;color:#c9c3ee;font:13px/1.5 system-ui}
+#liverec{position:fixed;left:10px;top:132px;bottom:calc(38vh + 20px);width:330px;overflow:auto;padding:10px 12px;background:#0d0b18f2;border:1px solid #ff2d95;border-radius:14px;z-index:4;color:#c9c3ee;font:12px/1.4 system-ui}
 #liverec h2{font-size:16px;color:#ff2d95;margin:0 0 4px}#liverec .n{color:#8f88bd;font-size:12px;margin-bottom:10px}
 #liverec .e{border:1px solid #2a2547;border-radius:8px;padding:8px 10px;margin:6px 0;background:#0e0b20}
 #liverec .e b{color:#19e3d1}#liverec .e i{color:#ffc933;font-style:normal}#liverec .e div{color:#8f88bd;font-size:12px}
@@ -461,7 +461,7 @@ tick();setInterval(tick,1500);
 <div id="liverec"><h2>LIVE RECORD: every turn and what it loaded, newest at the bottom</h2><div class="n">Stacks forever, and stays after a reload. Saved turns in the God brain: <b id="recn">…</b>.</div><div id="recl"></div></div>
 <script>
 (function(){
-const bt=document.getElementById('bigtest'),live=document.getElementById('live'),out=document.getElementById('out'),inp=document.getElementById('in'),recl=document.getElementById('recl');
+setTimeout(()=>{const r=document.getElementById('liverec');if(r)r.scrollTop=1e9},300);const bt=document.getElementById('bigtest'),live=document.getElementById('live'),out=document.getElementById('out'),inp=document.getElementById('in'),recl=document.getElementById('recl');
 function sync(){const on=live&&live.classList.contains('on');bt.classList.toggle('on',on);bt.firstChild.nodeValue=on?'LIVE TEST ON':'LIVE TEST OFF'}
 if(live)new MutationObserver(sync).observe(live,{attributes:true,attributeFilter:['class']});
 bt.onclick=()=>{live&&live.classList.toggle('on');sync()};sync();
@@ -479,7 +479,7 @@ function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;la
  d.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> &nbsp; <i></i><div></div>';
  d.querySelector('i').textContent='"'+w+'"';
  d.querySelector('div').textContent=rules.length+' rules loaded: '+rules.join(', ')+(chips.length?' · '+chips.join(' · '):'');
- recl.appendChild(d);keepRec(new Date().toLocaleTimeString(),w,d.querySelector('div').textContent);
+ recl.appendChild(d);document.getElementById('liverec').scrollTop=1e9;keepRec(new Date().toLocaleTimeString(),w,d.querySelector('div').textContent);
  if(live&&live.classList.contains('on'))sayIt(rules.length+' rules loaded'+(chips.length?'. '+chips.join('. '):'')+'.');}
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(snap,700)}).observe(out,{childList:true,subtree:true});
 setInterval(()=>{const p=document.getElementById('pulse');const m=p&&/turns saved (\d+)/.exec(p.textContent);if(m)document.getElementById('recn').textContent=m[1]},1500);
