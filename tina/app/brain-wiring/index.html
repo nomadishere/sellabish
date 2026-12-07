@@ -654,8 +654,9 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'){tray.classList.remove('on'
 #panelgrip{position:fixed;left:10px;right:10px;height:16px;z-index:9;cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
 #panelgrip i{width:90px;height:5px;border-radius:3px;background:#18d6c4;opacity:.7;box-shadow:0 0 8px #18d6c4aa}#panelgrip:hover i{opacity:1}
 #aliaslist{margin:18px 0 26px;padding:12px 14px;border:1px solid #18d6c4;border-radius:14px;background:#0d0b18}
-#aliaslist h3{margin:0 0 4px;color:#18d6c4;font-size:15px;letter-spacing:.06em}#aliaslist .sb{color:#8f88bd;font-size:12px;margin-bottom:8px}
+#aliaslist.shut .sb,#aliaslist.shut .ab{display:none}#aliaslist h3{margin:0 0 4px;color:#18d6c4;font-size:15px;letter-spacing:.06em}#aliaslist .sb{color:#8f88bd;font-size:12px;margin-bottom:8px}
 #aliaslist .ab{column-width:300px;column-gap:22px;font-size:12px;color:#c9c3ee;max-height:none}
+#aliaslist .cg{border:1px solid #2a2547;border-radius:10px;margin:0 0 6px;background:#100d20}#aliaslist .cg summary{cursor:pointer;padding:7px 12px;color:#c9c3ee;font-size:13px;list-style:none}#aliaslist .cg summary::before{content:'▸ ';color:#18d6c4}#aliaslist .cg[open] summary::before{content:'▾ '}#aliaslist .cg summary b{color:#fff}#aliaslist .cg summary i{color:#8f88bd;font-style:normal;font-size:11px;margin-left:6px}#aliaslist .ab2{column-width:300px;column-gap:22px;padding:6px 12px 10px}#aliaslist>summary{cursor:pointer;list-style:none}
 #aliaslist .g{break-inside:avoid;margin:0 0 12px}#aliaslist .g b{color:#fff;font-size:13px}#aliaslist .g i{color:#8f88bd;font-style:normal;font-size:11px;margin-left:6px}#aliaslist .g .l{margin-top:3px;line-height:1.7}
 #aliaslist .c{display:inline-block;border:1px solid #2a2547;border-radius:999px;padding:0 8px;margin:0 4px 3px 0;font-size:11px;background:#14102a}
 #aliaslist .c.alias{color:#18d6c4;border-color:#18d6c455}#aliaslist .c.trigger{color:#ff2d95;border-color:#ff2d9555}#aliaslist .c.form{color:#ffc933;border-color:#ffc93355}#aliaslist .c.related{color:#fff;border-color:#fff4}
@@ -681,11 +682,13 @@ const panel=$('panel');if(panel){
 /* 2. aliases typed out on the back side, above the alias web */
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const h2=[...document.querySelectorAll('h2')].find(e=>/^\s*Alias web/.test(e.textContent));
-if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML='<h3>ALIASES, typed out</h3><div class="sb" id="alsub2">loading from the God brain…</div><div class="ab" id="alb2"></div>';h2.parentNode.insertBefore(box,h2);
+if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML='<h3 id="alh" style="cursor:pointer">▸ NEW ALIASES, typed out (tap to open)</h3><div class="sb" id="alsub2">loading from the God brain…</div><div class="ab" id="alb2"></div>';h2.parentNode.insertBefore(box,h2);box.classList.add('shut');const alh=box.querySelector('#alh');alh.onclick=()=>{const c=box.classList.toggle('shut');alh.textContent=(c?'▸ ':'▾ ')+'NEW ALIASES, typed out'+(c?' (tap to open)':'')};
  const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
  fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(rows=>{
   const g=new Map();rows.forEach(r=>{if(!g.has(r[0]))g.set(r[0],{k:r[1],a:[]});g.get(r[0]).a.push(r)});
-  $('alb2').innerHTML=[...g].map(([t,v])=>'<div class="g"><b>'+esc(t)+'</b><i>'+esc(v.k)+' · '+v.a.length+'</i><div class="l">'+v.a.map(r=>'<span class="c '+esc(r[3])+'">'+esc(r[2])+'</span>').join('')+'</div></div>').join('');
+  const cat=new Map();[...g].forEach(([t,v])=>{const k=v.k||'other';if(!cat.has(k))cat.set(k,[]);cat.get(k).push([t,v])});
+  const card=([t,v])=>'<div class="g"><b>'+esc(t)+'</b><i>'+v.a.length+'</i><div class="l">'+v.a.map(r=>'<span class="c '+esc(r[3])+'">'+esc(r[2])+'</span>').join('')+'</div></div>';
+  $('alb2').style.columnWidth='auto';$('alb2').innerHTML=[...cat].sort((x,y)=>y[1].length-x[1].length).map(([k,list])=>'<details class="cg"><summary><b>'+esc(k)+'</b> <i>'+list.length+' things · '+list.reduce((n,x)=>n+x[1].a.length,0)+' aliases</i></summary><div class="ab2">'+list.map(card).join('')+'</div></details>').join('');
   $('alsub2').textContent=rows.length+' aliases on '+g.size+' things. teal = alias · pink = trigger · yellow = form · white = related. Live from the God brain.'}).catch(e=>{$('alsub2').textContent='could not load: '+e.message})}
 })();</script>
 </body></html>
