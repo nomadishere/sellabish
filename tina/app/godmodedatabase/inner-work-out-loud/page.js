@@ -511,7 +511,7 @@ function receiveRewind(parentOrigin, nonce, requested, homeDay) {
         editions.className = 'rewind-dates';
         for (const edition of moment.edition_links) {
           const link = create('a', 'Level ' + edition.level + ' · ' +
-            (edition.cutoff === 'late' ? '12:46 a.m. draft' : 'Midnight draft'));
+            (edition.cutoff === 'working' ? 'Working day book' : edition.cutoff === 'late' ? '12:46 a.m. draft' : 'Midnight draft'));
           const url = new URL('/tina/app/godmodedatabase/', parentOrigin);
           url.hash = 'today-' + edition.day + '-draft-' + edition.cutoff + '-level-' + edition.level;
           link.href = url.href;
@@ -629,12 +629,12 @@ async function syncRewind() {
   try {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
-    const route = extraDay ? 'inner_work_day_rewind' : decemberSeven ? 'inner_work_december_7_rewind' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
+    const route = extraDay || decemberSeven ? 'inner_work_day_rewind_v2' : decemberFive ? 'inner_work_december_5_rewind_v2' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
       headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(extraDay ? { day_text: extraDay } : {})
+      body: JSON.stringify(extraDay || decemberSeven ? { day_text: extraDay || '2026-12-07' } : {})
     });
     if (response.status === 401 || response.status === 403) { clearPrivateRewind(port); return; }
     if (response.ok) {

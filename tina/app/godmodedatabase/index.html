@@ -1858,7 +1858,7 @@ async function loadToday(inPlace){
   }
   $("today-retry").hidden=true;
   try{
-    var rpcPath=route.draft?"gm_indra_today_preview_v2":"gm_indra_today_v2";
+    var rpcPath=route.draft?"gm_indra_today_preview_v3":"gm_indra_today_v2";
     var parameters=route.day?{p_day:route.day}:{};
     if(route.draft)parameters.p_cutoff=route.draft;
     var response=await api("/rest/v1/rpc/"+rpcPath,{method:"POST",body:JSON.stringify(parameters),cache:"no-store"});
