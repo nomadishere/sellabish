@@ -78,9 +78,10 @@ export function voiceSpeedForMode(mode: LoadedMode | undefined, configuredSpeed:
   return configuredSpeed;
 }
 
-export function renderVoiceTurn(turn: LoadedTurn, mode: LoadedMode | undefined): string {
+export function renderVoiceTurn(turn: LoadedTurn, mode: LoadedMode | undefined, onRule?: (rule: Rule) => void): string {
   const out: string[] = [];
   function renderRule(rule: Rule) {
+    onRule?.(rule);
     const version = rule.version ? ` [${rule.version}]` : "";
     return `RULE ${rule.rule_no}${version} ${rule.title ?? ""}: ${rule.body ?? ""}`;
   }

@@ -162,6 +162,9 @@ Deno.serve(async (req) => {
         const requestedMode = ownerVoice ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const savedInput = spec ? null : save("woz", message);
+        const traceAllowed = body.rule_trace === true
+          ? checkVoiceQuiet(fetch, url, req, { conversation, context: "voice-rule-receipt", agent, message: "" })
+          : null;
         const lr = await rulesP;
         if (!lr || !Array.isArray(lr.core)) {
           await savedInput;
@@ -175,7 +178,15 @@ Deno.serve(async (req) => {
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
         speed = voiceSpeedForMode(selectedMode, speed);
         const tLoaded = Date.now() - t0;
-        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderVoiceTurn(lr, selectedMode)}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
+        const appliedRules = new Set<string>();
+        const renderRules = renderVoiceTurn(lr, selectedMode, traceAllowed ? (rule) => {
+          if (/^[0-9]+$/.test(String(rule.rule_no))) {
+            const version = typeof rule.version === "string" && /^[a-z0-9._-]{1,32}$/i.test(rule.version)
+              ? ` ${rule.version}` : "";
+            appliedRules.add(`#${rule.rule_no}${version}`);
+          }
+        } : undefined);
+        const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderRules}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
         const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
           method: "POST",
@@ -302,6 +313,9 @@ Deno.serve(async (req) => {
             ]),
           }).then((r) => r.json()).catch(() => []);
           if (Array.isArray(ins) && ins[1]) msgId = ins[1].id;
+        }
+        if (traceAllowed && await traceAllowed === "reply") {
+          send({ t: "rules", rule_ids: [...appliedRules] });
         }
         send({ t: "done", reply: full.trim(), msg_id: msgId, first_token_ms: firstTok, total_ms: Date.now() - t0, audio: Boolean(EL) });
         ctrl.close();

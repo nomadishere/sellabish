@@ -110,11 +110,14 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     async function speak(message, guarded, expected = /"t":"done"/) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
-        body: JSON.stringify({message, spec: true, named_wake_context: guarded ? "" : undefined}),
+        body: JSON.stringify({message, spec: true, rule_trace: true, named_wake_context: guarded ? "" : undefined}),
       }));
-      assert.match(await response.text(), expected);
+      const events = await response.text();
+      assert.match(events, expected);
+      return events;
     }
-    await speak("No, go back to super ultra god mode. Remember.", true);
+    const direct = await speak("No, go back to super ultra god mode. Remember.", true);
+    assert.match(direct, /"t":"rules","rule_ids":\["#1153 v1","#81 v2.61"/);
     await speak("She said “Enter Super Ultra God Mode.”", true);
     await speak("Enter Super Ultra God Mode.", false);
     loaderAvailable = false;
