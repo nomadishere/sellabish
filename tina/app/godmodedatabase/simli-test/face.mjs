@@ -1,5 +1,5 @@
-import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=approved1';
-import { createMicrophone } from './microphone.mjs?v=approved1';
+import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
+import { createMicrophone } from './microphone.mjs?v=portrait2';
 import { createPortraitAudio } from './portrait-audio.mjs';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 
@@ -116,47 +116,6 @@ function log(message) {
   if (ui.log.childElementCount > 25) ui.log.firstElementChild.remove();
 }
 
-// Temporary owner setup. Only the already approved image can be stored.
-if (new URLSearchParams(location.search).get('setup-master') === '1') {
-  const file = document.createElement('input');
-  file.type = 'file';
-  file.accept = 'image/png';
-  file.setAttribute('aria-label', 'Approved Tina master PNG');
-  const save = document.createElement('button');
-  save.type = 'button';
-  save.textContent = 'Save approved portrait privately';
-  save.disabled = true;
-  ui.prompt.after(file, save);
-  file.addEventListener('change', () => { save.disabled = !file.files.length; });
-  save.addEventListener('click', async () => {
-    const portrait = file.files[0];
-    if (!portrait) return;
-    file.disabled = save.disabled = true;
-    try {
-      const headers = await signedHeaders();
-      const owner = await requireWoz(headers);
-      if (portrait.size !== 2525254 || !await matchingPortrait(portrait)) {
-        throw new Error('This PNG does not match Tina’s approved master.');
-      }
-      const existing = await readPrivatePortrait(headers, owner);
-      if (!existing.ok) {
-        const placed = await fetch(api + '/storage/v1/object/' + portraitPath(owner), {
-          method: 'POST',
-          headers: { ...headers, 'Content-Type': 'image/png', 'x-upsert': 'false' },
-          body: portrait, signal: AbortSignal.timeout(20000), redirect: 'error',
-        });
-        if (!placed.ok) throw new Error(`Private storage rejected the upload (HTTP ${placed.status}).`);
-      }
-      const saved = await readPrivatePortrait(headers, owner);
-      if (!saved.ok || !await matchingPortrait(await saved.blob())) throw new Error('Could not verify the stored portrait.');
-      status('Approved master saved privately and verified. Start Tina to see it.');
-    } catch (error) {
-      status(error.message || 'Could not save the portrait.', true);
-      file.disabled = save.disabled = false;
-    }
-  });
-}
-
 ui.check.addEventListener('click', async () => {
   ui.check.disabled = true;
   ui.inventory.textContent = 'Checking Simli…';
@@ -193,68 +152,8 @@ const microphone = createMicrophone({
   onTranscript(text) { if (output) void sendMessage(text); },
 });
 
-// Temporary signed-in release check. Uses generated speech and the production Scribe client.
-let probe;
-let probeButton;
-let probeInput;
-if (new URLSearchParams(location.search).get('speech-check') === '1') {
-  probeInput = document.createElement('input');
-  probeInput.type = 'file';
-  probeInput.accept = 'audio/*';
-  probeInput.setAttribute('aria-label', 'Synthetic audio sample');
-  probeInput.disabled = true;
-  ui.prompt.after(probeInput);
-  probeButton = document.createElement('button');
-  probeButton.type = 'button';
-  probeButton.className = 'secondary';
-  probeButton.textContent = 'Run synthetic speech check';
-  probeButton.disabled = true;
-  ui.stop.after(probeButton);
-  probeInput.addEventListener('change', () => {
-    probeButton.disabled = output?.type !== 'portrait' || !probeInput.files.length;
-  });
-  probeButton.addEventListener('click', () => {
-    const fixture = probeInput.files[0];
-    if (output?.type !== 'portrait' || !fixture || fixture.size > 1500000) return;
-    microphone.cancel();
-    interrupt();
-    let reader;
-    let finish;
-    probe = createMicrophone({
-      getToken: getSpeechToken,
-      async openAudio(context) {
-        const destination = context.createMediaStreamDestination();
-        reader = context.createBufferSource();
-        reader.buffer = await context.decodeAudioData(await fixture.arrayBuffer());
-        if (reader.buffer.duration > 10) throw new Error('Use a synthetic sample under ten seconds.');
-        reader.connect(destination);
-        return destination.stream;
-      },
-      onState(state, message) {
-        if (state === 'idle') {
-          clearTimeout(finish);
-          probeButton.disabled = output?.type !== 'portrait' || !probeInput.files.length;
-          probeInput.disabled = output?.type !== 'portrait';
-        } else {
-          probeButton.disabled = true;
-          probeInput.disabled = true;
-        }
-        if (message) status(message);
-        if (state === 'listening') {
-          reader.start();
-          finish = setTimeout(() => probe.toggle(), reader.buffer.duration * 1000 + 80);
-          log(`Synthetic ${reader.buffer.duration.toFixed(2)} s speech sent through the live microphone pipeline.`);
-        }
-      },
-      onTranscript(text) { if (output) void sendMessage(text); },
-    });
-    probe.toggle();
-  });
-}
-
 ui.talk.addEventListener('click', () => {
   if (output) {
-    probe?.cancel();
     interrupt();
     microphone.toggle();
   }
@@ -262,10 +161,6 @@ ui.talk.addEventListener('click', () => {
 
 function enableConversation(ready) {
   for (const control of [ui.message, ui.send, ui.stop, ui.talk]) control.disabled = !ready;
-  if (probeButton) {
-    probeInput.disabled = !ready || output?.type !== 'portrait';
-    probeButton.disabled = probeInput.disabled || !probeInput.files.length;
-  }
 }
 
 function interrupt() {
@@ -279,7 +174,6 @@ async function stopSession(message = 'Session stopped.') {
   interrupt();
   output = null;
   microphone.cancel();
-  probe?.cancel();
   enableConversation(false);
   ui.face.disabled = false;
   ui.start.disabled = false;
@@ -451,7 +345,6 @@ ui.prompt.addEventListener('submit', event => {
   event.preventDefault();
   if (!output || !ui.message.value.trim()) return;
   microphone.cancel();
-  probe?.cancel();
   void sendMessage(ui.message.value);
   ui.message.value = '';
 });
