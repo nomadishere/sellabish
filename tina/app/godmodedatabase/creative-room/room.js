@@ -242,16 +242,21 @@ async function askTina(text, spoken) {
 async function userSays(words, channel) {
   words = words.trim(); if (!words) return;
   try { await saveLog(S.me, channel, words); } catch (e) { status('Not saved: ' + e.message); return; }
-  // Tina listens quietly all the time. She only answers after someone says "Hey, Tina" (or types her name), and goes quiet again on "goodbye Tina" or "please just listen".
+  // In this room Tina answers every typed and spoken line by default. "goodbye Tina" / "please just listen" (or the button) makes her quiet: she still listens and saves, but does not answer until "Hey, Tina" or the button.
   if (SLEEP_RE.test(words)) { setAwake(false); stopTina(); return; }
-  if (WAKE_RE.test(words) || (channel === 'text' && /\btina\b/i.test(words))) setAwake(true);
+  if (WAKE_RE.test(words)) setAwake(true);
   if (TW.awake) askTina(words, channel === 'voice');
-  else status('Tina is listening quietly. Say "Hey, Tina" when you want her.');
+  else status('Tina is listening quietly. Say or type "Hey, Tina" when you want her.');
 }
-const TW = { awake: false };
+const TW = { awake: true };
 const WAKE_RE = /\b(hey|hi|ok|okay),?\s+tina\b/i, SLEEP_RE = /\b(goodbye|good bye|bye),?\s+tina\b|please,?\s+just\s+listen/i;
-function setAwake(on) { TW.awake = on; const b = document.getElementById('tinaAll'); if (b) { b.setAttribute('aria-pressed', on); b.textContent = on ? 'Tina is awake (say "goodbye Tina" to quiet her)' : 'Tina is listening quietly (say "Hey, Tina")'; } status(on ? 'Tina is awake.' : 'Tina is listening quietly.'); }
-(function () { const b = document.getElementById('tinaAll'); if (b) { b.onclick = () => setAwake(!TW.awake); setAwake(false); } })();
+function setAwake(on) {
+  TW.awake = !!on; try { sessionStorage.setItem('roomTinaQuiet', on ? '' : '1'); } catch {}
+  const b = typeof document !== 'undefined' && document.getElementById('tinaAll');
+  if (b) { b.setAttribute('aria-pressed', String(!!on)); b.textContent = on ? 'Tina is awake: press to make her quiet' : 'Tina is listening quietly: say Hey, Tina'; }
+  status(on ? 'Tina is awake.' : 'Tina is listening quietly.');
+}
+(function () { const b = document.getElementById('tinaAll'); if (b) { b.onclick = () => setAwake(!TW.awake); let q = false; try { q = sessionStorage.getItem('roomTinaQuiet') === '1'; } catch {} setAwake(!q); } })();
 
 /* ---------- microphone: realtime speech to text (same engine as Tina's page) ---------- */
 const M = { on: false, mode: null, ws: null, media: null, ctx: null, node: null, draft: '', id: 0, handlers: null };
