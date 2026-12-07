@@ -446,7 +446,7 @@ async function tick(){
 tick();setInterval(tick,1500);
 })();
 </script><style>
-#bigtest{position:fixed;right:18px;bottom:64px;z-index:60;font:900 22px/1 system-ui,sans-serif;letter-spacing:.06em;padding:20px 30px;border-radius:18px;border:3px solid #555;background:#1a1730;color:#8f88bd;cursor:pointer;box-shadow:0 0 0 rgba(0,0,0,0)}
+#bigtest{display:none!important;position:fixed;right:18px;bottom:64px;z-index:60;font:900 22px/1 system-ui,sans-serif;letter-spacing:.06em;padding:20px 30px;border-radius:18px;border:3px solid #555;background:#1a1730;color:#8f88bd;cursor:pointer;box-shadow:0 0 0 rgba(0,0,0,0)}
 #bigtest small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;margin-top:6px;opacity:.8}
 #bigtest.on{border-color:#19e3d1;background:#0b3a36;color:#19e3d1;box-shadow:0 0 34px #19e3d1aa;animation:bt 1.4s infinite}
 @keyframes bt{50%{box-shadow:0 0 54px #19e3d1}}
@@ -475,5 +475,15 @@ function snap(){const w=(inp&&inp.value||'').trim();if(!w||w===lastTxt)return;la
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(snap,700)}).observe(out,{childList:true,subtree:true});
 setInterval(()=>{const p=document.getElementById('pulse');const m=p&&/turns saved (\d+)/.exec(p.textContent);if(m)document.getElementById('recn').textContent=m[1]},1500);
 })();
+</script>
+<style>
+#bl{font:900 20px/1 system-ui,sans-serif!important;letter-spacing:.07em;padding:14px 22px!important;border-radius:14px!important;border:3px solid #ff3b4e!important;background:#3a0b12!important;color:#ff6b7a!important;box-shadow:0 0 22px #ff3b4e88;cursor:pointer}
+#bl.on{border-color:#22e06b!important;background:#0b3a1c!important;color:#3dff8a!important;box-shadow:0 0 40px #22e06bcc;animation:blg 1.4s infinite}
+@keyframes blg{50%{box-shadow:0 0 62px #22e06b}}
+</style>
+<script>
+(function(){const b=document.getElementById('bl');if(!b)return;
+function t(){b.textContent=b.classList.contains('on')?'LIVE TEST ON':'LIVE TEST OFF'}
+new MutationObserver(t).observe(b,{attributes:true,attributeFilter:['class']});t();setInterval(t,500);})();
 </script>
 </body></html>
