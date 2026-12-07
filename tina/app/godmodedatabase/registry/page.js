@@ -127,3 +127,18 @@ async function loadBuckets(){
   }catch(e){}
 }
 setTimeout(loadBuckets,1500);setInterval(()=>{if(!document.getElementById("app").hidden&&!document.getElementById("bm"))loadBuckets()},3000);
+
+// ---- Toolbox (added Dec 7 2026): every tool listed, always shown; reads gm_registry_tools
+async function loadTools(){
+  try{
+    const token=await accessToken();if(!token)return;
+    const r=await fetch(origin+'/rest/v1/rpc/gm_registry_tools',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok)return;const d=await r.json();const t=d.tools||[];
+    let host=document.getElementById('tb');
+    if(!host){host=document.createElement('section');host.id='tb';const bm=document.getElementById('bm');const f=document.querySelector('#app footer');(bm?bm.parentNode:(f?f.parentNode:document.getElementById('app'))).insertBefore(host,bm?bm.nextSibling:(f||null))}
+    host.innerHTML=`<h2>Toolbox (${t.length} tools) <small style="color:var(--mut)">tools in use + creative mode decide which rules load · <a href="../toolkit/">open Toolbox page</a></small></h2><table><thead><tr><th>Tool</th><th>Kind</th><th>Status</th><th>Where</th><th>Rules it loads</th><th>Uses</th><th>Last used</th></tr></thead><tbody>`
+     +t.map(x=>`<tr><td>${esc(x[1])}${x[5]?' <small style="color:var(--mut)">'+esc(x[5])+'</small>':''}</td><td>${esc(x[2]||'')}</td><td>${esc(x[3]||'')}</td><td>${esc(x[4]||'')}</td><td>${(x[7]||[]).join(', ')||'—'}</td><td>${x[8]}</td><td>${x[9]?esc(String(x[9]).slice(0,16).replace('T',' ')):'—'}</td></tr>`).join('')
+     +`</tbody></table>`;
+  }catch(e){}
+}
+setTimeout(loadTools,2000);setInterval(()=>{if(!document.getElementById("app").hidden&&!document.getElementById("tb"))loadTools()},3000);
