@@ -1,6 +1,7 @@
 import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait7';
+import { createAmbientMicrophone } from './ambient-microphone.mjs?v=portrait16';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
@@ -15,9 +16,10 @@ const functions = api + '/functions/v1';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries([
-  'audio', 'check', 'conversation', 'diagnostics', 'face', 'inventory', 'log', 'message',
-  'portrait', 'prompt', 'send', 'start', 'status', 'stop', 'talk', 'video',
+  'audio', 'check', 'conversation', 'diagnostics', 'eye', 'face', 'inventory', 'log', 'message',
+  'portrait', 'prompt', 'send', 'stage', 'start', 'status', 'stop', 'talk', 'video',
 ].map(id => [id, byId(id)]));
+const ear = byId('ear-mode');
 
 const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
@@ -138,10 +140,17 @@ ui.check.addEventListener('click', async () => {
 let output;
 let turn;
 let micState = 'idle';
+let earMode = 'off';
+let wakeTimer;
+let screenLock;
+let listeningRevision = 0;
+let conversationOwner;
 const history = [];
 const wakeGate = window.createNamedWakeGate();
 const wakeRoute = 'face-preview';
 const quietStatus = 'Tina is quiet. Say or type “Hey Tina” to resume.';
+const listeningStatus = 'Listening for “Hey Tina.”';
+const maxHistory = 80;
 async function getSpeechToken(signal) {
   const headers = await signedHeaders();
   const response = await fetch(functions + '/tina-voice?op=token', {
@@ -166,7 +175,10 @@ function showMicrophone() {
     'talk-listening': 'Stop mic',
     'talk-replying': 'Stop mic',
   }[micState];
+  ui.talk.hidden = earMode !== 'off';
   ui.talk.disabled = !output || micState === 'finishing';
+  ear.disabled = !output || output.type !== 'portrait';
+  ear.value = earMode;
 }
 
 const microphone = createMicrophone({
@@ -185,6 +197,101 @@ const microphone = createMicrophone({
     await sendMessage(text, { waitForPlayback: Boolean(resume) });
     if (resume && output === target) resume();
   },
+});
+
+function clearWake() {
+  clearTimeout(wakeTimer);
+  wakeTimer = undefined;
+}
+
+function earStatus() {
+  if (earMode === 'wake-only') return wakeTimer ? 'Go ahead. I’m listening.' : listeningStatus;
+  return wakeGate.isQuiet(wakeRoute) ? quietStatus : 'Listening. Pause when you finish.';
+}
+
+const ambient = createAmbientMicrophone({
+  getToken: getSpeechToken,
+  onState(state, message) {
+    if (earMode === 'off') return;
+    if (state === 'idle') {
+      stopListening();
+      if (message) status(message, true);
+    } else if (state === 'listening' && !turn) {
+      if (message || !ui.status.classList.contains('error')) status(message || earStatus(), Boolean(message));
+    } else if (state === 'starting') {
+      status('Starting microphone…');
+    }
+  },
+  onTranscript(text) {
+    if (earMode === 'off' || !output) return;
+    if (earMode === 'open') {
+      void sendMessage(text, { fromAmbient: true });
+      return;
+    }
+    const address = /^hey[\s,]+tina(?=$|[\s,.!?;:—-])/i.exec(text);
+    if (!address && !wakeTimer) return;
+    clearWake();
+    if (address) {
+      const request = text.slice(address[0].length).replace(/^[\s,.!?;:—-]+/, '');
+      if (!request) {
+        wakeGate.commit(wakeRoute, 'Hey Tina', 'Tina');
+        wakeTimer = setTimeout(() => {
+          wakeTimer = undefined;
+          if (earMode === 'wake-only' && !turn) status(listeningStatus);
+        }, 15000);
+        status(earStatus());
+        return;
+      }
+      void sendMessage('Hey Tina, ' + request, { fromAmbient: true, displayText: text });
+      return;
+    }
+    void sendMessage(text, { fromAmbient: true });
+  },
+});
+
+function stopListening(message = '') {
+  listeningRevision++;
+  earMode = 'off';
+  clearWake();
+  ambient.stop();
+  const previous = screenLock;
+  screenLock = undefined;
+  void previous?.release().catch(() => {});
+  showMicrophone();
+  if (message) status(message);
+}
+
+ear.addEventListener('change', () => {
+  if (!output || output.type !== 'portrait') return;
+  const selected = ear.value;
+  if (selected === 'off') {
+    stopListening('Microphone off.');
+    microphone.cancel();
+    return;
+  }
+  const starting = earMode === 'off';
+  earMode = selected;
+  clearWake();
+  if (earMode === 'open') wakeGate.setQuiet(wakeRoute, false);
+  microphone.cancel();
+  showMicrophone();
+  if (!starting) {
+    if (!turn) status(earStatus());
+    return;
+  }
+  interrupt();
+  ambient.start();
+  const revision = ++listeningRevision;
+  void navigator.wakeLock?.request('screen').then(lock => {
+    if (revision !== listeningRevision || earMode === 'off' || document.hidden) return lock.release();
+    screenLock = lock;
+  }).catch(() => {});
+});
+
+ui.eye.addEventListener('click', () => {
+  const shown = ui.eye.getAttribute('aria-pressed') !== 'true';
+  ui.eye.setAttribute('aria-pressed', String(shown));
+  ui.stage.hidden = !shown;
 });
 
 ui.talk.addEventListener('click', () => {
@@ -213,6 +320,7 @@ async function stopSession(message = 'Session stopped.') {
   const old = output;
   interrupt();
   output = null;
+  stopListening();
   microphone.cancel();
   enableConversation(false);
   ui.face.disabled = false;
@@ -287,6 +395,8 @@ ui.start.addEventListener('click', async () => {
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
       ]);
       const selected = await loadPortrait(account.headers, account.owner);
+      if (!readSession()?.a) throw new Error('Sign in to God Mode Database to talk to Tina.');
+      restoreConversation(account.owner);
       face = selected.face;
       readyLabel = selected.label;
       ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
@@ -314,7 +424,9 @@ ui.start.addEventListener('click', async () => {
       };
       ui.portrait.hidden = false;
     } else {
-      output = await openSimli(selected, await signedHeaders());
+      const headers = await signedHeaders();
+      restoreConversation(await requireWoz(headers));
+      output = await openSimli(selected, headers);
     }
     enableConversation(true);
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
@@ -335,25 +447,64 @@ function addLine(name, text) {
   content.textContent = text;
   line.append(label, content);
   ui.conversation.append(line);
-  while (ui.conversation.childElementCount > 20) ui.conversation.firstElementChild.remove();
+  line.dataset.speaker = name;
+  while (ui.conversation.childElementCount > maxHistory) ui.conversation.firstElementChild.remove();
   return content;
 }
 
-async function sendMessage(value, { waitForPlayback = false, fromComposer = false } = {}) {
+function conversationKey() {
+  return 'tina-face-conversation:' + conversationOwner;
+}
+
+function restoreConversation(owner) {
+  if (conversationOwner === owner) return;
+  conversationOwner = owner;
+  history.length = 0;
+  ui.conversation.replaceChildren();
+  try {
+    const saved = JSON.parse(localStorage.getItem(conversationKey()) || '[]');
+    if (!Array.isArray(saved)) return;
+    for (const entry of saved.slice(-maxHistory)) {
+      if (!['user', 'assistant'].includes(entry?.role) || typeof entry.content !== 'string' || !entry.content.trim()) continue;
+      const content = entry.content.slice(0, 8000);
+      history.push({ role: entry.role, content });
+      addLine(entry.role === 'user' ? 'You' : 'Tina', content);
+    }
+  } catch { /* A fresh conversation still works when this browser disables storage. */ }
+}
+
+function saveLine(role, content) {
+  history.push({ role, content });
+  if (history.length > maxHistory) history.splice(0, history.length - maxHistory);
+  try { localStorage.setItem(conversationKey(), JSON.stringify(history)); } catch {}
+}
+
+async function sendMessage(value, { waitForPlayback = false, fromComposer = false, fromAmbient = false, displayText } = {}) {
   const message = value.trim();
   const target = output;
   if (!message || !target) return;
   const action = wakeGate.commit(wakeRoute, message, 'Tina');
   if (action !== 'reply') {
-    if (action === 'quiet') interrupt();
+    if (action === 'quiet') {
+      interrupt();
+      clearWake();
+      if (earMode === 'open') {
+        earMode = 'wake-only';
+        showMicrophone();
+      }
+    }
     status(quietStatus);
     return;
   }
   if (fromComposer) microphone.cancel();
+  if (fromComposer) clearWake();
+  const resumeAmbient = earMode !== 'off' ? ambient.pause() : undefined;
   interrupt();
   const request = new AbortController();
   turn = request;
-  addLine('You', message);
+  const recent = history.slice(-8);
+  addLine('You', displayText || message);
+  saveLine('user', displayText || message);
   const caption = addLine('Tina', '…');
   const began = performance.now();
   const resample = resampleForSimli();
@@ -368,7 +519,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       headers: { ...headers, 'Content-Type': 'application/json' },
       signal: request.signal,
       body: JSON.stringify({
-        message, agent: 'Tina', history: history.slice(-8), spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
+        message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
@@ -413,8 +564,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       } else if (event.t === 'done') {
         reply = event.reply || reply;
         caption.textContent = reply || '…';
-        if (reply) history.push({ role: 'user', content: message }, { role: 'assistant', content: reply });
-        if (history.length > 8) history.splice(0, history.length - 8);
+        if (reply) saveLine('assistant', reply);
       } else if (event.t === 'quiet') {
         caption.textContent = 'Tina is listening.';
         break;
@@ -422,7 +572,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         throw new Error('Tina’s voice service returned an error.');
       }
     }
-    if (turn === request && !waitForPlayback) {
+    if (turn === request && !waitForPlayback && !fromAmbient && !resumeAmbient) {
       status(gotAudio ? 'You can speak again.' : (reply ? 'Tina replied in text. Voice audio was unavailable.' : 'Tina is listening.'));
     }
   } catch (error) {
@@ -431,8 +581,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       if (!reply) caption.textContent = 'Connection lost.';
     }
   } finally {
-    if (waitForPlayback) await target.waitUntilIdle();
+    if (waitForPlayback || resumeAmbient) await target.waitUntilIdle?.();
     if (turn === request) turn = null;
+    if (resumeAmbient && output === target) resumeAmbient();
     if (request.signal.aborted && !reply) caption.textContent = 'Interrupted.';
   }
 }
@@ -444,6 +595,15 @@ ui.prompt.addEventListener('submit', event => {
   ui.message.value = '';
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && micState.startsWith('talk-')) microphone.cancel('Hands-free microphone stopped. Tap Talk hands-free to restart.');
+  if (!document.hidden) return;
+  if (earMode !== 'off') stopListening('Microphone off while this page is hidden. Choose a mode to resume.');
+  if (micState !== 'idle') microphone.cancel('Microphone stopped while this page is hidden.');
+});
+window.addEventListener('storage', event => {
+  if (event.key !== 'godmode_session_v1' || readSession()?.a) return;
+  conversationOwner = undefined;
+  history.length = 0;
+  ui.conversation.replaceChildren();
+  if (output) void stopSession('Sign in to God Mode to talk to Tina.');
 });
 window.addEventListener('pagehide', () => { void stopSession(); });

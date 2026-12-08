@@ -22,6 +22,13 @@ p { margin: 10px 0; }
 #status { color: var(--muted); min-height: 1.5em; }
 #status.error { color: #ffabb3; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.presence-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.ear-control { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--muted); }
+.presence-controls svg { flex: none; width: 21px; height: 21px; }
+.eye-control { display: inline-grid; place-items: center; width: 44px; padding: 0; }
+.eye-control[aria-pressed="true"] .eye-closed,
+.eye-control[aria-pressed="false"] .eye-open { display: none; }
+.listening-help { color: var(--muted); font-size: .875rem; margin: 6px 0 0; }
 button, input, select { min-height: 44px; border-radius: 10px; font: inherit; }
 button { background: var(--pink); color: #21111b; border: 1px solid transparent; padding: 7px 15px; font-weight: 650; cursor: pointer; }
 button.secondary { color: #f5edf1; background: #281d27; border-color: var(--line); }
@@ -32,7 +39,7 @@ input, select { color: inherit; background: #1e171f; border: 1px solid var(--lin
 input { min-width: 0; width: 100%; }
 #conversation { margin-top: 14px; overflow-wrap: anywhere; }
 #conversation p { padding: 9px 12px; margin: 5px 0; background: #211923; border-radius: 9px; }
-#conversation p:nth-child(2n) { border-inline-start: 2px solid var(--pink); }
+#conversation p[data-speaker="Tina"] { border-inline-start: 2px solid var(--pink); }
 details { border-top: 1px solid var(--line); margin-top: 14px; }
 summary { padding: 10px 0; min-height: 44px; color: var(--muted); cursor: pointer; }
 .face-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
