@@ -487,7 +487,7 @@ function clearRoomComparisons() {
 }
 
 async function showRoomComparisons(drafts, token) {
-  if (!workDraftSessionMatches(token)) {
+  if (readSession()?.a !== token || !workDraftSessionMatches(token)) {
     clearRoomComparisons();
     return;
   }
@@ -499,7 +499,7 @@ async function showRoomComparisons(drafts, token) {
   clearRoomComparisons();
   const read = comparisonRead;
   const views = await readTaskmasterComparisons(relevant, { ownerId, roomId: conversationId });
-  if (read !== comparisonRead || ownerId !== conversationOwner || session !== modeSession ||
+  if (read !== comparisonRead || ownerId !== conversationOwner || session !== modeSession || readSession()?.a !== token ||
       !output || document.hidden) return;
   comparisonSnapshot = snapshot;
   const cards = views.map(view => {
@@ -696,6 +696,7 @@ async function refreshWorkDrafts() {
       body: JSON.stringify({ p_conversation_id: conversationId }),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
     });
+    if (workDraftRead === request && (response.status === 401 || response.status === 403)) clearRoomComparisons();
     const data = response.ok && await response.json();
     if (!Array.isArray(data?.drafts)) throw new Error('Drafts unavailable');
     if (workDraftRead === request && !document.hidden) {

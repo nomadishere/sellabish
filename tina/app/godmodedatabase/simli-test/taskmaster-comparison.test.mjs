@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 import { createApproachComparison } from './approach-comparison.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
 
@@ -104,4 +106,43 @@ test('failures, incomplete proofs, and a non-independent reviewer stay explicit'
   const [unverifiedReview] = await readTaskmasterComparisons([a, b, reusedTurn], owner);
   assert.equal(unverifiedReview.review, undefined);
   assert.deepEqual(await readTaskmasterComparisons([a, b, review], { ...owner, ownerId: '' }), []);
+});
+
+test('the actual room hook refuses delayed compare data after a token change and clears on stop', async () => {
+  const source = readFileSync(new URL('./face.mjs', import.meta.url), 'utf8');
+  const scoped = source.slice(source.indexOf('let comparisonRead'), source.indexOf('function verifiedTaskmasterResult'));
+  let token = 'fixture-token-one';
+  let release;
+  const comparisonPanel = {
+    hidden: true, children: [],
+    replaceChildren(...children) { this.children = children; },
+  };
+  const context = vm.createContext({
+    comparisonPanel,
+    readSession: () => ({ a: token }),
+    workDraftSessionMatches: value => value === token,
+    conversationOwner: owner.ownerId, conversationId: owner.roomId, modeSession: uuid(33),
+    output: {},
+    document: { hidden: false, createElement: () => ({}) },
+    comparisonTask,
+    readTaskmasterComparisons: () => new Promise(resolve => { release = resolve; }),
+    renderApproachComparison: (node, view) => { node.view = view; },
+  });
+  vm.runInContext(scoped, context);
+  const { a, b } = await receipt();
+  const stale = context.showRoomComparisons([a, b], token);
+  token = 'fixture-token-two';
+  release(['stale comparison']);
+  await stale;
+  assert.equal(comparisonPanel.hidden, true);
+  assert.deepEqual(comparisonPanel.children, []);
+
+  const current = context.showRoomComparisons([a, b], token);
+  release(['current comparison']);
+  await current;
+  assert.equal(comparisonPanel.hidden, false);
+  assert.equal(comparisonPanel.children[0].view, 'current comparison');
+  context.clearRoomComparisons();
+  assert.equal(comparisonPanel.hidden, true);
+  assert.deepEqual(comparisonPanel.children, []);
 });
