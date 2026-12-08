@@ -23,7 +23,7 @@ button{font-size:17px;padding:14px 16px;border-radius:12px;border:0;background:#
 </div>
 <script>
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO";
-var NAME=(new URLSearchParams(location.search).get("name")||"ELEVENLABS_API_KEY"),LAB=NAME==="SIMLI_API_KEY"?"Simli":"ElevenLabs";
+var NAME=(new URLSearchParams(location.search).get("name")||"ELEVENLABS_API_KEY"),LAB=NAME==="SIMLI_API_KEY"?"Simli":NAME==="LEMONSLICE_API_KEY"?"LemonSlice":"ElevenLabs";
 var $=function(i){return document.getElementById(i)},m=$("m");
 function say(t,c){m.className=c;m.textContent=t}
 function sess(){try{return JSON.parse(localStorage.getItem("godmode_session_v1")||"null")}catch(e){return null}}
