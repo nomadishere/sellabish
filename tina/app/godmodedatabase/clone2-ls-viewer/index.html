@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clone 2 LemonSlice viewer v1 (test only)</title>
+<style>
+body{margin:0;background:#000;color:#ddd;font:14px/1.4 -apple-system,Segoe UI,sans-serif}
+#top{padding:8px 12px;display:flex;gap:10px;align-items:center;background:#111}
+button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:#ff5fa2;color:#000;cursor:pointer}
+#stage{display:flex;gap:12px;padding:12px;align-items:flex-start}
+video{width:368px;max-width:48vw;background:#111;border-radius:8px}
+#log{white-space:pre-wrap;font:12px/1.35 ui-monospace,Menlo,monospace;color:#7cf;padding:0 12px 12px}
+</style></head><body>
+<div id="top"><b>Clone 2 LemonSlice viewer v1</b><button id="go">Start</button><span id="st">idle</span></div>
+<div id="stage"><video id="v" autoplay playsinline></video></div>
+<div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.77.0/dist/daily.min.js"></script>
+<script>
+// Test viewer only. Joins a LemonSlice-hosted Daily room with NO camera or mic, publishes a generated audio track
+// (Tina line from ElevenLabs via the temporary tina-lemonslice proxy) and shows the avatar video.
+// No keys in this file: room and proxy token come from the URL hash (#room=...&tok=...).
+const H=new URLSearchParams(location.hash.slice(1));
+const ROOM=H.get('room'),TOK=H.get('tok'),TEXT=H.get('text')||'Hi, I am Tina. [laughs] Oh my gosh, it is so good to finally see you. [laughs softly] Let us get started.';
+const FN='https://cstozxwrwbaufyzbetba.supabase.co/functions/v1/tina-lemonslice';
+const log=m=>{document.getElementById('log').textContent+=new Date().toISOString().slice(11,23)+' '+m+'\n'};
+const st=s=>document.getElementById('st').textContent=s;
+document.getElementById('go').onclick=async()=>{
+ try{
+  const ac=new AudioContext({sampleRate:16000});await ac.resume();
+  const dest=ac.createMediaStreamDestination();
+  const call=Daily.createCallObject({audioSource:dest.stream.getAudioTracks()[0],videoSource:false,subscribeToTracksAutomatically:true});
+  const vid=document.getElementById('v');const ms=new MediaStream();vid.srcObject=ms;
+  call.on('track-started',e=>{if(e.participant&&!e.participant.local){log('remote '+e.track.kind+' from '+(e.participant.user_name||e.participant.session_id));ms.addTrack(e.track);vid.play().catch(()=>{});}});
+  call.on('participant-joined',e=>log('joined '+(e.participant.user_name||'?')));
+  call.on('error',e=>log('daily error '+JSON.stringify(e)));
+  st('joining');await call.join({url:ROOM,userName:'clone2-viewer'});log('joined room');st('in room');
+  const t0=performance.now();
+  const r=await fetch(FN,{method:'POST',headers:{'x-clone-token':TOK,'Content-Type':'application/json'},body:JSON.stringify({tts:{text:TEXT}})}).then(r=>r.json());
+  log('tts ok='+r.ok+' ms='+r.ms);
+  const bin=atob(r.pcm16k_b64);const n=bin.length/2;const buf=ac.createBuffer(1,n,16000);const ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768;}
+  await new Promise(r=>setTimeout(r,3000));
+  const src=ac.createBufferSource();src.buffer=buf;src.connect(dest);src.start();log('audio start t='+Math.round(performance.now()-t0)+'ms, '+(n/16000).toFixed(1)+'s long');st('speaking');
+  src.onended=()=>{log('audio ended');st('done (video stays up)')};
+ }catch(e){log('ERR '+e);st('error')}
+};
+</script></body></html>
