@@ -1105,7 +1105,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         dynamic_modes_pilot: true, mode_session: modeSession, mode_surface: 'face',
         work_drafts_pilot: true, work_request_id: crypto.randomUUID(),
-        commit_room_turn: true, room_input: fromComposer ? 'text' : 'voice',
+        ...(new URLSearchParams(location.search).get('archivePilot') === '1' && {
+          commit_room_turn: true, room_input: fromComposer ? 'text' : 'voice',
+        }),
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
