@@ -2,7 +2,7 @@ const U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9
 const board = document.getElementById("board");
 const statusLine = document.getElementById("status");
 const signIn = document.getElementById("signin");
-let signature = "", refreshing = false;
+let signature = "", refreshing = false, boardSessionToken = "";
 
 function storedSession() {
   try { return JSON.parse(localStorage.getItem(SK)); }
@@ -171,22 +171,30 @@ function clearPrivateView(message) {
 }
 
 async function refresh() {
-  if (refreshing || document.hidden) return;
   const session = storedSession();
   if (!session?.a) {
+    boardSessionToken = "";
     clearPrivateView("Sign in to load the project view.");
     return;
   }
+  if (boardSessionToken && boardSessionToken !== session.a) {
+    clearPrivateView("Checking the Library owner session…");
+  }
+  boardSessionToken = session.a;
+  if (refreshing || document.hidden) return;
+  const current = () => storedSession()?.a === session.a;
   refreshing = true;
   try {
     const response = await rpc(session, "gm_web_live_library");
+    if (!current()) return;
     if (response.status === 401 || response.status === 403) {
       clearPrivateView("A valid owner session is required.");
       return;
     }
     if (!response.ok) throw Error("Library unavailable");
     const rows = await response.json();
-    if (!Array.isArray(rows) || !storedSession()?.a) {
+    if (!current()) return;
+    if (!Array.isArray(rows)) {
       clearPrivateView("The Project Board is available to the Library owner.");
       return;
     }
@@ -205,12 +213,14 @@ async function refresh() {
     signal("library-node", true, updated ? "Records updated" : "Connected", updated);
     showCompletedAudit();
     await refreshExchange(session);
-    if (allView.open) await refreshAll(session);
+    if (current() && allView.open) await refreshAll(session);
   } catch {
+    if (!current()) return;
     statusLine.textContent = "The Library could not be refreshed. Retrying automatically.";
     signal("library-node", false, "Refresh unavailable");
   } finally {
     refreshing = false;
+    if (!current()) void refresh();
   }
 }
 const exchange = document.getElementById("exchange");
@@ -677,9 +687,9 @@ startReview.onclick = () => changeDispatch("start");
 stopDispatch.onclick = () => changeDispatch("stop");
 
 function refreshLivePage() {
+  refresh();
   const session = storedSession();
   if (session?.a && !document.hidden) refreshDispatch(session);
-  refresh();
 }
 
 async function checkBoardRelease() {
@@ -715,6 +725,5 @@ window.addEventListener("focus", () => {
 });
 window.addEventListener("storage", event => {
   if (event.key !== SK && event.key !== null) return;
-  if (!storedSession()?.a) clearPrivateView("Sign in to load the project view.");
-  else refresh();
+  refresh();
 });
