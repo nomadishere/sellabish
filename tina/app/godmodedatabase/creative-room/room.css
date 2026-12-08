@@ -105,3 +105,9 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.listen-light i{animation:none!important}}
 .listen-consent{margin:.5rem 0;padding:.7rem 1rem;border:1px solid rgba(201,150,47,.5);border-radius:12px;background:#0c0c0c}
 .listen-consent[hidden]{display:none}
+
+.source-form{display:grid;gap:.4rem;margin-bottom:1rem}
+.source-form input,.source-form textarea{min-width:0;width:100%;padding:.4rem .6rem;border:1px solid rgba(201,150,47,.3);border-radius:12px;background:#0b0b0b;color:var(--ink);font:inherit}
+.source-form input{min-height:40px}
+.source-form label{font-size:.9rem}
+.source-form .muted{margin:0}

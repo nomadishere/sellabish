@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=7">
+<link rel="stylesheet" href="./room.css?v=8">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
 <header id="dock" aria-label="Creative Room conversation">
@@ -73,7 +73,21 @@
       <button type="button" class="pill small" data-viral-view="viralAccounts" aria-controls="viralAccounts" aria-pressed="false">Accounts</button>
     </div>
     <section id="viralWorkflow" hidden aria-label="Video workflow">
-    <p>A shared workspace for the viral videos that inspire HEAL B&hearts;TCH. Paste a link or upload a video and every one gets the same package: the video, audio and a transcript, stills and scene beats, a script breakdown, formula tags, a storyboard, why it worked, and six HEAL B&hearts;TCH versions, one per girl plus the all-five version. Results feed back so the analysis keeps getting smarter. AI characters are always labelled AI.</p>
+    <h3>Save an inspiration link</h3>
+    <p>Share a public HTTPS video link for review in Ideas. File upload and automatic analysis are pending.</p>
+    <form id="viralSourceForm" class="source-form">
+      <label for="viralSourceUrl">Video link</label>
+      <input id="viralSourceUrl" type="url" required maxlength="200" placeholder="https://…">
+      <label for="viralSourceTitle">Title (optional)</label>
+      <input id="viralSourceTitle" type="text" maxlength="120">
+      <label for="viralSourceNotes">What caught your eye? (optional)</label>
+      <textarea id="viralSourceNotes" rows="3" maxlength="4000"></textarea>
+      <div class="row">
+        <button id="viralSourceSave" class="pill small gold" type="submit">Save for review</button>
+        <button id="viralSourceIdeas" class="pill small" type="button">Review saved links</button>
+      </div>
+      <p id="viralSourceStatus" class="muted" role="status"></p>
+    </form>
     <p><a class="pill gold" href="https://claude.ai/artifact/998654b3-22e6-49bd-9082-df23d421bbbb" target="_blank" rel="noopener noreferrer">Open the viral workspace design (Explorer board)</a></p>
     <h3>Rule 1170: the 12 steps every viral video gets</h3>
     <ol class="steps">
@@ -90,7 +104,6 @@
       <li>Six HEAL B&hearts;TCH versions</li>
       <li>Results feed back so the analysis gets smarter</li>
     </ol>
-    <p class="muted">Video link and file intake is pending. Use Ideas to save a source reference for review.</p>
     </section>
     <section id="viralAccounts" hidden aria-label="Accounts">
     <h3>Connect your accounts</h3>
@@ -105,6 +118,7 @@
       <select id="ideaSort" aria-label="Sort ideas"><option value="avg">Highest average</option><option value="new">Newest</option></select>
       <select id="ideaGirl" aria-label="Filter by girl"><option value="">All girls</option></select>
       <label class="vitem tog"><input type="checkbox" id="ideaUnrated"><span>Not rated by me yet</span></label>
+      <label class="vitem tog"><input type="checkbox" id="ideaWithSource"><span>Has a video link</span></label>
     </div>
     <div id="ideaList" aria-live="polite"></div>
     <details id="ideaAdd" class="acct"><summary class="pill small gold">Add an idea</summary>
@@ -122,6 +136,6 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=12"></script>
+<script type="module" src="./room.js?v=13"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

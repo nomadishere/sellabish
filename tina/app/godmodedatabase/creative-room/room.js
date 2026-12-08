@@ -571,6 +571,16 @@ function addForm() {
 
 
 /* ---------- Ideas: ongoing ideas place, rated 1 to 10 by both of us ---------- */
+function videoSourceUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 200) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
 const I = { ideas: [], ratings: [], sig: '', drafts: new Map(), seen: new Set(), timer: null, deferred: false };
 async function loadIdeas(force) {
   try {
@@ -578,7 +588,7 @@ async function loadIdeas(force) {
       getJSON('/rest/v1/room_ideas?select=id,source_video_key,author,title,body,girl,kind,status,ai_label,created_at&order=created_at.desc&limit=500'),
       getJSON('/rest/v1/room_idea_ratings?select=idea_id,rater,score,note,created_at,updated_at&limit=2000'),
     ]);
-    const sig = JSON.stringify([ideas.map((x) => [x.id, x.title, x.body, x.girl, x.status, x.ai_label]), ratings.map((r) => [r.idea_id, r.rater, r.score, r.note, r.updated_at])]);
+    const sig = JSON.stringify([ideas.map((x) => [x.id, x.title, x.body, x.girl, x.status, x.ai_label, x.source_video_key]), ratings.map((r) => [r.idea_id, r.rater, r.score, r.note, r.updated_at])]);
     if (!force && sig === I.sig) return;
     I.sig = sig; I.ideas = ideas; I.ratings = ratings;
     if (document.activeElement && $('ideaList').contains(document.activeElement)) { I.deferred = true; return; }
@@ -594,6 +604,7 @@ function renderIdeas() {
   gsel.replaceChildren(new Option('All girls', '')); girls.forEach((g) => gsel.append(new Option(g, g))); gsel.value = girls.includes(cur) ? cur : '';
   let list = I.ideas.slice();
   if (gsel.value) list = list.filter((x) => x.girl === gsel.value);
+  if ($('ideaWithSource').checked) list = list.filter((x) => videoSourceUrl(x.source_video_key));
   const mineRated = new Set(I.ratings.filter((r) => r.rater === S.me).map((r) => r.idea_id));
   if ($('ideaUnrated').checked) list = list.filter((x) => !mineRated.has(x.id));
   if ($('ideaSort').value === 'avg') list.sort((a, b) => (avgOf(b.id) ?? -1) - (avgOf(a.id) ?? -1) || new Date(b.created_at) - new Date(a.created_at));
@@ -612,6 +623,14 @@ function ideaCard(x, i) {
   if (x.ai_label) meta.append(el('span', 'tag ai', 'AI idea'));
   const a = avgOf(x.id); meta.append(el('span', 'avg', a == null ? 'No scores yet' : 'Avg ' + a.toFixed(1)));
   c.append(meta, el('div', 'body', x.body || ''));
+  const source = videoSourceUrl(x.source_video_key);
+  if (source) {
+    const link = el('a', 'pill small', 'Open source on ' + source.hostname);
+    link.href = source.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    c.append(link);
+  }
   const rs = I.ratings.filter((r) => r.idea_id === x.id), mine = rs.find((r) => r.rater === S.me);
   for (const who of ['Woz', 'Alex']) {
     const r = rs.find((q) => q.rater === who), p = el('p', 'rated');
@@ -641,7 +660,7 @@ function ideasPoll(on) {
   clearInterval(I.timer); I.timer = null;
   if (on) I.timer = setInterval(() => { if (!document.hidden) loadIdeas(false); }, 4000);
 }
-['ideaSort', 'ideaGirl', 'ideaUnrated'].forEach((id) => { $(id).onchange = renderIdeas; });
+['ideaSort', 'ideaGirl', 'ideaUnrated', 'ideaWithSource'].forEach((id) => { $(id).onchange = renderIdeas; });
 $('ideaList').addEventListener('focusout', () => setTimeout(() => { if (I.deferred && !$('ideaList').contains(document.activeElement)) renderIdeas(); }, 50));
 $('ideaSave').onclick = async () => {
   const t = $('ideaTitle').value.trim(), b = $('ideaBody').value.trim();
@@ -699,6 +718,43 @@ function selectViralView(view) {
 for (const button of viralViews) {
   button.onclick = () => selectViralView(button.dataset.viralView);
 }
+$('viralSourceForm').onsubmit = async (event) => {
+  event.preventDefault();
+  const field = $('viralSourceUrl');
+  const feedback = $('viralSourceStatus');
+  const save = $('viralSourceSave');
+  if (!S.me || !$('gate').hidden || save.disabled) return;
+  const source = videoSourceUrl(field.value);
+  if (!source) {
+    feedback.textContent = 'Enter a public HTTPS video link up to 200 characters.';
+    field.focus();
+    return;
+  }
+  save.disabled = true;
+  feedback.textContent = 'Saving…';
+  try {
+    await rpc('room_add_idea', {
+      p_title: $('viralSourceTitle').value.trim() || ('Video from ' + source.hostname).slice(0, 120),
+      p_body: $('viralSourceNotes').value.trim() || 'Source saved for review.',
+      p_source: source.href,
+      p_girl: null,
+    });
+    $('viralSourceForm').reset();
+    feedback.textContent = 'Saved to Ideas for review.';
+  } catch {
+    feedback.textContent = 'Could not confirm the save. Check Ideas before retrying.';
+  } finally {
+    save.disabled = false;
+  }
+};
+$('viralSourceIdeas').onclick = () => {
+  $('ideaWithSource').checked = true;
+  $('ideaGirl').value = '';
+  $('ideaUnrated').checked = false;
+  $('ideaSort').value = 'new';
+  selectViralView('viralIdeas');
+  viralViews.find((button) => button.dataset.viralView === 'viralIdeas').focus();
+};
 const workspaceButtons = { board: 'roomHome', fashion: 'fashionOpen', viral: 'viralOpen' };
 function openWorkspace(workspace) {
   if (!S.me || !$('gate').hidden || S.workspace === workspace) return;
