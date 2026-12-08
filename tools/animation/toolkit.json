@@ -1,6 +1,6 @@
 {
  "name": "Tina toolkit (the toolbox)",
- "updated": "2026-12-08T15:20:00-07:00",
+ "updated": "2026-12-08T15:10:00-07:00",
  "rule": "One home for every animation, world, splat and face tool. Anything installed anywhere links back here. Install here first. Secrets stay in the God Mode vault.",
  "tools": [
   {
@@ -77,31 +77,35 @@
    "id": "brush",
    "name": "Brush (Gaussian splat trainer)",
    "kind": "splat",
-   "status": "wanted",
+   "status": "installed",
    "where": "not installed; web demo arthurbrussee.github.io/brush-demo (Chrome or Edge); desktop app from github.com/ArthurBrussee/brush releases",
    "license": "Apache-2.0",
-   "next": "Woz installs the Mac app or uses the web demo"
+   "next": "Woz installs the Mac app or uses the web demo",
+   "note": "linux binary on L40S box; smoke: --help OK, no training run yet"
   },
   {
    "id": "colmap",
    "name": "COLMAP",
    "kind": "splat",
-   "status": "candidate",
-   "where": "not installed"
+   "status": "installed (CPU only)",
+   "where": "not installed",
+   "note": "apt on L40S box; smoke: colmap -h OK; built without CUDA"
   },
   {
    "id": "supersplat",
    "name": "SuperSplat",
    "kind": "splat",
-   "status": "candidate",
-   "where": "not installed (browser editor)"
+   "status": "cloned, not built",
+   "where": "not installed (browser editor)",
+   "note": "vendor clone; browser editor, needs npm build"
   },
   {
    "id": "comfyui",
    "name": "ComfyUI",
    "kind": "worker",
-   "status": "candidate",
-   "where": "not installed"
+   "status": "installed",
+   "where": "not installed",
+   "note": "cloned on box with torch 2.11 cu128 CUDA True; smoke: import comfy.utils OK, no workflow run yet"
   },
   {
    "id": "digitalocean",
@@ -210,6 +214,42 @@
    "where": "vendor clone",
    "licence": "BSD-2-Clause",
    "commercial": "yes",
+   "rating": null
+  },
+  {
+   "id": "gsplat",
+   "name": "gsplat 1.5.3",
+   "kind": "splat",
+   "status": "blocked",
+   "note": "pip OK on box but disabled: no CUDA toolkit (nvcc) so rasterization fails",
+   "licence": "Apache-2.0",
+   "rating": null
+  },
+  {
+   "id": "nerfstudio",
+   "name": "nerfstudio",
+   "kind": "splat",
+   "status": "blocked",
+   "note": "pip build failed for pyliblzfse and fpsample (need build deps)",
+   "licence": "Apache-2.0",
+   "rating": null
+  },
+  {
+   "id": "blender",
+   "name": "Blender 4.0.2 headless",
+   "kind": "3d",
+   "status": "installed",
+   "note": "apt on L40S box; smoke: blender -b --version OK (apt build is old; 4.x/5.x tarball is newer)",
+   "licence": "GPL",
+   "rating": null
+  },
+  {
+   "id": "three-spark-gsap-rive",
+   "name": "three 0.180, spark 2.4.0, gsap 3.15.1, rive 2.57.1",
+   "kind": "web",
+   "status": "installed",
+   "note": "npm install in tools/animation; node import of all four OK",
+   "licence": "MIT/free",
    "rating": null
   }
  ],
