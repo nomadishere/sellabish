@@ -15,7 +15,7 @@ const handsFree = options.get('turns') === 'hands-free';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
-const codexRoom = options.get('codexRoom') === '1' ? createCodexRoom({ api, signedHeaders }) : null;
+const codexRoom = options.get('codexRoom') === '0' ? null : createCodexRoom({ api, signedHeaders });
 const conversationId = 'da93f4e2-21d9-4044-89fc-a80b279c6a36';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
 const sessionKey = 'godmode_session_v1';
@@ -181,7 +181,7 @@ const listeningStatus = codexRoom ? 'Listening for “Hey Tina” or “Hey Code
 const maxHistory = 80;
 if (codexRoom) {
   ui.message.labels[0].textContent = 'Message Tina or Codex';
-  byId('listening-help').textContent = 'In Wake-only, say “Hey Tina” or “Hey Codex.” Detected speech goes to the speech service. Listening stops when this page is hidden.';
+  byId('listening-help').textContent = 'In Wake-only, say “Hey Tina” or “Hey Codex,” then ask your question. Detected speech goes to the speech service. Listening stops when this page is hidden.';
 }
 async function getSpeechToken(signal) {
   const headers = await signedHeaders();
