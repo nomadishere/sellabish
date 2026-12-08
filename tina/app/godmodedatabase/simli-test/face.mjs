@@ -28,6 +28,7 @@ const ear = byId('ear-mode');
 const codexWakeStatus = byId('codex-wake-status');
 const workDrafts = byId('work-drafts');
 const workDraftList = byId('work-draft-list');
+const downloadPortrait = byId('download-portrait');
 
 const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
@@ -106,13 +107,17 @@ async function readPrivatePortrait(headers, owner) {
   });
 }
 
+async function approvedPortraitBlob(headers, owner) {
+  const response = await readPrivatePortrait(headers, owner);
+  if (!response.ok) throw new Error('Approved portrait unavailable.');
+  const blob = await response.blob();
+  if (!await matchingPortrait(blob)) throw new Error('Approved portrait checksum mismatch.');
+  return blob;
+}
+
 async function loadPortrait(headers, owner) {
   try {
-    const response = await readPrivatePortrait(headers, owner);
-    if (!response.ok) throw new Error('Approved portrait unavailable');
-    const blob = await response.blob();
-    if (!await matchingPortrait(blob)) throw new Error('Approved portrait checksum mismatch');
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(await approvedPortraitBlob(headers, owner));
     try {
       const face = await window.TinaPortrait.attach(ui.portrait, url);
       return { face, label: 'Codex Version One Avatar' };
@@ -134,11 +139,32 @@ function showRoomSignIn(required, message = 'Sign in to open this room.') {
   ui['room-sign-in'].hidden = !required;
   ui.start.hidden = required;
   ui.check.disabled = required;
+  downloadPortrait.disabled = required;
   status(required ? message : 'Start when you’re ready.', required);
 }
 
 if (codexRoom) ui['room-sign-in'].setAttribute('href', '../?return=codex-face');
 showRoomSignIn(!readSession()?.a);
+
+downloadPortrait.addEventListener('click', async () => {
+  downloadPortrait.disabled = true;
+  try {
+    const headers = await signedHeaders();
+    const owner = await requireWoz(headers);
+    const url = URL.createObjectURL(await approvedPortraitBlob(headers, owner));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Tina-Codex-Version-One-Avatar.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    ui.inventory.textContent = 'Downloaded Codex Version One Avatar.';
+  } catch (error) {
+    if (error instanceof RoomSignInRequired) showRoomSignIn(true, error.message);
+    ui.inventory.textContent = 'The approved portrait could not be downloaded.';
+  } finally {
+    downloadPortrait.disabled = !ui['room-sign-in'].hidden;
+  }
+});
 
 function log(message) {
   ui.diagnostics.hidden = false;
