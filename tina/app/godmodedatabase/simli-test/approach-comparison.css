@@ -1,0 +1,31 @@
+.approach-comparison {
+  display: grid;
+  gap: .6rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.approach-comparison :where(h2, h3, p, ul) {
+  margin-block: 0;
+}
+
+.approach-comparison ul {
+  padding-inline-start: 1.4rem;
+}
+
+.approach-comparison-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: .75rem;
+}
+
+.approach-comparison-variants article {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  min-inline-size: 0;
+  padding: .8rem;
+  border: 1px solid var(--line, currentColor);
+  border-radius: .75rem;
+  white-space: pre-wrap;
+}
