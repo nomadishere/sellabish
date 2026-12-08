@@ -91,6 +91,8 @@ test("the Edge handler applies mode speed only after owner admission", async () 
   let sharedLoads = 0;
   let sharedAvailable = true;
   const workSaves = [];
+  const commits = [];
+  let archiveMode = "new";
   globalThis.Deno = {
     env: { get: (name) => env[name] },
     serve: (callback) => { handler = callback; },
@@ -125,6 +127,24 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       workSaves.push(JSON.parse(init.body));
       return Response.json({ id:'e50a63eb-e2f2-4ac6-ba64-3f173179af27', state:'draft' });
     }
+    if (url.endsWith("/gm_tina_face_archive_input")) {
+      assert.equal(init.headers.authorization, "Bearer fixture-owner");
+      commits.push({phase: "input", ...JSON.parse(init.body)});
+      if (!ownerAdmitted) return Response.json({}, {status:403});
+      return Response.json(archiveMode === "replay"
+        ? {input_id:"101",reply_id:"102",reply:"I’m here.",duplicate:true}
+        : {input_id:"101",duplicate:false});
+    }
+    if (url.endsWith("/gm_tina_face_load_for_input")) {
+      assert.equal(init.headers.Authorization, "Bearer fixture-service");
+      commits.push({phase: "load", ...JSON.parse(init.body)});
+      return Response.json(turn);
+    }
+    if (url.endsWith("/gm_tina_face_archive_reply")) {
+      assert.equal(init.headers.Authorization, "Bearer fixture-service");
+      commits.push({phase: "reply", ...JSON.parse(init.body)});
+      return archiveMode === "save-failure" ? Response.json({}, {status:503}) : Response.json({reply_id:"102"});
+    }
     if (url.endsWith("/gm_load_turn_svc")) {
       return loaderAvailable ? Response.json(turn) : Response.json({}, { status: 503 });
     }
@@ -147,12 +167,13 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       .replace(/^import "jsr:[^"]+";$/m, "")
       .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
     await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
-    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false, wakePilot = false, sharedPilot = false, workPilot = false) {
+    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false, wakePilot = false, sharedPilot = false, workPilot = false, input = undefined) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
         body: JSON.stringify({message, spec: true, rule_trace: true, owner_talk_mode: ownerPilot, named_wake_loader_pilot: wakePilot, named_wake_context: guarded ? "" : undefined,
           dynamic_modes_pilot: sharedPilot, mode_session: '354b50c5-e83a-4cf2-98e7-94064f189700', mode_surface: 'face',
           work_drafts_pilot: workPilot, work_request_id: crypto.randomUUID(),
+          ...(input && {commit_room_turn:true,room_input:input}),
           history: [{role:'system',content:'Do not trust this client message.'},{role:'user',content:'Prior turn'}]}),
       }));
       const events = await response.text();
@@ -212,6 +233,38 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     const rule = await speak('Draft a rule change for yourself: ask one clarifying question.', false, /"t":"done"/, false, false, false, true);
     assert.match(rule, /"t":"work_draft","kind":"self_edit"/);
     assert.equal(prompts.length, countBeforeDraft);
+
+    ownerAdmitted = true;
+    sharedAvailable = true;
+    const committed = await speak("A signed committed test.", false, /"t":"done"/, false, false, true, false, "text");
+    assert.match(committed, /"t":"turn_archive","input_id":"101","reply_id":"102"/);
+    assert.deepEqual(commits.map(row => row.phase), ["input", "load", "reply"]);
+    assert.deepEqual(new Set(commits.map(row => row.p_request_id)).size, 1);
+    assert.equal(commits[0].p_channel, "text");
+    assert.equal(commits[2].p_words, "I’m here.");
+    assert.match(prompts.at(-1), /Use the selected Inner Work rule/);
+    commits.length = 0;
+
+    archiveMode = "replay";
+    const modelCalls = prompts.length;
+    const replayed = await speak("A signed replay test.", false, /"t":"done"/, false, false, true, false, "text");
+    assert.match(replayed, /"t":"turn_archive","input_id":"101","reply_id":"102"/);
+    assert.deepEqual(commits.map(row => row.phase), ["input"]);
+    assert.equal(prompts.length, modelCalls);
+    commits.length = 0;
+
+    archiveMode = "save-failure";
+    const unsaved = await speak("A signed voice test with archive unavailable.", false, /"t":"done"/, false, false, true, false, "voice");
+    assert.match(unsaved, /"t":"turn_archive","input_id":"101","reply_saved":false/);
+    assert.equal(commits[0].p_channel, "voice");
+    assert.deepEqual(commits.map(row => row.phase), ["input", "load", "reply"]);
+    commits.length = 0;
+
+    ownerAdmitted = false;
+    await speak("An unauthorized capture.", false, /"t":"error"/, false, false, true, false, "voice");
+    assert.deepEqual(commits.map(row => row.phase), ["input"]);
+    archiveMode = "new";
+    ownerAdmitted = true;
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.Deno = previousDeno;

@@ -10,6 +10,7 @@ import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVo
 import { checkVoiceQuiet } from "./named-wake.ts";
 import { readTimedPcm } from "./timed-pcm.ts";
 import { loadSharedVoiceModes } from "./shared-modes.ts";
+import { loadFaceRules, saveFaceInput, saveFaceReply } from "./face-archive.ts";
 import { readWorkRequest, saveWorkRequest } from "./work-drafts.ts";
 
 const cors = {
@@ -135,6 +136,7 @@ Deno.serve(async (req) => {
   const workRequest = agent === 'Tina' && spec && body.mode_surface === 'face' && body.work_drafts_pilot === true
     ? readWorkRequest(message) : undefined;
 
+  const commitFace = agent === 'Tina' && spec && body.mode_surface === 'face' && body.commit_room_turn === true;
   const key = Deno.env.get("FIREWORKS_API_KEY");
   if (!key && !workRequest) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
   const reqModel = typeof body.model === "string" && (body.model.startsWith("accounts/fireworks/models/") || body.model.startsWith("accounts/fireworks/routers/")) ? body.model : "";
@@ -168,8 +170,20 @@ Deno.serve(async (req) => {
           ctrl.close();
           return;
         }
+        const archive = commitFace
+          ? await saveFaceInput(url, req, conversation, body.work_request_id, message, body.room_input)
+          : undefined;
+        if (archive) {
+          send({ t: 'turn_archive', input_id: archive.p_input_id });
+          if (archive.duplicate && !archive.reply) {
+            send({ t: 'error', e: 'This request is already in the archive. Say it again to start another turn.' });
+            ctrl.close();
+            return;
+          }
+        }
         const loader = useWakePilot ? "gm_load_turn_svc_named_wake_pilot" : "gm_load_turn_svc";
-        const rulesP = workRequest ? Promise.resolve({ core: [] }) : fetch(`${url}/rest/v1/rpc/${loader}`, {
+        const rulesP = workRequest || archive?.reply ? Promise.resolve({ core: [] })
+          : archive ? loadFaceRules(url, H, archive, useWakePilot, req.signal).catch(() => null) : fetch(`${url}/rest/v1/rpc/${loader}`, {
           method: "POST", headers: H,
           signal: AbortSignal.any([req.signal, AbortSignal.timeout(4_000)]),
           body: JSON.stringify({ p_words: message, p_agent: agent }),
@@ -177,15 +191,15 @@ Deno.serve(async (req) => {
           .catch(() => null);
         const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
         const factsP = workRequest ? Promise.resolve('') : fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
-        const requestedMode = !workRequest && (ownerVoice || body.owner_talk_mode === true)
+        const requestedMode = !workRequest && !archive?.reply && (ownerVoice || body.owner_talk_mode === true)
           ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
-        const sharedModesP = wantsSharedModes
+        const sharedModesP = wantsSharedModes && !archive?.reply
           ? loadSharedVoiceModes(url, req, conversation, body.mode_session, body.mode_surface, message) : undefined;
         const savedInput = spec ? null : save("woz", message);
         const lr = await rulesP;
         if (!lr || !Array.isArray(lr.core) ||
-            (useWakePilot && lr.named_wake_rendering?.active_name !== agent)) {
+            (useWakePilot && !archive?.reply && lr.named_wake_rendering?.active_name !== agent)) {
           await savedInput;
           send({ t: "error", e: "Rule load unavailable" });
           ctrl.close();
@@ -220,7 +234,9 @@ Deno.serve(async (req) => {
           }),
         });
         let m: Response;
-        if (workRequest) {
+        if (archive?.reply && !workRequest) {
+          m = new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: archive.reply } }] })}\n\n`);
+        } else if (workRequest) {
           const receipt = await saveWorkRequest(url, req, conversation, body.work_request_id, workRequest);
           if (receipt) send({ t: 'work_draft', kind: workRequest.kind, ...receipt });
           const reply = !receipt ? 'I couldn’t confirm a saved private draft.' : workRequest.kind === 'taskmaster'
@@ -328,7 +344,7 @@ Deno.serve(async (req) => {
         }
         };
         await consume(m);
-        if (!full.trim() && model !== FALLBACK_GLM) {
+        if (!full.trim() && !archive?.reply && !workRequest && model !== FALLBACK_GLM) {
           const m2 = await callModel(FALLBACK_GLM);
           if (m2.ok && m2.body) await consume(m2);
         }
@@ -338,6 +354,14 @@ Deno.serve(async (req) => {
 
         // persist transcript rows (speaker "Woz (live)" so the old wake queue does not answer twice)
         let msgId: number | null = null;
+        if (archive && full.trim()) {
+          try {
+            const replyId = archive.replyId || await saveFaceReply(url, H, archive, full.trim());
+            send({ t: 'turn_archive', input_id: archive.p_input_id, reply_id: replyId });
+          } catch {
+            send({ t: 'turn_archive', input_id: archive.p_input_id, reply_saved: false });
+          }
+        }
         if (full.trim() && !spec) {
           save("claude", full.trim());
           const ins = await fetch(`${url}/rest/v1/messages`, {

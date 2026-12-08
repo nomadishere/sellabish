@@ -1105,6 +1105,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         dynamic_modes_pilot: true, mode_session: modeSession, mode_surface: 'face',
         work_drafts_pilot: true, work_request_id: crypto.randomUUID(),
+        commit_room_turn: true, room_input: fromComposer ? 'text' : 'voice',
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
@@ -1148,6 +1149,11 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       } else if (event.t === 'modes') {
         const receipt = formatModeReceipt(event);
         if (receipt) log(receipt);
+      } else if (event.t === 'turn_archive') {
+        if (event.reply_saved === false) log('Tina’s reply could not be confirmed in God Brain.');
+        else if (/^[1-9]\d*$/.test(event.input_id) && /^[1-9]\d*$/.test(event.reply_id)) {
+          log(`God Brain saved turns #${event.input_id} and #${event.reply_id}.`);
+        }
       } else if (event.t === 'work_draft' && event.state === 'draft') {
         if (event.kind === 'taskmaster') {
           watchTaskmasterDraft(event.id);
