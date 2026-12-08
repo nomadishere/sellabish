@@ -1,0 +1,87 @@
+{
+ "version": "v1",
+ "master": "../../../../img/tina-face-nomakeup.jpg",
+ "master_note": "TEMPORARY: site copy of v1 (720x956). Newest is v2 UPSCALED (Woz Dec 8, mini.docs 522). File copy into img/tina-face-v2-display.jpg is pending (Drive not reachable from the cloud shell).",
+ "clips": [
+  {
+   "name": "neutral",
+   "file": null,
+   "status": "waiting for expression sheet (mini.docs 520)"
+  },
+  {
+   "name": "listening",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "chuckle",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "laugh",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "brows",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "surprise",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "flirty1",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "flirty2",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "flirty3",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "glance_left",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "glance_right",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "turn_left",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "turn_right",
+   "file": null,
+   "status": "waiting"
+  },
+  {
+   "name": "skeptical",
+   "file": null,
+   "status": "waiting"
+  }
+ ],
+ "source_v2": {
+  "full_3089x4096": "16nCQuh_ffzJ2I2gEXKA2jhiVKR30plht",
+  "display_1544x2048": "1ttimWufQ9WwxVqhXFPY7Xh2mvEbsnikb",
+  "thumb_386x512": "1aKtvrXs647Pg4HTCGQlDAybfMAyGVSnH",
+  "folder": "1jw_d6m7Kuh4j3Q_hDrLXUuUmSqaFMQr_"
+ },
+ "master_candidates": [
+  "../../../../img/tina-face-v2-display.jpg",
+  "../../../../img/tina-face-nomakeup.jpg"
+ ]
+}
