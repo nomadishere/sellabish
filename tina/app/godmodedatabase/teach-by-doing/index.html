@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Teach by doing</title>
+  <link rel="stylesheet" href="../simli-test/face.css?v=taskmaster-receipts1">
+  <style>
+    main section { margin: 1.2rem 0; overflow-wrap: anywhere; }
+    form, fieldset { display: grid; gap: .6rem; margin: .6rem 0; }
+    fieldset { border: 1px solid var(--line); border-radius: 10px; min-width: 0; padding: .7rem; }
+    .field { display: grid; gap: .2rem; }
+    .step-list { padding-inline-start: 1.4rem; }
+    .step-list li { margin-block: .5rem; }
+    input, select { width: 100%; }
+    #receipt-list li { margin-block: .3rem; }
+    #teach-status { min-height: 1.45rem; }
+  </style>
+  <script type="module" src="./page.mjs?v=1"></script>
+</head>
+<body>
+<main>
+  <header><h1>Teach by doing</h1><a href="../">God Mode</a></header>
+  <p id="teach-status" role="status">Checking owner sign-in…</p>
+  <div id="workbench" hidden>
+    <section aria-labelledby="sample-heading">
+      <h2 id="sample-heading">Practice card</h2>
+      <p>Demonstrate a workflow on this sample card.</p>
+      <p id="sample-card" aria-live="polite"></p>
+      <form id="capture-form">
+        <label class="field">Action <select id="capture-action"></select></label>
+        <div id="capture-value"></div>
+        <div class="actions">
+          <button type="submit" id="perform">Do and record</button>
+          <button type="button" id="build" class="secondary" disabled>Make recipe</button>
+          <button type="button" id="reset" class="secondary" hidden>New demonstration</button>
+        </div>
+      </form>
+      <ol class="step-list" id="capture-steps" aria-label="Recorded actions"></ol>
+    </section>
+    <section id="editor" aria-labelledby="recipe-heading" hidden>
+      <h2 id="recipe-heading">Draft recipe</h2>
+      <label class="field">Name <input id="recipe-name" maxlength="90"></label>
+      <ol class="step-list" id="recipe-steps" aria-label="Editable recipe steps"></ol>
+      <div class="actions">
+        <button type="button" id="rehearse">Rehearse on sample</button>
+        <button type="button" id="download" class="secondary" disabled>Download recipe and receipt</button>
+      </div>
+    </section>
+    <section id="receipt" aria-labelledby="receipt-heading" hidden>
+      <h2 id="receipt-heading">Rehearsal receipt</h2>
+      <p id="receipt-summary"></p>
+      <ol id="receipt-list" class="step-list"></ol>
+      <p>SHA-256 <code id="receipt-hash"></code></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
