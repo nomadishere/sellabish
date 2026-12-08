@@ -115,13 +115,13 @@ async function loadPortrait(headers, owner) {
     const url = URL.createObjectURL(blob);
     try {
       const face = await window.TinaPortrait.attach(ui.portrait, url);
-      return { face, label: 'approved portrait' };
+      return { face, label: 'Codex Version One Avatar' };
     } finally {
       URL.revokeObjectURL(url);
     }
   } catch {
     const face = await window.TinaPortrait.attach(ui.portrait, '../tina-liquid-gold.png');
-    return { face, label: 'Liquid Gold portrait' };
+    return { face, label: 'fallback portrait' };
   }
 }
 
@@ -506,7 +506,7 @@ ui.start.addEventListener('click', async () => {
       restoreConversation(account.owner);
       face = selected.face;
       readyLabel = selected.label;
-      ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
+      ui.portrait.setAttribute('aria-label', readyLabel);
       if (motion === 'head' && face.supportsBlink) {
         try {
           const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait20');
