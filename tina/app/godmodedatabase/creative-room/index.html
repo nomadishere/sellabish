@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=5">
+<link rel="stylesheet" href="./room.css?v=6">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
 <header id="dock" aria-label="Talk with Tina">
@@ -26,7 +26,8 @@
       <a class="pill" href="https://claude.ai/artifact/8SWvL8mFWua86LViaL13P4" target="_blank" rel="noopener noreferrer">Open live Claude board</a>
       <button id="tinaAll" class="pill" type="button" aria-pressed="true">Tina is awake: press to make her quiet</button>
       <span id="listenLight" class="listen-light" data-state="off" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><span id="listenText">Not listening</span> <button id="listenStop" class="pill small" type="button" hidden>Stop listening</button></span>
-      <button id="viralOpen" class="pill" type="button" aria-controls="viral" aria-expanded="false">Viral video engine</button>
+      <button id="fashionOpen" class="pill" type="button" aria-controls="fashion" aria-haspopup="dialog">Fashion engine</button>
+      <button id="viralOpen" class="pill" type="button" aria-controls="viral" aria-haspopup="dialog">Viral video engine</button>
     </div>
     <div id="listenConsent" class="listen-consent" role="dialog" aria-label="Listening consent" hidden>
       <p>This room is private to Woz and Alex. Tina saves what is said here, and both of you have agreed. She keeps listening while this page is open, even when she is quiet, and only answers when she is awake.</p>
@@ -43,10 +44,32 @@
     <button class="pill small" id="znew" type="button">Newest</button>
   </div>
 </main>
-<section id="viral" hidden aria-labelledby="viralH">
+<dialog id="fashion" class="engine" aria-labelledby="fashionH">
   <div class="vcard">
-    <button id="viralClose" class="pill small" type="button">Close</button>
+    <button id="fashionClose" class="pill small engine-close" type="button">Close</button>
+    <h2 id="fashionH">Fashion engine</h2>
+    <label for="fashionProduct">Hoodie</label>
+    <select id="fashionProduct">
+      <option>Willow</option><option>Zara</option><option>Charlie</option><option>Frankie</option><option>Trinity</option>
+    </select>
+    <ol class="steps fashion-review">
+      <li><h3>Approved artwork</h3><p id="fashionRound"></p><a class="pill small" href="https://claude.ai/artifact/8SWvL8mFWua86LViaL13P4" target="_blank" rel="noopener noreferrer">Open Rounds Board</a></li>
+      <li><h3>Printful</h3><p>Open the exact product. Verify garment, artwork placements, mockups and variant sync before changing Shopify.</p><a id="fashionPrintful" class="pill small" target="_blank" rel="noopener noreferrer">Open Printful product</a></li>
+      <li><h3>Shopify</h3><p>Match the Shopify product ID. Check media order, every variant’s price and compare-at price, and Online Store availability.</p><a id="fashionShopify" class="pill small" target="_blank" rel="noopener noreferrer">Open Shopify listing</a></li>
+      <li><h3>Live storefront</h3><p>Check the homepage card’s default and hover images, then follow the link and confirm the published product.</p><div class="row"><a class="pill small" href="https://realshirts.org/" target="_blank" rel="noopener noreferrer">Open homepage</a><a id="fashionLive" class="pill small" target="_blank" rel="noopener noreferrer">Open live product</a></div></li>
+    </ol>
+  </div>
+</dialog>
+<dialog id="viral" class="engine" aria-labelledby="viralH">
+  <div class="vcard">
+    <button id="viralClose" class="pill small engine-close" type="button">Close</button>
     <h2 id="viralH">Viral video engine</h2>
+    <div class="row engine-views" role="group" aria-label="Viral video views">
+      <button type="button" class="pill small" data-viral-view="viralIdeas" aria-controls="viralIdeas" aria-pressed="true">Ideas</button>
+      <button type="button" class="pill small" data-viral-view="viralWorkflow" aria-controls="viralWorkflow" aria-pressed="false">Video workflow</button>
+      <button type="button" class="pill small" data-viral-view="viralAccounts" aria-controls="viralAccounts" aria-pressed="false">Accounts</button>
+    </div>
+    <section id="viralWorkflow" hidden aria-label="Video workflow">
     <p>A shared workspace for the viral videos that inspire HEAL B&hearts;TCH. Paste a link or upload a video and every one gets the same package: the video, audio and a transcript, stills and scene beats, a script breakdown, formula tags, a storyboard, why it worked, and six HEAL B&hearts;TCH versions, one per girl plus the all-five version. Results feed back so the analysis keeps getting smarter. AI characters are always labelled AI.</p>
     <p><a class="pill gold" href="https://claude.ai/artifact/998654b3-22e6-49bd-9082-df23d421bbbb" target="_blank" rel="noopener noreferrer">Open the viral workspace design (Explorer board)</a></p>
     <h3>Rule 1170: the 12 steps every viral video gets</h3>
@@ -64,10 +87,15 @@
       <li>Six HEAL B&hearts;TCH versions</li>
       <li>Results feed back so the analysis gets smarter</li>
     </ol>
+    <p class="muted">Video link and file intake is pending. Use Ideas to save a source reference for review.</p>
+    </section>
+    <section id="viralAccounts" hidden aria-label="Accounts">
     <h3>Connect your accounts</h3>
     <p class="muted" id="acctIntro">Sign in to see your accounts.</p>
     <div id="acctPeople"></div>
     <p class="muted">Connecting happens in the vidIQ app. Nothing is connected or posted until you approve it there yourself.</p>
+    </section>
+    <section id="viralIdeas" aria-label="Ideas">
     <h3>Ideas</h3>
     <p class="muted" id="ideaIntro">Sign in to see the ideas.</p>
     <div id="ideaTools" class="row">
@@ -82,15 +110,15 @@
       <input type="text" id="ideaSrc" maxlength="200" placeholder="Source video (optional)" aria-label="Source video">
       <div class="row"><button class="pill small gold" id="ideaSave" type="button">Save idea</button></div>
     </details>
-    <p class="muted">Coming soon: Add a video, by link or upload, right here.</p>
+    </section>
   </div>
-</section>
+</dialog>
 <section id="gate" hidden>
   <h1>Creative Room</h1>
   <p>Sign in to God Mode first, then come back here.</p>
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=10"></script>
+<script type="module" src="./room.js?v=11"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

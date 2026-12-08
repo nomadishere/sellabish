@@ -670,7 +670,49 @@ $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = 
 $('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
 $('dict').onclick = () => toggleDictation($('dict'), $('chatIn'));
 $('talk').onclick = toggleTalk;
-$('viralOpen').onclick = () => { loadAccounts(); loadIdeas(true); ideasPoll(true); $('viral').hidden = false; $('viralOpen').setAttribute('aria-expanded', 'true'); };
-$('viralClose').onclick = () => { ideasPoll(false); $('viral').hidden = true; $('viralOpen').setAttribute('aria-expanded', 'false'); };
+const fashionProducts = {
+  Willow: { rounds: 'Rounds 33–34', printful: '505499097', shopify: '15525926928676', handle: 'willow-tarot' },
+  Zara: { rounds: 'Round 32', printful: '505410726', shopify: '15525319639332', handle: 'zara-celestial-sunset' },
+  Charlie: { rounds: 'Round 32', printful: '505412836', shopify: '15525357584676', handle: 'charlie-vertical-edge' },
+  Frankie: { rounds: 'Round 32', printful: '505412193', shopify: '15525342413092', handle: 'frankie-punk' },
+  Trinity: { rounds: 'Rounds 30–32', printful: '505562968', shopify: '15528143126820', handle: 'oversized-cotton-hoodie' },
+};
+function showFashionProduct() {
+  const product = fashionProducts[$('fashionProduct').value];
+  $('fashionRound').textContent = product.rounds + '. Compare the locked artwork and mockups before making edits.';
+  $('fashionPrintful').href = 'https://www.printful.com/dashboard/product-templates/published/19166548/' + product.printful;
+  $('fashionShopify').href = 'https://xurz7z-0y.myshopify.com/admin/products/' + product.shopify;
+  $('fashionLive').href = 'https://realshirts.org/products/' + product.handle;
+}
+$('fashionProduct').onchange = showFashionProduct;
+$('fashionOpen').onclick = () => {
+  if (!S.me || !$('gate').hidden) return;
+  showFashionProduct();
+  $('fashion').showModal();
+};
+$('fashionClose').onclick = () => $('fashion').close();
+
+const viralViews = [...$('viral').querySelectorAll('[data-viral-view]')];
+function selectViralView(view) {
+  for (const button of viralViews) {
+    const selected = button.dataset.viralView === view;
+    button.setAttribute('aria-pressed', String(selected));
+    $(button.dataset.viralView).hidden = !selected;
+  }
+  ideasPoll(view === 'viralIdeas');
+  if (view === 'viralIdeas') loadIdeas(true);
+  if (view === 'viralAccounts') loadAccounts();
+}
+for (const button of viralViews) {
+  button.onclick = () => selectViralView(button.dataset.viralView);
+}
+$('viralOpen').onclick = () => {
+  if (!S.me || !$('gate').hidden) return;
+  $('viral').showModal();
+  const selected = viralViews.find((button) => button.getAttribute('aria-pressed') === 'true');
+  selectViralView(selected.dataset.viralView);
+};
+$('viralClose').onclick = () => $('viral').close();
+$('viral').addEventListener('close', () => ideasPoll(false));
 window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
 start();
