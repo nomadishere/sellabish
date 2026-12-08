@@ -9,6 +9,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
 import { checkVoiceQuiet } from "./named-wake.ts";
 import { readTimedPcm } from "./timed-pcm.ts";
+import { loadSharedVoiceModes } from "./shared-modes.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -97,7 +98,9 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* empty */ }
   const agent: string = body.agent || "Tina";
   const message: string = String(body.message || "").trim();
-  const history: any[] = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const history = Array.isArray(body.history) ? body.history.slice(-8)
+    .filter((entry: any) => (entry?.role === 'user' || entry?.role === 'assistant') && typeof entry.content === 'string')
+    .map(({ role, content }: { role: string; content: string }) => ({ role, content: content.slice(0, 8000) })) : [];
   const conversation: string = body.conversation_id || DEFAULT;
   const chat_ref: string = body.chat_ref || "tina-live";
   const chat_title: string = body.chat_title || "Tina live voice";
@@ -151,6 +154,7 @@ Deno.serve(async (req) => {
         const t0 = Date.now();
         // voice for this agent
         let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
+        const wantsSharedModes = body.dynamic_modes_pilot === true && agent === 'Tina';
         const traceAllowed = body.rule_trace === true
           ? checkVoiceQuiet(fetch, url, req, { conversation, context: "voice-rule-receipt", agent, message: "" })
           : null;
@@ -173,6 +177,8 @@ Deno.serve(async (req) => {
         const requestedMode = ownerVoice || body.owner_talk_mode === true
           ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
+        const sharedModesP = wantsSharedModes
+          ? loadSharedVoiceModes(url, req, conversation, body.mode_session, body.mode_surface, message) : undefined;
         const savedInput = spec ? null : save("woz", message);
         const lr = await rulesP;
         if (!lr || !Array.isArray(lr.core) ||
@@ -183,6 +189,7 @@ Deno.serve(async (req) => {
           return;
         }
         const selectedMode = resolveVoiceMode(lr, requestedMode, await ownerModeP);
+        const sharedModes = await sharedModesP;
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
@@ -195,7 +202,7 @@ Deno.serve(async (req) => {
               ? ` ${rule.version}` : "";
             appliedRules.add(`#${rule.rule_no}${version}`);
           }
-        } : undefined);
+        } : undefined, sharedModes);
         const sys = `You are ${agent}. Obey these rules from the God mode database:\n\n${renderRules}${facts ? "\n\n" + facts + "State live facts plainly from the line above; never say you need to check them.\n" : ""}${VOICE_TAIL}`;
 
         const callModel = (mdl: string) => fetch("https://api.fireworks.ai/inference/v1/chat/completions", {
@@ -212,6 +219,12 @@ Deno.serve(async (req) => {
         let m = await callModel(model);
         if ((!m.ok || !m.body) && model !== FALLBACK_GLM) m = await callModel(FALLBACK_GLM);
         if (!m.ok || !m.body) { send({ t: "error", e: "model " + m.status }); ctrl.close(); return; }
+        if (sharedModes || (wantsSharedModes && traceAllowed && await traceAllowed === 'reply')) {
+          send({
+            t: 'modes', engine: 'shared-v2', fallback: !sharedModes,
+            active: sharedModes?.active.map(({ name, version }) => ({ name, version })) ?? [],
+          });
+        }
 
         let n = 0, buf = "", full = "", firstTok = 0;
         let chain: Promise<void> = Promise.resolve();

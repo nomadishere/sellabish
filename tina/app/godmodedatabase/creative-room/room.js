@@ -1,4 +1,5 @@
 import { connectWorkerBoard } from './worker-board.js?v=1';
+import { formatModeReceipt } from '../simli-test/mode-receipt.mjs?v=1';
 // Creative Room: Alex and Woz, Tina at the top, the board below. Source of truth is the God brain.
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
@@ -42,7 +43,7 @@ function animate(node, from, to, ms = 700, delay = 0) {
 }
 
 /* ---------- state ---------- */
-const S = { me: null, workspace: 'board', rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
+const S = { me: null, modeSession: null, workspace: 'board', rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
 const status = (t) => { $('status').textContent = t; };
 
 /* ---------- board: zoom and pan ---------- */
@@ -188,8 +189,8 @@ function addLog(m) {
   S.log.push(m); S.lastLog = Math.max(S.lastLog, m.id);
   const L = $('log'), line = el('div', 'line ' + (m.speaker === 'System' ? 'sys' : m.speaker));
   line.append(el('b', null, m.speaker + ': '), document.createTextNode(m.words), el('small', null, ` ${m.channel !== 'text' ? m.channel + ' · ' : ''}${when(m.said_at)}`));
-  L.append(line); L.scrollTop = L.scrollHeight;
-  while (L.children.length > 60) L.firstChild.remove();
+  L.insertBefore(line, $('modeDiagnostics')); L.scrollTop = L.scrollHeight;
+  while (L.children.length > 61) L.firstChild.remove();
 }
 async function saveLog(speaker, channel, words, round_no) {
   const [row] = await post('/rest/v1/room_log', { room: 'creative-room', speaker, channel, words, round_no: round_no ?? null, meta: speaker === 'Tina' ? { via: 'tina' } : { via: 'person' } });
@@ -225,13 +226,20 @@ async function workerContext(text) {
 async function askTina(text, spoken) {
   stopTina();
   const ac = (T.ac = new AbortController()), gen = T.gen;
+  const ownerModeSession = S.me === 'Woz' ? S.modeSession : null;
+  $('modeDiagnostics').hidden = true;
+  $('modeReceipt').textContent = '';
   const checkpoint = await workerContext(text);
   if (gen !== T.gen) return;
   const hist = [{ role: 'user', content: CONTEXT() + checkpoint }, { role: 'assistant', content: 'Got it.' }, ...S.log.slice(-8).map((m) => ({ role: m.speaker === 'Tina' ? 'assistant' : 'user', content: m.speaker === 'Tina' ? m.words : `${m.speaker}: ${m.words}` }))];
   status('Tina is thinking…');
   let shown = '', ok = false;
   try {
-    const r = await api('/functions/v1/tina-voice', { method: 'POST', signal: ac.signal, body: JSON.stringify({ message: text, agent: 'Tina', history: hist, chat_ref: 'creative-room-voice', chat_title: 'Creative Room voice scratch', pcm: spoken, spec: false }) });
+    const body = {
+      message: text, agent: 'Tina', history: hist, chat_ref: 'creative-room-voice', chat_title: 'Creative Room voice scratch', pcm: spoken, spec: false,
+      ...(ownerModeSession && { dynamic_modes_pilot: true, rule_trace: true, mode_session: ownerModeSession, mode_surface: 'creative-room' }),
+    };
+    const r = await api('/functions/v1/tina-voice', { method: 'POST', signal: ac.signal, body: JSON.stringify(body) });
     if (!r.ok) throw new Error('voice server ' + r.status);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -245,6 +253,13 @@ async function askTina(text, spoken) {
         if (gen !== T.gen) return;
         if (j.t === 'text') { shown += j.d; status('Tina: ' + displayText(shown).slice(-90)); }
         else if (j.t === 'pcm' && spoken) playPcm(j.b64, j.rate, gen);
+        else if (j.t === 'modes' && ownerModeSession && S.modeSession === ownerModeSession && session()?.a) {
+          const receipt = formatModeReceipt(j);
+          if (receipt) {
+            $('modeReceipt').textContent = receipt;
+            $('modeDiagnostics').hidden = false;
+          }
+        }
         else if (j.t === 'error') throw new Error(j.e);
         else if (j.t === 'done') { ok = true; shown = j.reply || shown; }
       }
@@ -691,12 +706,19 @@ async function start() {
   try {
     const who = await api('/rest/v1/rpc/room_member', { method: 'POST', body: '{}' }).then((r) => r.json());
     if (!who) { $('gate').hidden = false; status('This room is only for Woz and Alex.'); return; }
+    if (S.me !== who || !S.modeSession) S.modeSession = who === 'Woz' ? crypto.randomUUID() : null;
     S.me = who; $('who').textContent = 'You are ' + who;
     $('hello').textContent = who === 'Alex' ? 'Hi Alex, I\'m Tina' : 'Creative Room';
     await pull(true); status('Ready'); loop();
     if (!S.log.length) addLog({ id: -1, speaker: 'Tina', channel: 'text', words: who === 'Alex' ? 'Hi Alex, I\'m Tina. Ask anything above a round, or talk to me here. Woz can see what we do.' : 'Room is live. Alex and Tina will show up here.', said_at: new Date().toISOString() });
   } catch (e) { $('gate').hidden = false; status('Sign in to God Mode, then try again.'); }
 }
+window.addEventListener('storage', event => {
+  if (event.key !== SK || session()?.a) return;
+  S.modeSession = null;
+  $('modeReceipt').textContent = '';
+  $('modeDiagnostics').hidden = true;
+});
 $('retry').onclick = start;
 $('fold').onclick = () => { const f = $('dock').classList.toggle('folded'); $('fold').textContent = f ? 'Show chat' : 'Hide chat'; $('fold').setAttribute('aria-expanded', String(!f)); };
 $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('chatIn').value; $('chatIn').value = ''; userSays(t, 'text'); });

@@ -5,6 +5,7 @@ import { createAmbientMicrophone } from './ambient-microphone.mjs?v=portrait16';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
+import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -138,6 +139,7 @@ ui.check.addEventListener('click', async () => {
 });
 
 let output;
+let modeSession;
 let turn;
 let micState = 'idle';
 let earMode = 'off';
@@ -321,6 +323,7 @@ async function stopSession(message = 'Session stopped.') {
   const old = output;
   interrupt();
   output = null;
+  modeSession = undefined;
   stopListening();
   microphone.cancel();
   enableConversation(false);
@@ -375,6 +378,7 @@ ui.start.addEventListener('click', async () => {
   const usingPortrait = selected === 'portrait';
   ui.start.disabled = true;
   ui.face.disabled = true;
+  ui.diagnostics.hidden = true;
   ui.log.replaceChildren();
   status(usingPortrait ? 'Opening Tina’s portrait…' : 'Connecting Simli…');
   let local;
@@ -432,6 +436,7 @@ ui.start.addEventListener('click', async () => {
       restoreConversation(await requireWoz(headers));
       output = await openSimli(selected, headers);
     }
+    modeSession = crypto.randomUUID();
     enableConversation(true);
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
@@ -524,6 +529,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       signal: request.signal,
       body: JSON.stringify({
         message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
+        dynamic_modes_pilot: true, mode_session: modeSession, mode_surface: 'face',
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
@@ -565,6 +571,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         if (event.named_wake_rendering?.active_name === 'Tina') {
           log(`Named-wake pilot loaded for Tina (#${event.named_wake_rendering.ability_id} ${event.named_wake_rendering.ability_version}).`);
         }
+      } else if (event.t === 'modes') {
+        const receipt = formatModeReceipt(event);
+        if (receipt) log(receipt);
       } else if (event.t === 'done') {
         reply = event.reply || reply;
         caption.textContent = reply || '…';
@@ -608,6 +617,8 @@ window.addEventListener('storage', event => {
   conversationOwner = undefined;
   history.length = 0;
   ui.conversation.replaceChildren();
+  ui.log.replaceChildren();
+  ui.diagnostics.hidden = true;
   if (output) void stopSession('Sign in to God Mode to talk to Tina.');
 });
 window.addEventListener('pagehide', () => { void stopSession(); });

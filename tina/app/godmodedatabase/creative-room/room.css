@@ -14,6 +14,9 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 #dockTop b{font:600 1.1rem Georgia,serif;color:var(--gold2)}
 #status{flex:1;min-width:8rem}
 #log{overflow-y:auto;min-height:3.2rem;flex:1;display:flex;flex-direction:column;gap:.3rem;font-size:.95rem}
+#modeDiagnostics{color:var(--muted);font-size:.85rem}
+#modeDiagnostics summary{min-height:44px;padding:.7rem 0;cursor:pointer}
+#modeReceipt{margin:0 0 .5rem;overflow-wrap:anywhere}
 .line b{font-weight:600}.line.Tina b{color:var(--teal)}.line.Alex b{color:var(--gold2)}.line.Woz b{color:#e8a0c4}.line.sys{color:var(--muted)}
 .line small{color:var(--muted)}
 #chatForm textarea,.ask textarea{width:100%;background:#0b0b0b;border:1px solid rgba(201,150,47,.3);border-radius:14px;color:var(--ink);font:inherit;padding:.5rem .7rem;resize:none}

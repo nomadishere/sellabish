@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=8">
+<link rel="stylesheet" href="./room.css?v=9">
 <link rel="stylesheet" href="./worker-board.css?v=1">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
@@ -23,7 +23,10 @@
     <button id="viralOpen" class="pill small" type="button" aria-controls="viral" aria-pressed="false">Viral video engine</button>
     <button id="workersOpen" class="pill small" type="button" aria-controls="workers" aria-pressed="false">Workers</button>
   </nav>
-  <div id="log" aria-live="polite"></div>
+  <div id="log" aria-live="polite"><details id="modeDiagnostics" hidden aria-live="off">
+    <summary>Connection details</summary>
+    <p id="modeReceipt"></p>
+  </details></div>
   <form id="chatForm" autocomplete="off">
     <textarea id="chatIn" rows="2" placeholder="Type to Tina, or press Dictate or Talk to Tina" enterkeyhint="send"></textarea>
     <div class="row">
@@ -152,6 +155,6 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=15"></script>
+<script type="module" src="./room.js?v=16"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

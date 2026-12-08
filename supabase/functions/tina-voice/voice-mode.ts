@@ -1,3 +1,5 @@
+import type { SharedVoiceModes } from './shared-modes.ts';
+
 type Rule = {
   rule_no: number;
   title?: string;
@@ -78,7 +80,12 @@ export function voiceSpeedForMode(mode: LoadedMode | undefined, configuredSpeed:
   return configuredSpeed;
 }
 
-export function renderVoiceTurn(turn: LoadedTurn, mode: LoadedMode | undefined, onRule?: (rule: Rule) => void): string {
+export function renderVoiceTurn(
+  turn: LoadedTurn,
+  mode: LoadedMode | undefined,
+  onRule?: (rule: Rule) => void,
+  shared?: SharedVoiceModes,
+): string {
   const out: string[] = [];
   function renderRule(rule: Rule) {
     onRule?.(rule);
@@ -94,9 +101,22 @@ export function renderVoiceTurn(turn: LoadedTurn, mode: LoadedMode | undefined, 
     out.push(`TALK MODE NOW: ${mode.name}. ${mode.persona ?? ""} Voice: ${mode.voice_hint ?? ""}. Length: ${mode.length_hint ?? ""}.`);
   }
   if (mode?.note) out.push(`MODE SELECTION NOTE: ${mode.note}`);
+  const alreadyRendered = new Set([...ownerRuleIds, ...(turn.core ?? []).map(rule => String(rule.rule_no))]);
+  if (shared?.active.length) {
+    out.push('ACTIVE SHARED MODES FOR THIS TURN. Apply together within Tina’s existing privacy and voice rules.');
+    for (const active of shared.active) {
+      out.push([active.name, active.version, active.description, active.style].filter(Boolean).join(' · '));
+    }
+    for (const rule of shared.rules) {
+      const id = String(rule.rule_no);
+      if (alreadyRendered.has(id)) continue;
+      out.push(renderRule(rule));
+      alreadyRendered.add(id);
+    }
+  }
   if (turn.digest) out.push("YESTERDAY AND TODAY DIGEST: " + JSON.stringify(turn.digest));
   for (const rule of [...(turn.triggered ?? []), ...(turn.matched ?? [])]) {
-    if (!ownerRuleIds.has(String(rule.rule_no))) out.push(renderRule(rule));
+    if (!(shared?.active.length ? alreadyRendered : ownerRuleIds).has(String(rule.rule_no))) out.push(renderRule(rule));
   }
   if (turn.rule_index) out.push("RULE INDEX (titles only):\n" + turn.rule_index.join("\n"));
   return out.join("\n\n");
