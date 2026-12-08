@@ -38,6 +38,7 @@ form { display: flex; gap: 8px; margin-top: 8px; }
 input, select { color: inherit; background: #1e171f; border: 1px solid var(--line); padding: 7px 10px; }
 input { min-width: 0; width: 100%; }
 #conversation { margin-top: 14px; overflow-wrap: anywhere; }
+#work-draft-list { overflow-wrap: anywhere; }
 #conversation p { padding: 9px 12px; margin: 5px 0; background: #211923; border-radius: 9px; }
 #conversation p[data-speaker="Tina"] { border-inline-start: 2px solid var(--pink); }
 details { border-top: 1px solid var(--line); margin-top: 14px; }
