@@ -33,9 +33,21 @@ test('recognizes a bare wake and explicit speech or typed punctuation', () => {
 
 test('skips mentions, quoted wakes, and similar names', () => {
   for (const input of [null, 'Hey Tina, ask Codex', 'I told her “Hey Codex, check”', '“Hey Codex, check”',
-    'HeyCodex, check', 'Hey Codexes', 'Hey Codex-team, check', 'Hey Codex’s status']) {
+    'Sure. “Hey Codex,” is the example.', 'I was going to say hey Codex, check.',
+    'Sure, tell me later. Hey Codex, check.', 'HeyCodex, check', 'Hey Codexes', 'Hey Codex-team, check', 'Hey Codex’s status']) {
     assert.equal(isCodexAddress(input), false, input);
   }
+});
+
+test('accepts an intentional wake after a short conversational acknowledgment', async () => {
+  const { room, calls } = fixture();
+  const spoken = 'Sure. Hey, Codex, whose voice are you using?';
+  assert.equal(readCodexAddress('Okay, yeah, hey Codex.'), null);
+  assert.equal(isCodexAddress('Okay, yeah, hey Codex.'), true);
+  assert.equal(readCodexAddress('Yes hey Codex tell me'), 'tell me');
+  assert.equal(readCodexAddress(spoken), 'whose voice are you using?');
+  await room.post(spoken, identity);
+  assert.equal(calls[0].body.p_message, 'whose voice are you using?');
 });
 
 test('sends signed, session-scoped input only to the isolated queue', async () => {

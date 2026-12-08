@@ -527,7 +527,7 @@ body.in:has(#budget-panel:not([hidden])) #live-library:has(#today-view:not([hidd
     <button id="behavior2-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Behavior loader v2</button>
     <button id="pointers-link" class="header-link" type="button" aria-controls="tina-dispatch-view" aria-expanded="false">Pointers, moments &amp; books</button>
     <a id="codex-tina-link" class="header-link" href="./codex-and-tina/" hidden>Codex &amp; Tina</a>
-    <a id="tina-face-talk-link" class="header-link" href="./simli-test/?turns=hands-free&amp;motion=head&amp;v=shared-room1" target="_blank" rel="noopener" hidden>Talk to Tina with her face</a>
+    <a id="tina-face-talk-link" class="header-link" href="./simli-test/?turns=hands-free&amp;motion=head&amp;v=codex-wake2" target="_blank" rel="noopener" hidden>Talk to Tina with her face</a>
     <a id="meet-tina-flow-link" class="header-link" href="/tina/app/signin-v1/">Meet Tina flow</a>
     <a id="toolbox-link" class="header-link" href="./toolkit/">Toolbox</a>
     <a class="header-link" href="./registry/">God Brain Registry</a>
@@ -735,8 +735,8 @@ var FACE_RETURN_KEY="tina_face_sign_in_return_v1";
 var faceReturnUrl=new URL(location.href);
 var faceReturnRoute=faceReturnUrl.searchParams.get("return");
 var faceReturnPaths={
-  "tina-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=0&v=shared-room1",
-  "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1&v=shared-room1"
+  "tina-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=0&v=codex-wake2",
+  "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1&v=codex-wake2"
 };
 if(!Object.hasOwn(faceReturnPaths,faceReturnRoute))faceReturnRoute=null;
 var faceReturnIntent=Boolean(faceReturnRoute||history.state?.tinaFaceSignIn===true),faceReturnCallback=false;

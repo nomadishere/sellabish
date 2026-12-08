@@ -6,7 +6,7 @@ import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
-import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=2';
+import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -25,6 +25,7 @@ const ui = Object.fromEntries([
   'portrait', 'prompt', 'room-sign-in', 'send', 'stage', 'start', 'status', 'stop', 'talk', 'video',
 ].map(id => [id, byId(id)]));
 const ear = byId('ear-mode');
+const codexWakeStatus = byId('codex-wake-status');
 const workDrafts = byId('work-drafts');
 const workDraftList = byId('work-draft-list');
 
@@ -173,6 +174,7 @@ let conversationOwner;
 let codexWakeTimer;
 let codexJob;
 let stopCodexSpeech;
+let reportedCodexVoice;
 const history = [];
 const wakeGate = window.createNamedWakeGate();
 const wakeRoute = 'face-preview';
@@ -245,6 +247,10 @@ function clearWake() {
 function clearCodexWake() {
   clearTimeout(codexWakeTimer);
   codexWakeTimer = undefined;
+  if (codexWakeStatus) {
+    codexWakeStatus.hidden = true;
+    codexWakeStatus.textContent = '';
+  }
 }
 
 function earStatus() {
@@ -469,6 +475,7 @@ ui.start.addEventListener('click', async () => {
   ui.face.disabled = true;
   ui.diagnostics.hidden = true;
   ui.log.replaceChildren();
+  reportedCodexVoice = undefined;
   status(usingPortrait ? 'Opening Tina’s portrait…' : 'Connecting Simli…');
   let local;
   let readyLabel = 'live Simli video';
@@ -618,7 +625,15 @@ function speakCodex(text, onFailure) {
   }, 2200);
   const timeout = setTimeout(cancel, 60000);
   stopCodexSpeech = cancel;
-  utterance.onstart = () => clearTimeout(startTimeout);
+  utterance.onstart = () => {
+    if (stopCodexSpeech !== cancel) return;
+    clearTimeout(startTimeout);
+    const playbackVoice = `${voice.name} (${voice.lang})`;
+    if (reportedCodexVoice !== playbackVoice) {
+      reportedCodexVoice = playbackVoice;
+      log(`Codex playback voice: ${playbackVoice}.`);
+    }
+  };
   utterance.onend = finish;
   utterance.onerror = () => {
     if (stopCodexSpeech !== cancel) return;
@@ -684,6 +699,10 @@ async function sendToCodex(text) {
       if (output && !turn) status(earMode === 'off' ? 'Tina is ready.' : earStatus());
     }, 15000);
     status('Listening for your Codex question.');
+    if (codexWakeStatus) {
+      codexWakeStatus.hidden = false;
+      codexWakeStatus.textContent = 'Ready for your Codex question.';
+    }
     return;
   }
   if (wakeGate.isQuietCue(request, 'Codex')) {

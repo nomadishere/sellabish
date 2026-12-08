@@ -1,6 +1,6 @@
 const maxBodyLength = 2000;
 const maxContextLength = 750;
-const address = /^hey(?:\s*,\s*|\s+)codex(?=$|[\s,.:;!?…–—])/iu;
+const address = /^(?:(?:sure|okay|ok|yes|yeah|yep|right|alright|all right)[,.!?]*\s+){0,2}hey(?:\s*,\s*|\s+)codex(?=$|[\s,.:;!?…–—])/iu;
 const separators = /^[\s,.:;!?…–—-]+/u;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const receiptStates = new Set(['pending', 'claimed', 'replied', 'failed', 'quiet', 'hold']);
