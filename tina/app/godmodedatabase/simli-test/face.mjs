@@ -588,12 +588,19 @@ function speakCodex(text, onFailure) {
   const finish = () => {
     if (stopCodexSpeech !== cancel) return;
     stopCodexSpeech = undefined;
+    clearTimeout(startTimeout);
     clearTimeout(timeout);
     resume();
   };
   const cancel = () => { finish(); synth.cancel(); };
+  const startTimeout = setTimeout(() => {
+    if (stopCodexSpeech !== cancel) return;
+    cancel();
+    onFailure?.();
+  }, 2200);
   const timeout = setTimeout(cancel, 60000);
   stopCodexSpeech = cancel;
+  utterance.onstart = () => clearTimeout(startTimeout);
   utterance.onend = finish;
   utterance.onerror = () => {
     if (stopCodexSpeech !== cancel) return;
