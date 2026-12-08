@@ -15,8 +15,11 @@ def load_listener():
 listener = load_listener()
 
 
-def row(state, assignment_id="13"):
-    return {"state": state, "assignment_id": assignment_id}
+def row(state, assignment_id="13", generation=0):
+    value = {"state": state, "assignment_id": assignment_id}
+    if state == "waiting":
+        value["resume_retries"] = generation
+    return value
 
 
 class ReleaseListenerTests(unittest.TestCase):
@@ -62,6 +65,28 @@ class ReleaseListenerTests(unittest.TestCase):
         self.assertEqual(state, {"assignment_id": "13", "state": "deadline_reached", "last_state": "waiting"})
         self.assertEqual(actions, [("execute", "13"), ("execute", "13")])
 
+    def test_one_pre_start_retry_uses_same_id_and_next_generation(self):
+        first = row("waiting")
+        retry = row("waiting", generation=1)
+        states = [first, first, retry, retry, retry, row("running"),
+                  row("awaiting_verification"), row("awaiting_verification"), row("verified")]
+        state, actions = self.simulate(states)
+        self.assertEqual(state, row("verified"))
+        self.assertEqual(actions, [("execute", "13"), ("execute", "13"), ("verify", "13")])
+
+    def test_recorded_turn_and_generation_regression_never_replay(self):
+        blocked = row("execution_retry_blocked")
+        state, actions = self.simulate([row("waiting"), row("waiting"), blocked])
+        self.assertEqual(state, blocked)
+        self.assertEqual(actions, [("execute", "13")])
+        retry = row("waiting", generation=1)
+        state, actions = self.simulate([row("running"), retry])
+        self.assertEqual(state, blocked)
+        self.assertEqual(actions, [])
+        state, actions = self.simulate([retry, retry, row("waiting")])
+        self.assertEqual(state, blocked)
+        self.assertEqual(actions, [("execute", "13")])
+
     def test_executor_receives_only_the_pinned_assignment(self):
         command = listener.subprocess.CompletedProcess(
             [], 0, '{"assignment_id":13,"claimed":true,"phase":"execute"}\n', "",
@@ -78,7 +103,8 @@ class ReleaseListenerTests(unittest.TestCase):
         for data in ({"state": "waiting", "assignment_id": 13},
                      {"state": "all", "assignment_id": "13"},
                      {"state": "waiting", "assignment_id": "9223372036854775808"},
-                     {"state": "waiting", "assignment_id": "13", "scope": "Leak"}):
+                     {"state": "waiting", "assignment_id": "13", "scope": "Leak"},
+                     row("waiting", generation=True), row("waiting", generation=2)):
             with self.assertRaises(RuntimeError):
                 listener.read_target(data)
 

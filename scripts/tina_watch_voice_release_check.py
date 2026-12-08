@@ -12,20 +12,29 @@ import time
 STATUS_RPC = "gm_tina_voice_release_check_worker_status"
 PHASES = {"waiting": "execute", "awaiting_verification": "verify"}
 TRANSIENT = {"claimed", "running", "verifying"}
-TERMINAL = {"verified", "failed", "stopped", "verification_blocked"}
+TERMINAL = {"verified", "failed", "stopped", "verification_blocked", "execution_retry_blocked"}
 
 
 def read_target(value):
     if value is None:
         return None
     states = PHASES.keys() | TRANSIENT | TERMINAL
-    if not isinstance(value, dict) or set(value) != {"assignment_id", "state"}:
+    if not isinstance(value, dict):
         raise RuntimeError("Invalid exact release check receipt.")
-    assignment_id, state = value["assignment_id"], value["state"]
+    state = value.get("state")
+    fields = {"assignment_id", "state"}
+    if state == "waiting":
+        fields.add("resume_retries")
+    if set(value) != fields:
+        raise RuntimeError("Invalid exact release check receipt.")
+    assignment_id = value["assignment_id"]
     if (not isinstance(assignment_id, str) or not re.fullmatch(r"[1-9][0-9]{0,18}", assignment_id)
             or int(assignment_id) > 2**63 - 1 or not isinstance(state, str) or state not in states):
         raise RuntimeError("Invalid exact release check state or assignment ID.")
-    return assignment_id, state
+    generation = value.get("resume_retries")
+    if state == "waiting" and (type(generation) is not int or generation not in (0, 1)):
+        raise RuntimeError("Invalid exact release check retry generation.")
+    return assignment_id, state, generation
 
 
 def run_phase(runner, dispatcher_dir, phase, assignment_id):
@@ -54,21 +63,30 @@ def listen(read, operate, *, seconds, interval, now=time.monotonic, sleep=time.s
     assignment_id = None
     last_state = None
     claimed_phases = set()
+    latest_execute_generation = 0
+    recorded_execution = False
     while now() < deadline:
         target = read_target(read())
         if target is None:
             if assignment_id is not None:
                 return {"assignment_id": assignment_id, "state": "target_unavailable"}
         else:
-            current_id, last_state = target
+            current_id, last_state, generation = target
             if assignment_id is None:
                 assignment_id = current_id
             elif assignment_id != current_id:
                 return {"assignment_id": assignment_id, "state": "target_changed"}
             if last_state in TERMINAL:
                 return {"assignment_id": assignment_id, "state": last_state}
+            if last_state in {"running", "awaiting_verification", "verifying"}:
+                recorded_execution = True
             phase = PHASES.get(last_state)
-            if phase and phase not in claimed_phases and now() < deadline:
+            if phase == "execute":
+                if recorded_execution or generation < latest_execute_generation:
+                    return {"assignment_id": assignment_id, "state": "execution_retry_blocked"}
+                latest_execute_generation = generation
+            claim = (phase, generation)
+            if phase and claim not in claimed_phases and now() < deadline:
                 # Recheck the token-gated projection before invoking an existing
                 # exact claim, including when the dispatcher was previously busy.
                 confirmed = read_target(read())
@@ -77,7 +95,7 @@ def listen(read, operate, *, seconds, interval, now=time.monotonic, sleep=time.s
                 if confirmed[0] != assignment_id:
                     return {"assignment_id": assignment_id, "state": "target_changed"}
                 if confirmed == target and now() < deadline and operate(phase, assignment_id):
-                    claimed_phases.add(phase)
+                    claimed_phases.add(claim)
         remaining = deadline - now()
         if remaining > 0:
             sleep(min(interval, remaining))

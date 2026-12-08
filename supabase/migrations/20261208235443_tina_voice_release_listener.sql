@@ -39,9 +39,13 @@ begin
 
     -- A scalar subquery also fails closed if several rows meet the exact
     -- contract. Do not select a fallback from the existing dispatcher queue.
-    select (select jsonb_build_object(
+    select (select pg_catalog.jsonb_strip_nulls(jsonb_build_object(
         'assignment_id', s.id::text,
+        'resume_retries', case when s.state = 'waiting' and s.turn_id is null
+            and s.resume_retries in (0, 1) then s.resume_retries end,
         'state', case
+            when s.state = 'waiting' and (s.turn_id is not null
+                or s.resume_retries is null or s.resume_retries not in (0, 1)) then 'execution_retry_blocked'
             when s.state <> 'completed' then s.state
             when s.verification_state = 'verified' and s.verified_at is not null
                 and nullif(pg_catalog.btrim(s.turn_id), '') is not null
@@ -53,7 +57,7 @@ begin
                 and nullif(pg_catalog.btrim(s.turn_id), '') is not null then 'awaiting_verification'
             else 'verification_blocked'
         end
-    )
+    ))
     from tina_private.project_dispatch_run r
     join tina_private.project_dispatch_successor s on s.run_id = r.id
     join tina_private.project_dispatch_manager m
