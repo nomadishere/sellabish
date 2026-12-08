@@ -1,7 +1,7 @@
 import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=codex-room2';
-import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room1';
+import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room4';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';

@@ -6,6 +6,7 @@ const minimumSamples = 2 * sampleRate;
 const maxFrames = 150;
 const preRollFrames = 5;
 const quietFrames = 6;
+const muteGraceMs = 1200;
 const speechRms = 0.014;
 const failureMessage = 'The speech service could not transcribe that turn. Try speaking again.';
 
@@ -115,12 +116,23 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
     if (!active) return;
     const run = active;
     active = undefined;
+    clearTimeout(run.muteTimer);
     clearClip(run, run.clip);
     run.media?.getTracks().forEach(track => track.stop());
     run.source?.disconnect();
     run.node?.disconnect();
     if (run.context && run.context.state !== 'closed') void run.context.close().catch(() => {});
     onState('idle', message);
+  }
+
+  function watchMute(run) {
+    clearTimeout(run.muteTimer);
+    if (active !== run || run.pauses || !run.media?.getAudioTracks().some(track => track.muted)) return;
+    run.muteTimer = setTimeout(() => {
+      if (active === run && !run.pauses && run.media.getAudioTracks().some(track => track.muted)) {
+        stop('The microphone is muted. Choose a listening mode to reconnect.');
+      }
+    }, muteGraceMs);
   }
 
   async function start() {
@@ -150,11 +162,14 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
       source.connect(node);
       for (const track of run.media.getTracks()) {
         track.enabled = !run.pauses;
+        track.addEventListener('mute', () => watchMute(run));
+        track.addEventListener('unmute', () => watchMute(run));
         track.addEventListener('ended', () => {
           if (active === run) stop('The microphone disconnected. Choose a listening mode to reconnect.');
         });
       }
       onState(run.pauses ? 'paused' : 'listening');
+      watchMute(run);
     } catch (error) {
       if (active !== run) return;
       const denied = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError';
@@ -166,6 +181,7 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
     const run = active;
     if (!run) return () => {};
     if (++run.pauses === 1) {
+      clearTimeout(run.muteTimer);
       clearClip(run, run.clip);
       run.preRoll.length = 0;
       run.speechFrames = 0;
@@ -179,6 +195,7 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
       if (--run.pauses) return;
       run.media?.getTracks().forEach(track => { track.enabled = true; });
       if (run.node) onState('listening');
+      watchMute(run);
     };
   }
 
