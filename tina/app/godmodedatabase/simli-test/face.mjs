@@ -1,11 +1,12 @@
 import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=portrait7';
-import { createAmbientMicrophone } from './ambient-microphone.mjs?v=portrait16';
+import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room1';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
+import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=1';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -14,6 +15,7 @@ const handsFree = options.get('turns') === 'hands-free';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
+const codexRoom = options.get('codexRoom') === '1' ? createCodexRoom({ api, signedHeaders }) : null;
 const conversationId = 'da93f4e2-21d9-4044-89fc-a80b279c6a36';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
 const byId = id => document.getElementById(id);
@@ -151,12 +153,19 @@ let wakeTimer;
 let screenLock;
 let listeningRevision = 0;
 let conversationOwner;
+let codexWakeTimer;
+let codexJob;
+let stopCodexSpeech;
 const history = [];
 const wakeGate = window.createNamedWakeGate();
 const wakeRoute = 'face-preview';
 const quietStatus = 'Tina is quiet. Say or type “Hey Tina” to resume.';
-const listeningStatus = 'Listening for “Hey Tina.”';
+const listeningStatus = codexRoom ? 'Listening for “Hey Tina” or “Hey Codex.”' : 'Listening for “Hey Tina.”';
 const maxHistory = 80;
+if (codexRoom) {
+  ui.message.labels[0].textContent = 'Message Tina or Codex';
+  byId('listening-help').textContent = 'In Wake-only, say “Hey Tina” or “Hey Codex.” Detected speech goes to the speech service. Listening stops when this page is hidden.';
+}
 async function getSpeechToken(signal) {
   const headers = await signedHeaders();
   const response = await fetch(functions + '/tina-voice?op=token', {
@@ -216,6 +225,11 @@ function clearWake() {
   wakeTimer = undefined;
 }
 
+function clearCodexWake() {
+  clearTimeout(codexWakeTimer);
+  codexWakeTimer = undefined;
+}
+
 function earStatus() {
   if (earMode === 'wake-only') return wakeTimer ? 'Go ahead. I’m listening.' : listeningStatus;
   return wakeGate.isQuiet(wakeRoute) ? quietStatus : 'Listening. Pause when you finish.';
@@ -238,6 +252,10 @@ const ambient = createAmbientMicrophone({
   },
   onTranscript(text) {
     if (earMode === 'off' || !output) return;
+    if (codexRoom && codexAddressed(text)) {
+      void sendMessage(text, { fromAmbient: true });
+      return;
+    }
     if (earMode === 'open') {
       void sendMessage(text, { fromAmbient: true });
       return;
@@ -267,6 +285,7 @@ function stopListening(message = '') {
   listeningRevision++;
   earMode = 'off';
   clearWake();
+  clearCodexWake();
   ambient.stop();
   const previous = screenLock;
   screenLock = undefined;
@@ -365,12 +384,15 @@ function interrupt() {
   turn = null;
   output?.clearBuffer();
   output?.cancelNod?.();
+  stopCodexSpeech?.();
   updatePortraitListening();
 }
 
 async function stopSession(message = 'Session stopped.') {
   const old = output;
   interrupt();
+  codexJob?.controller?.abort();
+  codexJob = undefined;
   output = null;
   modeSession = undefined;
   stopListening();
@@ -423,6 +445,7 @@ async function openSimli(selected, headers) {
 }
 
 ui.start.addEventListener('click', async () => {
+  if (codexRoom) window.speechSynthesis?.getVoices();
   const selected = ui.face.value;
   const usingPortrait = selected === 'portrait';
   ui.start.disabled = true;
@@ -530,22 +553,151 @@ function restoreConversation(owner) {
     for (const entry of saved.slice(-maxHistory)) {
       if (!['user', 'assistant'].includes(entry?.role) || typeof entry.content !== 'string' || !entry.content.trim()) continue;
       const content = entry.content.slice(0, 8000);
-      history.push({ role: entry.role, content });
-      addLine(entry.role === 'user' ? 'You' : 'Tina', content);
+      const speaker = entry.role === 'user' ? 'You' : entry.speaker === 'Codex' ? 'Codex' : 'Tina';
+      history.push({ role: entry.role, content, speaker });
+      addLine(speaker, content);
     }
   } catch { /* A fresh conversation still works when this browser disables storage. */ }
 }
 
-function saveLine(role, content) {
-  history.push({ role, content });
+function saveLine(role, content, speaker = role === 'user' ? 'You' : 'Tina') {
+  history.push({ role, content, speaker });
   if (history.length > maxHistory) history.splice(0, history.length - maxHistory);
   try { localStorage.setItem(conversationKey(), JSON.stringify(history)); } catch {}
+}
+
+function codexAddressed(text) {
+  if (isCodexAddress(text)) return true;
+  if (/^hey[\s,]+tina\b/i.test(text)) clearCodexWake();
+  return codexWakeTimer !== undefined;
+}
+
+function speakCodex(text) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || turn || micState !== 'idle' ||
+      ambient.hasSpeechInProgress() || document.hidden) return false;
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices().filter(voice => voice.localService && /^en\b/i.test(voice.lang));
+  const voice = voices.find(voice => voice.lang === 'en-GB') || voices[0];
+  if (!voice) return false;
+  stopCodexSpeech?.();
+  const resume = ambient.pause();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  const finish = () => {
+    if (stopCodexSpeech !== cancel) return;
+    stopCodexSpeech = undefined;
+    resume();
+  };
+  const cancel = () => { finish(); synth.cancel(); };
+  stopCodexSpeech = cancel;
+  utterance.onend = utterance.onerror = finish;
+  try { synth.speak(utterance); } catch { finish(); return false; }
+  return true;
+}
+
+async function pollCodex(job, receipt) {
+  const signal = job.controller.signal;
+  while (!signal.aborted && codexJob === job) {
+    const status = await codexRoom.poll(receipt, { signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]) });
+    if (status.state === 'replied') {
+      job.caption.textContent = status.reply;
+      saveLine('assistant', status.reply, 'Codex');
+      if (!speakCodex(status.reply) && window.speechSynthesis) {
+        const play = document.createElement('button');
+        play.className = 'secondary';
+        play.type = 'button';
+        play.textContent = 'Play Codex reply';
+        play.addEventListener('click', () => {
+          if (!output || turn) return;
+          microphone.cancel();
+          if (output && speakCodex(status.reply)) play.remove();
+          else statusMessageForCodexPlayback();
+        });
+        job.caption.after(play);
+      }
+      codexJob = undefined;
+      return;
+    }
+    if (!['pending', 'claimed'].includes(status.state)) {
+      job.caption.textContent = 'Codex could not take this turn.';
+      codexJob = undefined;
+      return;
+    }
+    job.caption.textContent = status.state === 'claimed' ? 'Codex is working.' : 'Waiting for Codex.';
+    await new Promise(resolve => setTimeout(resolve, 2500));
+  }
+}
+
+function statusMessageForCodexPlayback() {
+  status('Codex’s reply is available in the conversation. Audio could not start.');
+}
+
+async function sendToCodex(text) {
+  clearWake();
+  const addressed = isCodexAddress(text) ? text : 'Hey Codex, ' + text;
+  clearCodexWake();
+  if (!readCodexAddress(addressed)) {
+    codexWakeTimer = setTimeout(() => {
+      clearCodexWake();
+      if (output && !turn) status(earMode === 'off' ? 'Tina is ready.' : earStatus());
+    }, 15000);
+    status('Listening for your Codex question.');
+    return;
+  }
+  if (codexJob?.controller) {
+    status('Codex already has a turn in progress.');
+    return;
+  }
+  if (codexJob && codexJob.text !== addressed) {
+    status('Retry the original Codex request or stop this session.');
+    return;
+  }
+  if (!codexJob) {
+    const context = history.slice(-4).map(({ speaker, content }) => `${speaker}: ${[...content].slice(0, 145).join('')}`).join('\n');
+    addLine('You', text);
+    saveLine('user', text);
+    codexJob = { text: addressed, context, requestId: crypto.randomUUID(), caption: addLine('Codex', 'Connecting to Codex…') };
+  }
+  const job = codexJob;
+  const controller = job.controller = new AbortController();
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
+  try {
+    const { codex } = await codexRoom.getCapabilities({ signal });
+    if (!codex) {
+      job.caption.textContent = 'Codex is unavailable for this room.';
+      codexJob = undefined;
+      return;
+    }
+    if (!job.receipt) {
+      const action = await codexRoom.admit(job.text, { conversationId, signal });
+      if (action !== 'reply') {
+        job.caption.textContent = 'Codex is quiet.';
+        codexJob = undefined;
+        return;
+      }
+      job.receipt = await codexRoom.post(job.text, { requestId: job.requestId, context: job.context, signal });
+    }
+    void pollCodex(job, job.receipt).catch(() => markCodexRetry(job));
+  } catch {
+    markCodexRetry(job);
+  }
+}
+
+function markCodexRetry(job) {
+  if (codexJob !== job || job.controller.signal.aborted) return;
+  job.controller = undefined;
+  job.caption.textContent = 'Could not confirm the Codex connection. Repeat the same request to retry.';
 }
 
 async function sendMessage(value, { waitForPlayback = false, fromComposer = false, fromAmbient = false, displayText } = {}) {
   const message = value.trim();
   const target = output;
   if (!message || !target) return;
+  if (codexRoom && codexAddressed(message)) {
+    await sendToCodex(message);
+    return;
+  }
   const action = wakeGate.commit(wakeRoute, message, 'Tina');
   if (action !== 'reply') {
     if (action === 'quiet') {
@@ -566,7 +718,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   const request = new AbortController();
   turn = request;
   updatePortraitListening();
-  const recent = history.slice(-8);
+  const recent = history.slice(-8).map(({ role, content, speaker }) => ({
+    role, content: speaker === 'Codex' ? 'Codex (room participant): ' + content : content,
+  }));
   addLine('You', displayText || message);
   saveLine('user', displayText || message);
   const caption = addLine('Tina', '…');
@@ -670,6 +824,7 @@ ui.prompt.addEventListener('submit', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  stopCodexSpeech?.();
   if (earMode !== 'off') stopListening('Microphone off while this page is hidden. Choose a mode to resume.');
   if (micState !== 'idle') microphone.cancel('Microphone stopped while this page is hidden.');
 });

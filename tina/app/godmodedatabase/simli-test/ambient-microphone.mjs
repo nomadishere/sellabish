@@ -182,5 +182,8 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
     };
   }
 
-  return { start, stop, pause };
+  return {
+    start, stop, pause,
+    hasSpeechInProgress() { return Boolean(active?.clip || active?.speechFrames); },
+  };
 }
