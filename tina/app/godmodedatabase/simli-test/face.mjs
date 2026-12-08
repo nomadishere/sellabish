@@ -292,6 +292,7 @@ ui.eye.addEventListener('click', () => {
   const shown = ui.eye.getAttribute('aria-pressed') !== 'true';
   ui.eye.setAttribute('aria-pressed', String(shown));
   ui.stage.hidden = !shown;
+  output?.showPose?.(shown);
 });
 
 ui.talk.addEventListener('click', () => {
@@ -385,9 +386,11 @@ ui.start.addEventListener('click', async () => {
       local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.resetMouth();
         else face?.setMouth(openness, roundness);
+        pose?.setSpeaking(true);
         pose?.refresh('mouth');
       }, () => {
         face?.resetMouth();
+        pose?.setSpeaking(false);
         pose?.refresh('mouth');
       });
       const [, account] = await Promise.all([
@@ -402,7 +405,7 @@ ui.start.addEventListener('click', async () => {
       ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
       if (motion === 'head' && face.supportsBlink) {
         try {
-          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait9');
+          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait17');
           pose = createPortraitPose(ui.portrait, reducedMotion);
         } catch {
           // Keep the voice-driven portrait available if the optional pose renderer fails.
@@ -416,6 +419,7 @@ ui.start.addEventListener('click', async () => {
         ...local,
         type: 'portrait',
         nod: pose?.nod,
+        showPose: pose?.setVisible,
         stop() {
           stopBlink?.();
           pose?.stop();

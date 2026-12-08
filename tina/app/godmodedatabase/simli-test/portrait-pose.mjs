@@ -127,43 +127,74 @@ export function createPortraitPose(source, reducedMotion) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   source.after(canvas);
 
+  const idleFrameMs = 1000 / 24;
   let frame = 0;
   let nodAt = null;
+  let idleSince;
+  let idleWeight = 0;
+  let lastPaint;
   let side = 1;
   let eyesChanged = true;
   let mouthChanged = true;
   let stopped = false;
+  let speaking = false;
+  let visible = !source.parentElement.hidden;
+
+  function canAnimate() {
+    return !stopped && visible && !document.hidden && !reducedMotion.matches;
+  }
 
   function schedule() {
-    if (!frame && !stopped && !document.hidden && !reducedMotion.matches) {
+    if (!frame && canAnimate()) {
       frame = requestAnimationFrame(paint);
     }
   }
 
   function paint(timestamp) {
     frame = 0;
+    if (!canAnimate()) return;
+    const elapsed = lastPaint === undefined ? 0 : timestamp - lastPaint;
+    const idleTarget = speaking ? 0 : 1;
+    const keepMoving = !speaking || idleWeight !== idleTarget;
+    if (!eyesChanged && !mouthChanged && nodAt === null && elapsed < idleFrameMs) {
+      if (keepMoving) schedule();
+      return;
+    }
     if (eyesChanged) eyes.upload(gl);
     if (mouthChanged) mouth.upload(gl);
     eyesChanged = false;
     mouthChanged = false;
+    lastPaint = timestamp;
+    idleSince ??= timestamp;
+    const step = Math.min(elapsed, 65) / 550;
+    idleWeight = speaking ? Math.max(0, idleWeight - step) : Math.min(1, idleWeight + step);
+    const blend = idleWeight * idleWeight * (3 - 2 * idleWeight);
+    const seconds = (timestamp - idleSince) / 1000;
     const progress = nodAt === null ? 1 : Math.min(1, Math.max(0, (timestamp - nodAt) / 1150));
     const envelope = progress === 1 ? 0 : Math.sin(Math.PI * progress) ** 2;
-    gl.uniform3f(pose, side * .056 * envelope, -.058 * envelope, side * .018 * envelope);
+    gl.uniform3f(pose,
+      blend * .12 * Math.sin(seconds * .57) + side * .056 * envelope,
+      blend * .055 * Math.sin(seconds * .43) - .058 * envelope,
+      blend * .032 * Math.sin(seconds * .36) + side * .018 * envelope,
+    );
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 2);
     source.hidden = true;
     canvas.hidden = false;
-    if (progress < 1) schedule();
-    else nodAt = null;
+    if (progress === 1) nodAt = null;
+    if (nodAt !== null || !speaking || idleWeight !== idleTarget) schedule();
   }
 
   function updateVisibility() {
     eyesChanged = true;
     mouthChanged = true;
-    if (!document.hidden && !reducedMotion.matches) {
+    if (canAnimate()) {
       schedule();
       return;
     }
     nodAt = null;
+    idleSince = undefined;
+    idleWeight = 0;
+    lastPaint = undefined;
     cancelAnimationFrame(frame);
     frame = 0;
     canvas.hidden = true;
@@ -200,10 +231,19 @@ export function createPortraitPose(source, reducedMotion) {
       schedule();
     },
     nod() {
-      if (stopped || document.hidden || reducedMotion.matches || nodAt !== null) return;
+      if (!canAnimate() || nodAt !== null) return;
       side *= -1;
       nodAt = performance.now();
       schedule();
+    },
+    setSpeaking(active) {
+      if (speaking === active) return;
+      speaking = active;
+      schedule();
+    },
+    setVisible(shown) {
+      visible = shown;
+      updateVisibility();
     },
     stop,
   };
