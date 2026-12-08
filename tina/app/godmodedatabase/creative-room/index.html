@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
 <link rel="stylesheet" href="./room.css?v=8">
+<link rel="stylesheet" href="./worker-board.css?v=1">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
 <header id="dock" aria-label="Creative Room conversation">
@@ -20,6 +21,7 @@
     <button id="roomHome" class="pill small" type="button" aria-controls="board" aria-pressed="true">Rounds</button>
     <button id="fashionOpen" class="pill small" type="button" aria-controls="fashion" aria-pressed="false">Fashion engine</button>
     <button id="viralOpen" class="pill small" type="button" aria-controls="viral" aria-pressed="false">Viral video engine</button>
+    <button id="workersOpen" class="pill small" type="button" aria-controls="workers" aria-pressed="false">Workers</button>
   </nav>
   <div id="log" aria-live="polite"></div>
   <form id="chatForm" autocomplete="off">
@@ -130,12 +132,26 @@
     </section>
   </div>
 </section>
+<section id="workers" class="engine" aria-labelledby="workersH" hidden>
+  <div class="vcard">
+    <button id="workersClose" class="pill small engine-close" type="button">Back to rounds</button>
+    <h2 id="workersH">Workers</h2>
+    <p>Saved checkpoints for this run. The dispatcher shows live turns it manages.</p>
+    <div class="worker-top">
+      <button id="workerRefresh" class="pill small" type="button">Refresh checkpoint</button>
+      <a class="pill small" href="../codex-and-tina/">Dispatcher and turn receipts</a>
+    </div>
+    <p id="workerStatus" role="status"></p>
+    <p id="workerStale" role="status" hidden></p>
+    <div id="workerSnapshot" class="worker-cards"></div>
+  </div>
+</section>
 <section id="gate" hidden>
   <h1>Creative Room</h1>
   <p>Sign in to God Mode first, then come back here.</p>
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=13"></script>
+<script type="module" src="./room.js?v=14"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

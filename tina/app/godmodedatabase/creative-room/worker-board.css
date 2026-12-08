@@ -1,0 +1,9 @@
+.worker-top{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin-block:.9rem}
+.worker-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.75rem}
+.worker-card{min-width:0;padding:1rem;border:1px solid #8d745544;background:#201a16;border-radius:.8rem}
+.worker-card h3{margin:0 0 .3rem;color:#f5e3c7;font-size:1.1rem}
+.worker-card p{margin:.45rem 0}
+.worker-state{color:#e8ca97;font-weight:650}
+.worker-card dl{display:grid;gap:.2rem;margin:.8rem 0 0}
+.worker-card dt{margin-top:.4rem;color:#dbc7b2;font-weight:650}
+.worker-card dd{margin:0;color:#eee3d7;overflow-wrap:anywhere}

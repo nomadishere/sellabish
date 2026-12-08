@@ -1,3 +1,4 @@
+import { connectWorkerBoard } from './worker-board.js?v=1';
 // Creative Room: Alex and Woz, Tina at the top, the board below. Source of truth is the God brain.
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
@@ -755,7 +756,11 @@ $('viralSourceIdeas').onclick = () => {
   selectViralView('viralIdeas');
   viralViews.find((button) => button.dataset.viralView === 'viralIdeas').focus();
 };
-const workspaceButtons = { board: 'roomHome', fashion: 'fashionOpen', viral: 'viralOpen' };
+const loadWorkerBoard = connectWorkerBoard(async () => {
+  if (!S.me || !$('gate').hidden) return null;
+  return JSON.parse(await rpc('room_night_worker_snapshot', {}));
+});
+const workspaceButtons = { board: 'roomHome', fashion: 'fashionOpen', viral: 'viralOpen', workers: 'workersOpen' };
 function openWorkspace(workspace) {
   if (!S.me || !$('gate').hidden || S.workspace === workspace) return;
   if (S.workspace === 'viral') ideasPoll(false);
@@ -766,6 +771,7 @@ function openWorkspace(workspace) {
     $(button).setAttribute('aria-pressed', String(isActive));
   }
   if (workspace === 'fashion') showFashionProduct();
+  if (workspace === 'workers') loadWorkerBoard();
   if (workspace === 'viral') {
     const selected = viralViews.find((button) => button.getAttribute('aria-pressed') === 'true');
     selectViralView(selected.dataset.viralView);
@@ -774,7 +780,7 @@ function openWorkspace(workspace) {
 for (const [workspace, button] of Object.entries(workspaceButtons)) {
   $(button).onclick = () => openWorkspace(workspace);
 }
-for (const button of ['fashionClose', 'viralClose']) {
+for (const button of ['fashionClose', 'viralClose', 'workersClose']) {
   $(button).onclick = () => {
     openWorkspace('board');
     $('roomHome').focus();
