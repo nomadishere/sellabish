@@ -62,6 +62,44 @@ function signal(id, connected, label, pulse = false) {
   }
 }
 
+const v5Bucket = "bucket-tina-awakens-v5";
+const v5TaskFields = [
+  ["owner", "Owner"], ["next_action", "Next action"], ["release", "Release"],
+  ["acceptance", "Acceptance"], ["evidence", "Evidence"]
+];
+
+function taskText(value) {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
+function appendV5Tasks(parent, tasks, expanded) {
+  if (!Array.isArray(tasks) || !tasks.length) return;
+  appendText(parent, "h3", "Tasks");
+  const list = document.createElement("div");
+  list.style.paddingInlineStart = "0.75rem";
+  for (const task of tasks) {
+    if (!task || typeof task !== "object" || Array.isArray(task)) continue;
+    const number = taskText(task.number);
+    const title = taskText(task.title) || "Untitled task";
+    const status = taskText(task.status) || "Status not recorded";
+    const detail = document.createElement("details");
+    detail.dataset.v5Task = number;
+    detail.open = Boolean(number && expanded.has(number));
+    const summary = appendText(detail, "summary", number ? number + ". " + title : title);
+    appendText(summary, "span", " · " + status);
+    for (const [field, label] of v5TaskFields) {
+      const text = taskText(task[field]);
+      if (!text) continue;
+      const description = appendText(detail, "p", label + " · " + text);
+      description.style.whiteSpace = "pre-wrap";
+    }
+    list.append(detail);
+  }
+  parent.append(list);
+}
+
 function draw(items) {
   const groups = new Map([
     ["Approval Bucket", []], ["Approved plans", []], ["In Motion", []],
@@ -79,7 +117,8 @@ function draw(items) {
     else if (item.plan_status === "approved") group = "Approved plans";
     groups.get(group).push(item);
   }
-  const expanded = new Set(Array.from(board.querySelectorAll("details[open]"), node => node.dataset.key));
+  const expanded = new Set(Array.from(board.querySelectorAll("details[data-key][open]"), node => node.dataset.key));
+  const expandedV5 = new Set(Array.from(board.querySelectorAll("details[data-v5-task][open]"), node => node.dataset.v5Task));
   board.replaceChildren();
   for (const [label, records] of groups) {
     const section = document.createElement("section");
@@ -93,6 +132,7 @@ function draw(items) {
       if (record.owner) appendText(detail, "p", "Owner · " + record.owner);
       if (record.text) appendText(detail, "p", record.text);
       if (record.disposition) appendText(detail, "p", record.disposition);
+      if (record.key === v5Bucket) appendV5Tasks(detail, record.tasks, expandedV5);
       section.append(detail);
     }
     board.append(section);
