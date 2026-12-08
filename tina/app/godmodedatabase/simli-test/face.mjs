@@ -1090,6 +1090,8 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   saveLine('user', displayText || message);
   const caption = addLine('Tina', '…');
   const began = performance.now();
+  const archiveSetting = options.get('archivePilot');
+  const archiveTurn = archiveSetting === '1' || (archiveSetting !== '0' && fromComposer);
   const resample = resampleForSimli();
   let reply = '';
   let gotAudio = false;
@@ -1105,7 +1107,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         dynamic_modes_pilot: true, mode_session: modeSession, mode_surface: 'face',
         work_drafts_pilot: true, work_request_id: crypto.randomUUID(),
-        ...(new URLSearchParams(location.search).get('archivePilot') === '1' && {
+        ...(archiveTurn && {
           commit_room_turn: true, room_input: fromComposer ? 'text' : 'voice',
         }),
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
