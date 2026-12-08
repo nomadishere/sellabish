@@ -731,6 +731,38 @@ function syncTinaHeaderHeight(){
 (function(){
 if(location.hash==="#project-board"){location.replace("./codex-and-tina/");return}
 var U="https://cstozxwrwbaufyzbetba.supabase.co",K="sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO",SK="godmode_session_v1";
+var FACE_RETURN_KEY="tina_face_sign_in_return_v1";
+var faceReturnUrl=new URL(location.href);
+var faceReturnRoute=faceReturnUrl.searchParams.get("return");
+var faceReturnPaths={
+  "tina-face":"./simli-test/?turns=hands-free&motion=head",
+  "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1"
+};
+if(!Object.hasOwn(faceReturnPaths,faceReturnRoute))faceReturnRoute=null;
+var faceReturnIntent=Boolean(faceReturnRoute||history.state?.tinaFaceSignIn===true),faceReturnCallback=false;
+if(faceReturnRoute){
+  try{
+    sessionStorage.setItem(FACE_RETURN_KEY,JSON.stringify({route:faceReturnRoute,until:Date.now()+20*60*1000}));
+    faceReturnUrl.searchParams.delete("return");
+    history.replaceState(Object.assign({},history.state,{tinaFaceSignIn:true}),"",faceReturnUrl);
+  }catch(error){}
+}
+function takeFaceReturn(){
+  if(!faceReturnIntent&&!faceReturnCallback)return null;
+  faceReturnIntent=false;faceReturnCallback=false;
+  var route=faceReturnRoute;faceReturnRoute=null;
+  try{
+    if(history.state?.tinaFaceSignIn===true)history.replaceState(Object.assign({},history.state,{tinaFaceSignIn:false}),"");
+    var marker=sessionStorage.getItem(FACE_RETURN_KEY);
+    sessionStorage.removeItem(FACE_RETURN_KEY);
+    var saved=JSON.parse(marker||"null");
+    if(saved&&saved.until>Date.now()&&Object.hasOwn(faceReturnPaths,saved.route))return faceReturnPaths[saved.route];
+  }catch(error){}
+  return route?faceReturnPaths[route]:null;
+}
+function clearAbandonedFaceReturn(){
+  if(!faceReturnIntent)try{sessionStorage.removeItem(FACE_RETURN_KEY)}catch(error){}
+}
 var DEF="da93f4e2-21d9-4044-89fc-a80b279c6a36",AG=["Tina","Ryan","Izzy","Waz"];
 var S=null,me=null,conv=DEF,convs=[],chats=[],saved=null,target="Tina",lastId=0,firstLoad=true;
 var sound=ls("gm_snd")!=="0",talking=false,dictating=false,recog=null,mr=null,chunks=[];
@@ -876,6 +908,8 @@ function enter(){
   }).then(function(a){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;
+    var faceReturn=takeFaceReturn();
+    if(me==="Woz"&&faceReturn){location.replace(faceReturn);return}
     if(me==="Alexandra"||location.hash==="#creative-room"){location.replace("./creative-room/");return}
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}
     $("login").classList.add("hide");$("app").classList.remove("hide");$("out").hidden=false;
@@ -895,6 +929,8 @@ function enter(){
 }
 $("go").onclick=function(){$("err").textContent="";auth({email:$("em").value.trim(),password:$("pw").value},"password").then(function(j){sessionStorage.removeItem("tina_signed_out");$("pw").value="";take(j);enter()}).catch(function(e){$("err").textContent=e.message})};
 $("showpw").onclick=function(){var h=$("pw").type==="password";$("pw").type=h?"text":"password";this.textContent=h?"Hide password":"Show password";this.setAttribute("aria-pressed",h)};
+$("gbtn").addEventListener("click",clearAbandonedFaceReturn);
+$("maillink").addEventListener("click",clearAbandonedFaceReturn);
 $("maillink").onclick=function(){var em=$("em").value.trim();if(!em){$("err").textContent="Type your own email first, then tap again.";return}$("err").textContent="";fetch(U+"/auth/v1/otp",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:em,create_user:false,options:{emailRedirectTo:location.origin+location.pathname}})}).then(function(r){$("err").textContent=r.ok?"If that email has an account, a sign-in link is on its way. Open it on this device.":"Could not send the link. Try again."}).catch(function(){$("err").textContent="Could not send the link. Try again."})};
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").onclick()});
 $("out").onclick=function(){sessionStorage.setItem("tina_signed_out","1");ls(SK,"");location.reload()};
@@ -3518,7 +3554,7 @@ function groupModal(){
     rpc("gm_web_new_group",{p_name:$("gn").value||mem.join(", "),p_members:mem}).then(function(id){if(typeof id!=="string")throw new Error("not created");m.remove();return rpc("gm_web_convs").then(function(c){convs=c;openConv(id,"ALL")})}).catch(function(e){toast("Group not created: "+e.message)})}
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden)poll(true)});
-(function(){var h=location.hash||"";if(h.indexOf("access_token=")<0)return;try{var q=new URLSearchParams(h.slice(1));if(q.get("access_token")&&q.get("refresh_token")){sessionStorage.removeItem("tina_signed_out");take({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});history.replaceState(null,"",location.pathname+location.search)}}catch(e){}})();
+(function(){var h=location.hash||"";if(h.indexOf("access_token=")<0)return;try{var q=new URLSearchParams(h.slice(1));if(q.get("access_token")&&q.get("refresh_token")){sessionStorage.removeItem("tina_signed_out");take({access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_at:+q.get("expires_at")||0,expires_in:+q.get("expires_in")||3600});faceReturnCallback=true;history.replaceState(null,"",location.pathname+location.search)}}catch(e){}})();
 var s0;try{s0=JSON.parse(ls(SK)||"null")}catch(e){}
 if(s0&&s0.r)enter();
 else if(!sessionStorage.getItem("tina_signed_out"))window.addEventListener("load",function(){

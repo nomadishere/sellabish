@@ -29,8 +29,9 @@ p { margin: 10px 0; }
 .eye-control[aria-pressed="true"] .eye-closed,
 .eye-control[aria-pressed="false"] .eye-open { display: none; }
 .listening-help { color: var(--muted); font-size: .875rem; margin: 6px 0 0; }
-button, input, select { min-height: 44px; border-radius: 10px; font: inherit; }
-button { background: var(--pink); color: #21111b; border: 1px solid transparent; padding: 7px 15px; font-weight: 650; cursor: pointer; }
+button, .primary-action, input, select { min-height: 44px; border-radius: 10px; font: inherit; }
+button, .primary-action { background: var(--pink); color: #21111b; border: 1px solid transparent; padding: 7px 15px; font-weight: 650; cursor: pointer; }
+.primary-action { display: inline-flex; align-items: center; text-decoration: none; }
 button.secondary { color: #f5edf1; background: #281d27; border-color: var(--line); }
 button:disabled { opacity: .48; cursor: default; }
 :focus-visible { outline: 2px solid #8fe3d7; outline-offset: 3px; }

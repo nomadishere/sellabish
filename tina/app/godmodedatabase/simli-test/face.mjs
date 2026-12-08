@@ -18,10 +18,11 @@ const functions = api + '/functions/v1';
 const codexRoom = options.get('codexRoom') === '1' ? createCodexRoom({ api, signedHeaders }) : null;
 const conversationId = 'da93f4e2-21d9-4044-89fc-a80b279c6a36';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
+const sessionKey = 'godmode_session_v1';
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries([
   'audio', 'check', 'conversation', 'diagnostics', 'eye', 'face', 'inventory', 'log', 'message',
-  'portrait', 'prompt', 'send', 'stage', 'start', 'status', 'stop', 'talk', 'video',
+  'portrait', 'prompt', 'room-sign-in', 'send', 'stage', 'start', 'status', 'stop', 'talk', 'video',
 ].map(id => [id, byId(id)]));
 const ear = byId('ear-mode');
 const workDrafts = byId('work-drafts');
@@ -35,8 +36,10 @@ if (isAvatarId(requestedFace)) {
 
 let refreshInFlight;
 function readSession() {
-  try { return JSON.parse(localStorage.getItem('godmode_session_v1') || 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; }
 }
+
+class RoomSignInRequired extends Error {}
 
 async function refresh(session) {
   try {
@@ -49,7 +52,7 @@ async function refresh(session) {
     if (!response.ok) return null;
     const next = await response.json();
     if (!next.access_token) return null;
-    localStorage.setItem('godmode_session_v1', JSON.stringify({
+    localStorage.setItem(sessionKey, JSON.stringify({
       a: next.access_token,
       r: next.refresh_token,
       e: next.expires_at || Math.floor(Date.now() / 1000) + (next.expires_in || 3600),
@@ -60,12 +63,12 @@ async function refresh(session) {
 
 async function signedHeaders() {
   const session = readSession();
-  if (!session?.a) throw new Error('Sign in to God Mode Database to talk to Tina.');
+  if (!session?.a) throw new RoomSignInRequired('Sign in to open this room.');
   let token = session.a;
   if (session.e && session.e < Math.floor(Date.now() / 1000) + 60) {
     if (session.r && !refreshInFlight) refreshInFlight = refresh(session).finally(() => { refreshInFlight = null; });
     token = await refreshInFlight;
-    if (!token) throw new Error('Your God Mode sign-in expired. Sign in and return here.');
+    if (!token) throw new RoomSignInRequired('Your God Mode sign-in expired.');
   }
   return { apikey: publishableKey, Authorization: 'Bearer ' + token };
 }
@@ -73,10 +76,14 @@ async function signedHeaders() {
 async function requireWoz(headers) {
   const options = { headers, signal: AbortSignal.timeout(10000) };
   const identity = await fetch(api + '/auth/v1/user', options);
-  const { id } = identity.ok ? await identity.json() : {};
-  if (typeof id !== 'string' || !id) throw new Error('Your God Mode sign-in expired. Sign in and return here.');
+  if (identity.status === 401 || identity.status === 403) throw new RoomSignInRequired('Your God Mode sign-in expired.');
+  if (!identity.ok) throw new Error('Could not verify your God Mode sign-in. Try again.');
+  const { id } = await identity.json();
+  if (typeof id !== 'string' || !id) throw new RoomSignInRequired('Your God Mode sign-in expired.');
   const response = await fetch(api + '/rest/v1/members?user_id=eq.' + encodeURIComponent(id) + '&select=member&limit=1', options);
-  const members = response.ok ? await response.json() : [];
+  if (response.status === 401) throw new RoomSignInRequired('Your God Mode sign-in expired.');
+  if (!response.ok) throw new Error('Could not verify room access. Try again.');
+  const members = await response.json();
   if (members?.[0]?.member !== 'Woz') throw new Error('This Tina preview is available to Woz.');
   return id;
 }
@@ -121,6 +128,16 @@ function status(message, error = false) {
   ui.status.textContent = message;
   ui.status.classList.toggle('error', error);
 }
+
+function showRoomSignIn(required, message = 'Sign in to open this room.') {
+  ui['room-sign-in'].hidden = !required;
+  ui.start.hidden = required;
+  ui.check.disabled = required;
+  status(required ? message : 'Start when you’re ready.', required);
+}
+
+if (codexRoom) ui['room-sign-in'].setAttribute('href', '../?return=codex-face');
+showRoomSignIn(!readSession()?.a);
 
 function log(message) {
   ui.diagnostics.hidden = false;
@@ -478,7 +495,7 @@ ui.start.addEventListener('click', async () => {
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
       ]);
       const selected = await loadPortrait(account.headers, account.owner);
-      if (!readSession()?.a) throw new Error('Sign in to God Mode Database to talk to Tina.');
+      if (!readSession()?.a) throw new RoomSignInRequired('Sign in to open this room.');
       restoreConversation(account.owner);
       face = selected.face;
       readyLabel = selected.label;
@@ -518,7 +535,8 @@ ui.start.addEventListener('click', async () => {
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
-    status(error.message || 'Could not start Tina.', true);
+    if (error instanceof RoomSignInRequired) showRoomSignIn(true, error.message);
+    else status(error.message || 'Could not start Tina.', true);
     ui.start.disabled = false;
     ui.face.disabled = false;
   }
@@ -850,12 +868,20 @@ document.addEventListener('visibilitychange', () => {
   if (micState !== 'idle') microphone.cancel('Microphone stopped while this page is hidden.');
 });
 window.addEventListener('storage', event => {
-  if (event.key !== 'godmode_session_v1' || readSession()?.a) return;
+  if (event.key !== sessionKey) return;
+  if (readSession()?.a) {
+    if (!output && ui.start.hidden) showRoomSignIn(false);
+    return;
+  }
   conversationOwner = undefined;
   history.length = 0;
   ui.conversation.replaceChildren();
   ui.log.replaceChildren();
   ui.diagnostics.hidden = true;
-  if (output) void stopSession('Sign in to God Mode to talk to Tina.');
+  if (output) void stopSession();
+  showRoomSignIn(true);
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !output) showRoomSignIn(!readSession()?.a);
 });
 window.addEventListener('pagehide', () => { void stopSession(); });

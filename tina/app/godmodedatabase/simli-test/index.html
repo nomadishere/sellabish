@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Talk to Tina</title>
-  <link rel="stylesheet" href="./face.css?v=portrait19">
+  <link rel="stylesheet" href="./face.css?v=room-sign-in1">
   <script defer src="./portrait.js?v=portrait6"></script>
-  <script type="module" src="./face.mjs?v=codex-room4"></script>
+  <script type="module" src="./face.mjs?v=room-sign-in1"></script>
 </head>
 <body>
   <main>
@@ -20,9 +20,10 @@
       <video id="video" autoplay playsinline hidden></video>
     </div>
     <audio id="audio" autoplay></audio>
-    <p id="status" role="status">Start when you’re ready.</p>
+    <p id="status" role="status">Sign in to open this room.</p>
     <div class="actions">
-      <button id="start" type="button">Start Tina</button>
+      <a id="room-sign-in" class="primary-action" href="../?return=tina-face">Sign in to God Mode</a>
+      <button id="start" type="button" hidden>Start Tina</button>
       <button id="talk" type="button" disabled>Speak</button>
       <button id="stop" type="button" class="secondary" disabled>Stop</button>
     </div>
