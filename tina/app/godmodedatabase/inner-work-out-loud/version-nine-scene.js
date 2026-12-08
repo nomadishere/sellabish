@@ -1,6 +1,7 @@
 const stage = document.querySelector('#v9-stage');
 const choices = document.querySelector('#v9-memories');
 const detail = document.querySelector('#v9-detail');
+const evidence = document.querySelector('#v9-evidence');
 const status = document.querySelector('#v9-status');
 const orbitButton = document.querySelector('#v9-orbit');
 const soundButton = document.querySelector('#v9-sound');
@@ -36,6 +37,7 @@ function chime(index) {
 function select(index, interactive = true) {
   selected = index;
   detail.textContent = records[index][1];
+  evidence.hidden = index !== 0;
   [...choices.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   if (interactive) {
     sceneControls?.focus(index);

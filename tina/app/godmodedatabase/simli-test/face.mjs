@@ -146,6 +146,7 @@ let modeSession;
 let turn;
 let micState = 'idle';
 let earMode = 'off';
+let ambientListening = false;
 let wakeTimer;
 let screenLock;
 let listeningRevision = 0;
@@ -184,6 +185,12 @@ function showMicrophone() {
   ui.talk.disabled = !output || micState === 'finishing';
   ear.disabled = !output || output.type !== 'portrait';
   ear.value = earMode;
+  updatePortraitListening();
+}
+
+function updatePortraitListening() {
+  const capturing = ambientListening || micState === 'listening' || micState === 'talk-listening';
+  output?.setListening?.(capturing && !turn);
 }
 
 const microphone = createMicrophone({
@@ -217,6 +224,8 @@ function earStatus() {
 const ambient = createAmbientMicrophone({
   getToken: getSpeechToken,
   onState(state, message) {
+    ambientListening = earMode !== 'off' && state === 'listening';
+    updatePortraitListening();
     if (earMode === 'off') return;
     if (state === 'idle') {
       stopListening();
@@ -355,6 +364,8 @@ function interrupt() {
   turn?.abort();
   turn = null;
   output?.clearBuffer();
+  output?.cancelNod?.();
+  updatePortraitListening();
 }
 
 async function stopSession(message = 'Session stopped.') {
@@ -425,12 +436,16 @@ ui.start.addEventListener('click', async () => {
     if (usingPortrait) {
       let face;
       let pose;
+      let speaking = false;
       local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.resetMouth();
         else face?.setMouth(openness, roundness);
+        if (!speaking) pose?.nod();
+        speaking = true;
         pose?.setSpeaking(true);
         pose?.refresh('mouth');
       }, () => {
+        speaking = false;
         face?.resetMouth();
         pose?.setSpeaking(false);
         pose?.refresh('mouth');
@@ -447,7 +462,7 @@ ui.start.addEventListener('click', async () => {
       ui.portrait.setAttribute('aria-label', 'Tina’s ' + readyLabel);
       if (motion === 'head' && face.supportsBlink) {
         try {
-          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait17');
+          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait20');
           pose = createPortraitPose(ui.portrait, reducedMotion);
         } catch {
           // Keep the voice-driven portrait available if the optional pose renderer fails.
@@ -460,7 +475,8 @@ ui.start.addEventListener('click', async () => {
       output = {
         ...local,
         type: 'portrait',
-        nod: pose?.nod,
+        setListening: pose?.setListening,
+        cancelNod: pose?.cancelNod,
         showPose: pose?.setVisible,
         stop() {
           stopBlink?.();
@@ -549,6 +565,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   interrupt();
   const request = new AbortController();
   turn = request;
+  updatePortraitListening();
   const recent = history.slice(-8);
   addLine('You', displayText || message);
   saveLine('user', displayText || message);
@@ -600,7 +617,6 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
           target.sendAudioData(audio, rate, event.n);
         }
         if (!gotAudio) {
-          target.nod?.();
           log(`First reply audio received in ${Math.round(performance.now() - began)} ms.`);
           status('Tina is replying…');
         }
@@ -637,7 +653,10 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
     }
   } finally {
     if (waitForPlayback || resumeAmbient) await target.waitUntilIdle?.();
-    if (turn === request) turn = null;
+    if (turn === request) {
+      turn = null;
+      updatePortraitListening();
+    }
     if (resumeAmbient && output === target) resumeAmbient();
     if (request.signal.aborted && !reply) caption.textContent = 'Interrupted.';
   }

@@ -132,12 +132,14 @@ export function createPortraitPose(source, reducedMotion) {
   let nodAt = null;
   let idleSince;
   let idleWeight = 0;
+  let listenWeight = 0;
   let lastPaint;
   let side = 1;
   let eyesChanged = true;
   let mouthChanged = true;
   let stopped = false;
   let speaking = false;
+  let listening = false;
   let visible = !source.parentElement.hidden;
 
   function canAnimate() {
@@ -155,7 +157,8 @@ export function createPortraitPose(source, reducedMotion) {
     if (!canAnimate()) return;
     const elapsed = lastPaint === undefined ? 0 : timestamp - lastPaint;
     const idleTarget = speaking ? 0 : 1;
-    const keepMoving = !speaking || idleWeight !== idleTarget;
+    const listenTarget = listening && !speaking ? 1 : 0;
+    const keepMoving = !speaking || idleWeight !== idleTarget || listenWeight !== listenTarget;
     if (!eyesChanged && !mouthChanged && nodAt === null && elapsed < idleFrameMs) {
       if (keepMoving) schedule();
       return;
@@ -168,20 +171,23 @@ export function createPortraitPose(source, reducedMotion) {
     idleSince ??= timestamp;
     const step = Math.min(elapsed, 65) / 550;
     idleWeight = speaking ? Math.max(0, idleWeight - step) : Math.min(1, idleWeight + step);
+    listenWeight = listenTarget ? Math.min(1, listenWeight + step) : Math.max(0, listenWeight - step);
     const blend = idleWeight * idleWeight * (3 - 2 * idleWeight);
+    const attention = listenWeight * listenWeight * (3 - 2 * listenWeight);
     const seconds = (timestamp - idleSince) / 1000;
     const progress = nodAt === null ? 1 : Math.min(1, Math.max(0, (timestamp - nodAt) / 1150));
     const envelope = progress === 1 ? 0 : Math.sin(Math.PI * progress) ** 2;
+    const sway = blend * (1 - .7 * attention);
     gl.uniform3f(pose,
-      blend * .12 * Math.sin(seconds * .57) + side * .056 * envelope,
-      blend * .055 * Math.sin(seconds * .43) - .058 * envelope,
-      blend * .032 * Math.sin(seconds * .36) + side * .018 * envelope,
+      sway * .12 * Math.sin(seconds * .57) + side * .056 * envelope,
+      sway * .055 * Math.sin(seconds * .43) + attention * .034 - .058 * envelope,
+      sway * .032 * Math.sin(seconds * .36) + attention * .018 + side * .018 * envelope,
     );
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 2);
     source.hidden = true;
     canvas.hidden = false;
     if (progress === 1) nodAt = null;
-    if (nodAt !== null || !speaking || idleWeight !== idleTarget) schedule();
+    if (nodAt !== null || !speaking || idleWeight !== idleTarget || listenWeight !== listenTarget) schedule();
   }
 
   function updateVisibility() {
@@ -194,6 +200,7 @@ export function createPortraitPose(source, reducedMotion) {
     nodAt = null;
     idleSince = undefined;
     idleWeight = 0;
+    listenWeight = 0;
     lastPaint = undefined;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -236,9 +243,19 @@ export function createPortraitPose(source, reducedMotion) {
       nodAt = performance.now();
       schedule();
     },
+    cancelNod() {
+      if (nodAt === null) return;
+      nodAt = null;
+      schedule();
+    },
     setSpeaking(active) {
       if (speaking === active) return;
       speaking = active;
+      schedule();
+    },
+    setListening(active) {
+      if (listening === active) return;
+      listening = active;
       schedule();
     },
     setVisible(shown) {
