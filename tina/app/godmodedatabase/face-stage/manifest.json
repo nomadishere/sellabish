@@ -1,77 +1,89 @@
 {
- "version": "v1",
- "master": "../../../../img/tina-face-nomakeup.jpg",
- "master_note": "TEMPORARY: site copy of v1 (720x956). Newest is v2 UPSCALED (Woz Dec 8, mini.docs 522). File copy into img/tina-face-v2-display.jpg is pending (Drive not reachable from the cloud shell).",
+ "version": "v1.1",
+ "master": "../../../../img/tina-face-v2-display.jpg",
+ "master_note": "v2 display 1544x2048 (Codex commit c6fe6f0, sha 9c44d429). v1 kept as fallback img/tina-face-nomakeup.jpg.",
  "clips": [
   {
    "name": "neutral",
-   "file": null,
-   "status": "waiting for expression sheet (mini.docs 520)"
+   "file": "stills-v1/idle-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/idle-thumb.jpg"
   },
   {
    "name": "listening",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/listen-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/listen-thumb.jpg"
   },
   {
    "name": "chuckle",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/chuckle-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/chuckle-thumb.jpg"
   },
   {
    "name": "laugh",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/laugh-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/laugh-thumb.jpg"
   },
   {
    "name": "brows",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/brows_up-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/brows_up-thumb.jpg"
   },
   {
    "name": "surprise",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/surprise-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/surprise-thumb.jpg"
   },
   {
    "name": "flirty1",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/flirty_smirk-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/flirty_smirk-thumb.jpg"
   },
   {
    "name": "flirty2",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/flirty_brow-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/flirty_brow-thumb.jpg"
   },
   {
    "name": "flirty3",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/flirty_glance-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/flirty_glance-thumb.jpg"
   },
   {
    "name": "glance_left",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/glance_left-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/glance_left-thumb.jpg"
   },
   {
    "name": "glance_right",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/glance_right-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/glance_right-thumb.jpg"
   },
   {
    "name": "turn_left",
-   "file": null,
-   "status": "waiting"
+   "file": "stills-v1/turn_left-native-880x1168.jpg",
+   "status": "still generated (Higgsfield gpt_image_2_6, ref=v2 display); drift review pending; native 880x1168, not display size",
+   "thumb": "stills-v1/turn_left-thumb.jpg"
   },
   {
    "name": "turn_right",
    "file": null,
-   "status": "waiting"
+   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)"
   },
   {
    "name": "skeptical",
    "file": null,
-   "status": "waiting"
+   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)"
   }
  ],
  "source_v2": {
