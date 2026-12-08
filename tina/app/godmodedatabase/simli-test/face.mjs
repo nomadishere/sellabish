@@ -1,12 +1,12 @@
 import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
-import { createMicrophone } from './microphone.mjs?v=portrait7';
+import { createMicrophone } from './microphone.mjs?v=codex-room2';
 import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room1';
 import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
-import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=1';
+import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=2';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -572,77 +572,105 @@ function codexAddressed(text) {
   return codexWakeTimer !== undefined;
 }
 
-function speakCodex(text) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || turn || micState !== 'idle' ||
+function speakCodex(text, onFailure) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || turn ||
       ambient.hasSpeechInProgress() || document.hidden) return false;
   const synth = window.speechSynthesis;
   const voices = synth.getVoices().filter(voice => voice.localService && /^en\b/i.test(voice.lang));
   const voice = voices.find(voice => voice.lang === 'en-GB') || voices[0];
   if (!voice) return false;
   stopCodexSpeech?.();
-  const resume = ambient.pause();
+  const resume = micState === 'idle' ? ambient.pause() : microphone.pauseForReply();
+  if (!resume) return false;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
   const finish = () => {
     if (stopCodexSpeech !== cancel) return;
     stopCodexSpeech = undefined;
+    clearTimeout(timeout);
     resume();
   };
   const cancel = () => { finish(); synth.cancel(); };
+  const timeout = setTimeout(cancel, 60000);
   stopCodexSpeech = cancel;
-  utterance.onend = utterance.onerror = finish;
+  utterance.onend = finish;
+  utterance.onerror = () => {
+    if (stopCodexSpeech !== cancel) return;
+    finish();
+    onFailure?.();
+  };
   try { synth.speak(utterance); } catch { finish(); return false; }
   return true;
 }
 
 async function pollCodex(job, receipt) {
   const signal = job.controller.signal;
+  let current = receipt;
   while (!signal.aborted && codexJob === job) {
-    const status = await codexRoom.poll(receipt, { signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]) });
-    if (status.state === 'replied') {
-      job.caption.textContent = status.reply;
-      saveLine('assistant', status.reply, 'Codex');
-      if (!speakCodex(status.reply) && window.speechSynthesis) {
+    if (current.state === 'replied') {
+      const reply = current.reply;
+      job.caption.textContent = reply;
+      saveLine('assistant', reply, 'Codex');
+      const showPlay = () => {
+        if (modeSession !== job.sessionId || !window.speechSynthesis || !job.caption.isConnected) return;
         const play = document.createElement('button');
         play.className = 'secondary';
         play.type = 'button';
         play.textContent = 'Play Codex reply';
         play.addEventListener('click', () => {
-          if (!output || turn) return;
-          microphone.cancel();
-          if (output && speakCodex(status.reply)) play.remove();
-          else statusMessageForCodexPlayback();
+          if (modeSession !== job.sessionId) return;
+          if (speakCodex(reply, showPlay)) play.remove();
+          else status('Codex’s reply is in the conversation. Try audio when the microphone is quiet.');
         });
         job.caption.after(play);
-      }
+      };
+      if (!speakCodex(reply, showPlay)) showPlay();
       codexJob = undefined;
       return;
     }
-    if (!['pending', 'claimed'].includes(status.state)) {
-      job.caption.textContent = 'Codex could not take this turn.';
+    if (current.state === 'quiet' || current.state === 'hold') {
+      job.caption.parentElement?.remove();
+      stopCodexSpeech?.();
       codexJob = undefined;
       return;
     }
-    job.caption.textContent = status.state === 'claimed' ? 'Codex is working.' : 'Waiting for Codex.';
+    if (current.state === 'failed') {
+      job.caption.textContent = current.error === 'usage_unavailable'
+        ? 'Included Codex usage is unavailable. No extra provider was used.'
+        : 'Codex could not take this turn.';
+      codexJob = undefined;
+      return;
+    }
+    job.caption.textContent = current.state === 'claimed' ? 'Codex is working.' : 'Waiting for Codex.';
     await new Promise(resolve => setTimeout(resolve, 2500));
+    if (!signal.aborted) current = await codexRoom.poll(current, { signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]) });
   }
-}
-
-function statusMessageForCodexPlayback() {
-  status('Codex’s reply is available in the conversation. Audio could not start.');
 }
 
 async function sendToCodex(text) {
   clearWake();
   const addressed = isCodexAddress(text) ? text : 'Hey Codex, ' + text;
+  const request = readCodexAddress(addressed);
   clearCodexWake();
-  if (!readCodexAddress(addressed)) {
+  if (!request) {
     codexWakeTimer = setTimeout(() => {
       clearCodexWake();
       if (output && !turn) status(earMode === 'off' ? 'Tina is ready.' : earStatus());
     }, 15000);
     status('Listening for your Codex question.');
+    return;
+  }
+  if (wakeGate.isQuietCue(request, 'Codex')) {
+    codexJob?.controller?.abort();
+    codexJob?.caption.parentElement?.remove();
+    codexJob = undefined;
+    stopCodexSpeech?.();
+    addLine('You', text);
+    saveLine('user', text);
+    await codexRoom.post(addressed, {
+      requestId: crypto.randomUUID(), sessionId: modeSession, signal: AbortSignal.timeout(7000),
+    }).catch(() => {});
     return;
   }
   if (codexJob?.controller) {
@@ -657,27 +685,13 @@ async function sendToCodex(text) {
     const context = history.slice(-4).map(({ speaker, content }) => `${speaker}: ${[...content].slice(0, 145).join('')}`).join('\n');
     addLine('You', text);
     saveLine('user', text);
-    codexJob = { text: addressed, context, requestId: crypto.randomUUID(), caption: addLine('Codex', 'Connecting to Codex…') };
+    codexJob = { text: addressed, context, requestId: crypto.randomUUID(), sessionId: modeSession, caption: addLine('Codex', 'Connecting to Codex…') };
   }
   const job = codexJob;
   const controller = job.controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
   try {
-    const { codex } = await codexRoom.getCapabilities({ signal });
-    if (!codex) {
-      job.caption.textContent = 'Codex is unavailable for this room.';
-      codexJob = undefined;
-      return;
-    }
-    if (!job.receipt) {
-      const action = await codexRoom.admit(job.text, { conversationId, signal });
-      if (action !== 'reply') {
-        job.caption.textContent = 'Codex is quiet.';
-        codexJob = undefined;
-        return;
-      }
-      job.receipt = await codexRoom.post(job.text, { requestId: job.requestId, context: job.context, signal });
-    }
+    job.receipt ??= await codexRoom.post(job.text, { requestId: job.requestId, sessionId: job.sessionId, context: job.context, signal });
     void pollCodex(job, job.receipt).catch(() => markCodexRetry(job));
   } catch {
     markCodexRetry(job);

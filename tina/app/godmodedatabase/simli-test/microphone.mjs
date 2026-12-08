@@ -43,23 +43,24 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
   function listenForTalk(run) {
     run.state = 'listening';
     run.lastPartial = '';
+    run.lastSoundAt = -Infinity;
     watchTalkIdle(run);
     onState('talk-listening', 'Listening. Pause when you finish.');
   }
 
-  function handOffTalkTurn(run, text) {
+  function pauseTalkForReply(run, speaker) {
     clearTimeout(run.timer);
     run.state = 'replying';
-    run.timer = setTimeout(() => settle(run, 'Microphone stopped while waiting for Tina. Tap Talk to restart.'), talkReplyLimitMs);
+    run.timer = setTimeout(() => settle(run, `Microphone stopped while waiting for ${speaker}. Tap Talk to restart.`), talkReplyLimitMs);
     for (const track of run.media.getTracks()) track.enabled = false;
-    onState('talk-replying', 'Microphone paused while Tina replies.');
+    onState('talk-replying', `Microphone paused while ${speaker} replies.`);
     let resumed = false;
-    onTranscript(text, () => {
+    return () => {
       if (resumed || active !== run || run.state !== 'replying') return;
       resumed = true;
       for (const track of run.media.getTracks()) track.enabled = true;
       listenForTalk(run);
-    });
+    };
   }
 
   async function start(handsFree = false) {
@@ -126,10 +127,13 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
           const samples = message.data;
           const pcm = new Uint8Array(samples.length * 2);
           const view = new DataView(pcm.buffer);
+          let energy = 0;
           for (let index = 0; index < samples.length; index++) {
             const sample = Math.max(-1, Math.min(1, samples[index]));
+            if (handsFree) energy += sample * sample;
             view.setInt16(index * 2, sample * (sample < 0 ? 32768 : 32767), true);
           }
+          if (handsFree && energy > samples.length * .014 ** 2) run.lastSoundAt = performance.now();
           send(resample(pcm, run.context.sampleRate));
         };
         // Only the message port carries microphone samples. The audio output is silent.
@@ -162,7 +166,7 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
         } else if (data.message_type === 'committed_transcript') {
           const text = typeof data.text === 'string' ? data.text.trim() : '';
           if (handsFree) {
-            if (run.state === 'listening' && text) handOffTalkTurn(run, text);
+            if (run.state === 'listening' && text) onTranscript(text, pauseTalkForReply(run, 'Tina'));
           } else {
             if (text) run.parts.push(text);
             if (run.state === 'finishing') {
@@ -200,6 +204,12 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
         cancel();
         void start(true);
       }
+    },
+    pauseForReply() {
+      const run = active;
+      if (!run?.handsFree || run.state !== 'listening' || run.lastPartial ||
+          performance.now() - run.lastSoundAt < 650) return null;
+      return pauseTalkForReply(run, 'Codex');
     },
     cancel,
   };
