@@ -5,10 +5,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=6">
+<link rel="stylesheet" href="./room.css?v=7">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
-<header id="dock" aria-label="Talk with Tina">
+<header id="dock" aria-label="Creative Room conversation">
   <div id="dockTop">
     <span class="diamond"></span>
     <b id="hello">Creative Room</b>
@@ -16,6 +16,11 @@
     <span id="status" class="muted" role="status">Checking sign-in…</span>
     <button id="fold" class="pill small" type="button" aria-expanded="true">Hide chat</button>
   </div>
+  <nav class="engine-switch" aria-label="Creative Room workspaces">
+    <button id="roomHome" class="pill small" type="button" aria-controls="board" aria-pressed="true">Rounds</button>
+    <button id="fashionOpen" class="pill small" type="button" aria-controls="fashion" aria-pressed="false">Fashion engine</button>
+    <button id="viralOpen" class="pill small" type="button" aria-controls="viral" aria-pressed="false">Viral video engine</button>
+  </nav>
   <div id="log" aria-live="polite"></div>
   <form id="chatForm" autocomplete="off">
     <textarea id="chatIn" rows="2" placeholder="Type to Tina, or press Dictate or Talk to Tina" enterkeyhint="send"></textarea>
@@ -26,8 +31,6 @@
       <a class="pill" href="https://claude.ai/artifact/8SWvL8mFWua86LViaL13P4" target="_blank" rel="noopener noreferrer">Open live Claude board</a>
       <button id="tinaAll" class="pill" type="button" aria-pressed="true">Tina is awake: press to make her quiet</button>
       <span id="listenLight" class="listen-light" data-state="off" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><span id="listenText">Not listening</span> <button id="listenStop" class="pill small" type="button" hidden>Stop listening</button></span>
-      <button id="fashionOpen" class="pill" type="button" aria-controls="fashion" aria-haspopup="dialog">Fashion engine</button>
-      <button id="viralOpen" class="pill" type="button" aria-controls="viral" aria-haspopup="dialog">Viral video engine</button>
     </div>
     <div id="listenConsent" class="listen-consent" role="dialog" aria-label="Listening consent" hidden>
       <p>This room is private to Woz and Alex. Tina saves what is said here, and both of you have agreed. She keeps listening while this page is open, even when she is quiet, and only answers when she is awake.</p>
@@ -44,9 +47,9 @@
     <button class="pill small" id="znew" type="button">Newest</button>
   </div>
 </main>
-<dialog id="fashion" class="engine" aria-labelledby="fashionH">
+<section id="fashion" class="engine" aria-labelledby="fashionH" hidden>
   <div class="vcard">
-    <button id="fashionClose" class="pill small engine-close" type="button">Close</button>
+    <button id="fashionClose" class="pill small engine-close" type="button">Back to rounds</button>
     <h2 id="fashionH">Fashion engine</h2>
     <label for="fashionProduct">Hoodie</label>
     <select id="fashionProduct">
@@ -59,10 +62,10 @@
       <li><h3>Live storefront</h3><p>Check the homepage card’s default and hover images, then follow the link and confirm the published product.</p><div class="row"><a class="pill small" href="https://realshirts.org/" target="_blank" rel="noopener noreferrer">Open homepage</a><a id="fashionLive" class="pill small" target="_blank" rel="noopener noreferrer">Open live product</a></div></li>
     </ol>
   </div>
-</dialog>
-<dialog id="viral" class="engine" aria-labelledby="viralH">
+</section>
+<section id="viral" class="engine" aria-labelledby="viralH" hidden>
   <div class="vcard">
-    <button id="viralClose" class="pill small engine-close" type="button">Close</button>
+    <button id="viralClose" class="pill small engine-close" type="button">Back to rounds</button>
     <h2 id="viralH">Viral video engine</h2>
     <div class="row engine-views" role="group" aria-label="Viral video views">
       <button type="button" class="pill small" data-viral-view="viralIdeas" aria-controls="viralIdeas" aria-pressed="true">Ideas</button>
@@ -112,13 +115,13 @@
     </details>
     </section>
   </div>
-</dialog>
+</section>
 <section id="gate" hidden>
   <h1>Creative Room</h1>
   <p>Sign in to God Mode first, then come back here.</p>
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=11"></script>
+<script type="module" src="./room.js?v=12"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

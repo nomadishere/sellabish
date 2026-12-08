@@ -41,7 +41,7 @@ function animate(node, from, to, ms = 700, delay = 0) {
 }
 
 /* ---------- state ---------- */
-const S = { me: null, rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
+const S = { me: null, workspace: 'board', rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
 const status = (t) => { $('status').textContent = t; };
 
 /* ---------- board: zoom and pan ---------- */
@@ -209,7 +209,7 @@ function playPcm(b64, rate, gen) {
 }
 const tinaSpeaking = () => T.srcs.length > 0 || (T.ctx && T.next > T.ctx.currentTime);
 function stopTina() { T.gen++; T.srcs.splice(0).forEach((s) => { try { s.stop(); } catch {} }); T.next = 0; if (T.ac) { try { T.ac.abort(); } catch {} T.ac = null; } }
-const CONTEXT = () => `[Room context, not from Alex] You are Tina in the Creative Room with ${S.me === 'Alex' ? 'Alex (Woz\'s wife)' : 'Woz'}. They are working on the HEAL B♥TCH hoodie fronts, round ${S.rounds.at(-1)?.round_no ?? ''}. Everything said here is saved to the board and read by Michelle, Claude and Woz. Be warm and short. You cannot change the board yourself; say you are passing it to Michelle.`;
+const CONTEXT = () => `[Room context, not from Alex] You are Tina in the Creative Room with ${S.me === 'Alex' ? 'Alex (Woz\'s wife)' : 'Woz'}. Their current workspace is ${S.workspace === 'viral' ? 'Viral Video Engine' : S.workspace === 'fashion' ? 'Fashion Engine' : 'the Rounds Board'} for HEAL B♥TCH, round ${S.rounds.at(-1)?.round_no ?? ''}. Everything said here is saved to the board and read by Michelle, Claude and Woz. Be warm and short. You cannot change the board yourself; say you are passing it to Michelle.`;
 async function askTina(text, spoken) {
   stopTina();
   const ac = (T.ac = new AbortController()), gen = T.gen;
@@ -685,13 +685,6 @@ function showFashionProduct() {
   $('fashionLive').href = 'https://realshirts.org/products/' + product.handle;
 }
 $('fashionProduct').onchange = showFashionProduct;
-$('fashionOpen').onclick = () => {
-  if (!S.me || !$('gate').hidden) return;
-  showFashionProduct();
-  $('fashion').showModal();
-};
-$('fashionClose').onclick = () => $('fashion').close();
-
 const viralViews = [...$('viral').querySelectorAll('[data-viral-view]')];
 function selectViralView(view) {
   for (const button of viralViews) {
@@ -706,13 +699,30 @@ function selectViralView(view) {
 for (const button of viralViews) {
   button.onclick = () => selectViralView(button.dataset.viralView);
 }
-$('viralOpen').onclick = () => {
-  if (!S.me || !$('gate').hidden) return;
-  $('viral').showModal();
-  const selected = viralViews.find((button) => button.getAttribute('aria-pressed') === 'true');
-  selectViralView(selected.dataset.viralView);
-};
-$('viralClose').onclick = () => $('viral').close();
-$('viral').addEventListener('close', () => ideasPoll(false));
+const workspaceButtons = { board: 'roomHome', fashion: 'fashionOpen', viral: 'viralOpen' };
+function openWorkspace(workspace) {
+  if (!S.me || !$('gate').hidden || S.workspace === workspace) return;
+  if (S.workspace === 'viral') ideasPoll(false);
+  S.workspace = workspace;
+  for (const [view, button] of Object.entries(workspaceButtons)) {
+    const isActive = view === workspace;
+    $(view).hidden = !isActive;
+    $(button).setAttribute('aria-pressed', String(isActive));
+  }
+  if (workspace === 'fashion') showFashionProduct();
+  if (workspace === 'viral') {
+    const selected = viralViews.find((button) => button.getAttribute('aria-pressed') === 'true');
+    selectViralView(selected.dataset.viralView);
+  }
+}
+for (const [workspace, button] of Object.entries(workspaceButtons)) {
+  $(button).onclick = () => openWorkspace(workspace);
+}
+for (const button of ['fashionClose', 'viralClose']) {
+  $(button).onclick = () => {
+    openWorkspace('board');
+    $('roomHome').focus();
+  };
+}
 window.__room = { S, V, askTina, userSays, stopTina, tinaSpeaking, pull, renderRounds, fitAll, showNewest }; // test hooks
 start();
