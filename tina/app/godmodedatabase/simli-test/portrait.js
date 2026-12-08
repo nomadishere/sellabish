@@ -1,8 +1,14 @@
 "use strict";
 
 window.TinaPortrait = (() => {
-  // Native coordinates for the exact Liquid Gold and Nov 16 approved portraits.
+  // Native coordinates for known, versioned portrait files.
   const profiles = {
+    "1544x2048": {
+      left: 598, top: 1056, width: 430, height: 310, x: 811, y: 1174, tilt: -.13,
+      side: [115, 190], lowerRise: 36, lowerFade: [60, 131], upperRise: 20,
+      upperFade: [32, 70], upperMotion: .25, closedMotion: 0, openMotion: 20,
+      aperture: { left: -141, right: 140, top: -12, bottom: 25, railTop: -82, railBottom: 120 },
+    },
     "880x1168": {
       left: 382, top: 526, width: 214, height: 176, x: 487, y: 604, tilt: -.237,
       side: [58, 101], lowerRise: 25, lowerFade: [35, 69], upperRise: 12,

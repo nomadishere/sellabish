@@ -18,6 +18,11 @@ const functions = api + '/functions/v1';
 const codexRoom = options.get('codexRoom') === '0' ? null : createCodexRoom({ api, signedHeaders });
 const conversationId = 'da93f4e2-21d9-4044-89fc-a80b279c6a36';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
+const codexV2Portrait = {
+  url: '/img/tina-face-v2-display.jpg',
+  digest: '9c44d429d2af888cf1b9115d8fbc2b290d4fbf0ddc560036dcde670a2399ed96',
+  label: 'Codex Version Two Avatar',
+};
 const sessionKey = 'godmode_session_v1';
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -34,6 +39,8 @@ const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
   ui.face.append(new Option('Simli avatar from this link', requestedFace));
   ui.face.value = requestedFace;
+} else if (options.get('avatar') === 'codex-v2') {
+  ui.face.value = 'portrait-v2';
 }
 
 let refreshInFlight;
@@ -95,10 +102,10 @@ function portraitPath(owner) {
     .map(encodeURIComponent).join('/');
 }
 
-async function matchingPortrait(blob) {
+async function matchingPortrait(blob, expected = portraitDigest) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
-  return hex === portraitDigest;
+  return hex === expected;
 }
 
 async function readPrivatePortrait(headers, owner) {
@@ -115,7 +122,23 @@ async function approvedPortraitBlob(headers, owner) {
   return blob;
 }
 
-async function loadPortrait(headers, owner) {
+async function loadPortrait(headers, owner, variant) {
+  if (variant === 'portrait-v2') {
+    const response = await fetch(codexV2Portrait.url, {
+      signal: AbortSignal.timeout(8000), cache: 'no-store', redirect: 'error',
+    });
+    if (!response.ok) throw new Error('Codex Version Two Avatar could not load.');
+    const blob = await response.blob();
+    if (!await matchingPortrait(blob, codexV2Portrait.digest)) {
+      throw new Error('Codex Version Two Avatar did not match its saved image.');
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      return { face: await window.TinaPortrait.attach(ui.portrait, url), label: codexV2Portrait.label };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
   try {
     const url = URL.createObjectURL(await approvedPortraitBlob(headers, owner));
     try {
@@ -143,7 +166,11 @@ function showRoomSignIn(required, message = 'Sign in to open this room.') {
   status(required ? message : 'Start when you’re ready.', required);
 }
 
-if (codexRoom) ui['room-sign-in'].setAttribute('href', '../?return=codex-face');
+if (ui.face.value === 'portrait-v2') {
+  ui['room-sign-in'].setAttribute('href', '../?return=codex-avatar-v2');
+} else if (codexRoom) {
+  ui['room-sign-in'].setAttribute('href', '../?return=codex-face');
+}
 showRoomSignIn(!readSession()?.a);
 
 downloadPortrait.addEventListener('click', async () => {
@@ -496,7 +523,7 @@ async function openSimli(selected, headers) {
 ui.start.addEventListener('click', async () => {
   if (codexRoom) window.speechSynthesis?.getVoices();
   const selected = ui.face.value;
-  const usingPortrait = selected === 'portrait';
+  const usingPortrait = selected === 'portrait' || selected === 'portrait-v2';
   ui.start.disabled = true;
   ui.face.disabled = true;
   ui.diagnostics.hidden = true;
@@ -527,11 +554,11 @@ ui.start.addEventListener('click', async () => {
         local.start(),
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
       ]);
-      const selected = await loadPortrait(account.headers, account.owner);
+      const portrait = await loadPortrait(account.headers, account.owner, selected);
       if (!readSession()?.a) throw new RoomSignInRequired('Sign in to open this room.');
       restoreConversation(account.owner);
-      face = selected.face;
-      readyLabel = selected.label;
+      face = portrait.face;
+      readyLabel = portrait.label;
       ui.portrait.setAttribute('aria-label', readyLabel);
       if (motion === 'head' && face.supportsBlink) {
         try {

@@ -736,7 +736,8 @@ var faceReturnUrl=new URL(location.href);
 var faceReturnRoute=faceReturnUrl.searchParams.get("return");
 var faceReturnPaths={
   "tina-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=0&v=codex-wake2",
-  "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1&v=codex-wake2"
+  "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1&v=codex-wake2",
+  "codex-avatar-v2":"./simli-test/?turns=hands-free&motion=head&avatar=codex-v2&v=codex-avatar-v2"
 };
 if(!Object.hasOwn(faceReturnPaths,faceReturnRoute))faceReturnRoute=null;
 var faceReturnIntent=Boolean(faceReturnRoute||history.state?.tinaFaceSignIn===true),faceReturnCallback=false;
