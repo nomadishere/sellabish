@@ -7,6 +7,8 @@ import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
+import { renderApproachComparison } from './approach-comparison.mjs';
+import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -36,6 +38,7 @@ const teachWorkbench = byId('teach-workbench');
 const teachFrame = byId('teach-frame');
 const workDraftList = byId('work-draft-list');
 const taskmasterResults = byId('taskmaster-results');
+const comparisonPanel = byId('room-comparisons');
 const releaseCheckStatus = byId('release-check-status');
 const downloadPortrait = byId('download-portrait');
 
@@ -473,6 +476,40 @@ let workDraftTimer;
 let workDraftRead;
 let readWorkDraftsAgain = false;
 let previousWorkDraftLabels;
+let comparisonRead = 0;
+let comparisonSnapshot;
+
+function clearRoomComparisons() {
+  comparisonRead++;
+  comparisonSnapshot = undefined;
+  comparisonPanel.replaceChildren();
+  comparisonPanel.hidden = true;
+}
+
+async function showRoomComparisons(drafts, token) {
+  if (!workDraftSessionMatches(token)) {
+    clearRoomComparisons();
+    return;
+  }
+  const ownerId = conversationOwner;
+  const session = modeSession;
+  const relevant = drafts.filter(comparisonTask);
+  const snapshot = JSON.stringify([ownerId, session, relevant]);
+  if (snapshot === comparisonSnapshot) return;
+  clearRoomComparisons();
+  const read = comparisonRead;
+  const views = await readTaskmasterComparisons(relevant, { ownerId, roomId: conversationId });
+  if (read !== comparisonRead || ownerId !== conversationOwner || session !== modeSession ||
+      !output || document.hidden) return;
+  comparisonSnapshot = snapshot;
+  const cards = views.map(view => {
+    const card = document.createElement('div');
+    renderApproachComparison(card, view);
+    return card;
+  });
+  comparisonPanel.replaceChildren(...cards);
+  comparisonPanel.hidden = !cards.length;
+}
 
 function verifiedTaskmasterResult(draft) {
   const receipt = draft.taskmaster;
@@ -536,9 +573,10 @@ function renderWorkDrafts(drafts) {
     const watched = watchingTaskmaster.has(draft.id);
     const existing = visibleTaskmasterResults.get(draft.id);
     const state = draft.taskmaster?.state;
+    const comparison = comparisonTask(draft);
     const receipt = verifiedTaskmasterResult(draft);
     if (receipt) {
-      if (watched || existing || workDrafts.open) showTaskmasterResult(draft, receipt);
+      if (!comparison && (watched || existing || workDrafts.open)) showTaskmasterResult(draft, receipt);
       watchingTaskmaster.delete(draft.id);
     } else {
       if (existing) {
@@ -552,7 +590,10 @@ function renderWorkDrafts(drafts) {
       }
     }
     const phase = receipt ? 'Verified' : (taskmasterStates[state] || 'Draft');
-    labels.push(`${taskmaster ? 'Taskmaster' : 'Rule change'} · ${phase} · ${draft.task}`);
+    const taskLabel = comparison
+      ? comparison.slot === 'review' ? 'Independent comparison review' : `Approach ${comparison.slot} · ${comparison.strategy}`
+      : draft.task;
+    labels.push(`${taskmaster ? 'Taskmaster' : 'Rule change'} · ${phase} · ${taskLabel}`);
   }
   // The RPC exposes only the twelve newest rows. A previously seen draft
   // which leaves that list cannot produce a receipt through this view.
@@ -595,6 +636,7 @@ function resetWorkDrafts() {
   workDraftList.replaceChildren();
   taskmasterResults.replaceChildren();
   taskmasterResults.hidden = true;
+  clearRoomComparisons();
 }
 
 function isTaskmasterReleaseCheck(message) {
@@ -656,7 +698,10 @@ async function refreshWorkDrafts() {
     });
     const data = response.ok && await response.json();
     if (!Array.isArray(data?.drafts)) throw new Error('Drafts unavailable');
-    if (workDraftRead === request && !document.hidden) renderWorkDrafts(data.drafts);
+    if (workDraftRead === request && !document.hidden) {
+      renderWorkDrafts(data.drafts);
+      void showRoomComparisons(data.drafts, headers.Authorization?.slice(7));
+    }
   } catch {
     if (workDraftRead === request && workDrafts.open && previousWorkDraftLabels === undefined) {
       workDraftList.textContent = 'Could not load your work drafts.';

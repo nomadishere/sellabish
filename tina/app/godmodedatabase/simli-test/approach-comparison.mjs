@@ -27,13 +27,8 @@ function immutableList(items, normalize, max) {
 
 // The host supplies authenticated, owner-scoped receipts. This controller
 // verifies their binding to the supplied comparison; it performs no dispatch.
-export async function createApproachComparison({ ownerId, roomId, comparisonId, brief, assignments, reviewer }) {
-  const scope = Object.freeze({
-    ownerId: requireId(ownerId),
-    roomId: requireId(roomId),
-    comparisonId: requireId(comparisonId),
-  });
-  const shared = Object.freeze({
+export function normalizeComparisonBrief(brief) {
+  return Object.freeze({
     id: requireId(brief.id),
     version: requireId(brief.version),
     prompt: requireText(brief.prompt, 4000),
@@ -44,6 +39,15 @@ export async function createApproachComparison({ ownerId, roomId, comparisonId, 
       id: requireId(entry.id), version: requireId(entry.version), text: requireText(entry.text, 400),
     }), 12),
   });
+}
+
+export async function createApproachComparison({ ownerId, roomId, comparisonId, brief, assignments, reviewer }) {
+  const scope = Object.freeze({
+    ownerId: requireId(ownerId),
+    roomId: requireId(roomId),
+    comparisonId: requireId(comparisonId),
+  });
+  const shared = normalizeComparisonBrief(brief);
   if (!Array.isArray(assignments) || assignments.length !== 2) {
     throw new TypeError('Exactly two assignments are required.');
   }
@@ -183,7 +187,8 @@ export function renderApproachComparison(container, { brief, approaches, review 
         node('p', 'Version ' + approach.versionId + ' · Source ' + approach.sourceId),
       );
     } else {
-      card.append(node('p', approach.state === 'failed' ? 'This approach could not be completed.' : 'Waiting for this approach.'));
+      card.append(node('p', approach.state === 'failed' ? 'This approach could not be completed.' :
+        approach.pendingText ?? 'Waiting for this approach.'));
     }
     variants.append(card);
   }
