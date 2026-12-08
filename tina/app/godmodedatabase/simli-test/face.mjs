@@ -32,6 +32,8 @@ const ui = Object.fromEntries([
 const ear = byId('ear-mode');
 const codexWakeStatus = byId('codex-wake-status');
 const workDrafts = byId('work-drafts');
+const teachWorkbench = byId('teach-workbench');
+const teachFrame = byId('teach-frame');
 const workDraftList = byId('work-draft-list');
 const taskmasterResults = byId('taskmaster-results');
 const releaseCheckStatus = byId('release-check-status');
@@ -445,6 +447,10 @@ function enableConversation(ready) {
   workDrafts.hidden = !ready;
   if (!ready) {
     workDrafts.open = false;
+    if (teachWorkbench && teachFrame) {
+      teachWorkbench.open = false;
+      teachFrame.removeAttribute('src');
+    }
     resetWorkDrafts();
   }
   showMicrophone();
@@ -670,6 +676,12 @@ async function refreshWorkDrafts() {
 
 workDrafts.addEventListener('toggle', () => {
   if (workDrafts.open) void refreshWorkDrafts();
+});
+
+teachWorkbench?.addEventListener('toggle', () => {
+  if (output && !workDrafts.hidden && teachWorkbench.open && !teachFrame.hasAttribute('src')) {
+    teachFrame.src = '../teach-by-doing/';
+  }
 });
 
 function interrupt() {
