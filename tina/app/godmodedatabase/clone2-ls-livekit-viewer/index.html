@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clone 2 LemonSlice LiveKit viewer v1 (test only)</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:14px/1.4 -apple-system,system-ui,sans-serif;padding:12px}
+h1{font-size:15px;color:#ff69b4;margin:0 0 8px}
+button{background:#ff69b4;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+#v{width:100%;max-width:480px;background:#000;border-radius:8px;display:block;margin:10px 0}
+#log{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;color:#7fe;max-height:40vh;overflow:auto}
+</style></head><body>
+<h1>Clone 2 LemonSlice LiveKit viewer v1 (test only, no keys in this file)</h1>
+<button id="go">Start (join room and send the Tina line)</button>
+<video id="v" autoplay playsinline></video>
+<div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.umd.min.js"></script>
+<script>
+const P=new URLSearchParams(location.hash.slice(1));
+const WS=P.get('ws'),LK=P.get('lk'),VT=P.get('vt'),TOK=P.get('tok');
+const TXT=P.get('txt')||"[laughs] Oh my gosh, you came back! [laughs] Okay, okay, tell me everything, I have missed you.";
+const PROXY='https://cstozxwrwbaufyzbetba.supabase.co/functions/v1/tina-lemonslice';
+const L=(m)=>{const t=(performance.now()/1000).toFixed(2);document.getElementById('log').textContent+=`[${t}s] ${m}\n`};
+const v=document.getElementById('v');
+document.getElementById('go').onclick=async()=>{
+ try{
+  const t0=performance.now();
+  const room=new LivekitClient.Room();
+  room.on('trackSubscribed',(tr,pub,p)=>{L('track '+tr.kind+' from '+p.identity);if(tr.kind==='video'){tr.attach(v);}else{const a=tr.attach();document.body.appendChild(a);a.play&&a.play().catch(()=>{});}});
+  room.on('participantConnected',p=>L('participant '+p.identity));
+  await room.connect(LK,VT);L('joined room '+room.name+' participants='+room.remoteParticipants.size);
+  room.remoteParticipants.forEach(p=>L('present '+p.identity));
+  const ws=new WebSocket(WS);
+  ws.onmessage=e=>L('ws< '+String(e.data).slice(0,120));
+  ws.onclose=e=>L('ws closed '+e.code);
+  await new Promise((res,rej)=>{ws.onopen=res;ws.onerror=()=>rej(new Error('ws error'));});
+  L('ws open');
+  const r=await fetch(PROXY,{method:'POST',headers:{'x-clone-token':TOK,'Content-Type':'application/json'},body:JSON.stringify({tts:{text:TXT}})}).then(r=>r.json());
+  if(!r.ok){L('tts fail '+JSON.stringify(r).slice(0,200));return;}
+  L('tts ok '+r.bytes+' bytes in '+r.ms+' ms');
+  const bin=Uint8Array.from(atob(r.pcm16k_b64),c=>c.charCodeAt(0));
+  await new Promise(s=>setTimeout(s,2500));
+  const tSend=performance.now();L('sending audio');
+  const CH=3200;
+  for(let i=0;i<bin.length;i+=CH){
+   const c=bin.subarray(i,Math.min(i+CH,bin.length));let s='';for(const b of c)s+=String.fromCharCode(b);
+   ws.send(JSON.stringify({command:'audio',audio:btoa(s),sampleRate:16000,encoding:'PCM16'}));
+   await new Promise(s=>setTimeout(s,90));
+  }
+  ws.send(JSON.stringify({command:'audio_end'}));L('audio_end sent after '+((performance.now()-tSend)/1000).toFixed(1)+'s');
+  await new Promise(s=>setTimeout(s,12000));
+  ws.send(JSON.stringify({command:'terminate'}));L('terminate sent');
+ }catch(e){L('ERR '+e.message)}
+};
+</script></body></html>
