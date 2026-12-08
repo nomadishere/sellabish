@@ -1,25 +1,217 @@
 {
-  "name": "Tina toolkit (the toolbox)",
-  "updated": "2026-12-07T03:15:00-07:00",
-  "rule": "One home for every animation, world, splat and face tool. Anything installed anywhere links back here. Install here first. Secrets stay in the God Mode vault.",
-  "tools": [
-    {"id":"canvas-js","name":"Canvas and JavaScript","kind":"web","status":"on","where":"Living Memory Web, sign-in fallback","version":null},
-    {"id":"three","name":"Three.js","kind":"web","status":"on","where":"inner-work-out-loud version-eleven library scene (cdn)","version":"0.180.0","pinned":"tools/animation/package.json"},
-    {"id":"gsap","name":"GSAP","kind":"web","status":"on","where":"inner-work-out-loud, creative-room (two versions: 3.15.1 and 3.12.5)","version":"3.15.1","note":"free to use, not open source"},
-    {"id":"rive","name":"Rive runtime","kind":"web","status":"pinned-unused","where":"not used on any page yet","version":"2.57.1","next":"Tina's interactive face coin"},
-    {"id":"spark","name":"Spark (splat viewer)","kind":"web","status":"pinned-unused","where":"named in scene-lab.js and research.js only","version":"2.4.0","next":"show a splat world in a page"},
-    {"id":"vite","name":"Vite","kind":"build","status":"pinned-unused","where":"site has no build step (GitHub Pages)","version":"8.4.1"},
-    {"id":"vercel","name":"Vercel CLI","kind":"build","status":"pinned-unused","where":"not installed on the Mac","version":"68.6.0","note":"site stays on GitHub Pages"},
-    {"id":"atlas","name":"World Labs (Atlas / Marble)","kind":"world","status":"half","where":"key in God Mode vault; page godmodedatabase/atlas-experiments; Mac skills ~/.agents/skills/{worldlabs-cli,atlas-splats,atlas-flythrough,atlas-blender}","version":"cli 0.6.0","next":"authorize server-side generation"},
-    {"id":"brush","name":"Brush (Gaussian splat trainer)","kind":"splat","status":"wanted","where":"not installed; web demo arthurbrussee.github.io/brush-demo (Chrome or Edge); desktop app from github.com/ArthurBrussee/brush releases","license":"Apache-2.0","next":"Woz installs the Mac app or uses the web demo"},
-    {"id":"colmap","name":"COLMAP","kind":"splat","status":"candidate","where":"not installed"},
-    {"id":"supersplat","name":"SuperSplat","kind":"splat","status":"candidate","where":"not installed (browser editor)"},
-    {"id":"comfyui","name":"ComfyUI","kind":"worker","status":"candidate","where":"not installed"},
-    {"id":"digitalocean","name":"DigitalOcean GPU Droplets","kind":"worker","status":"wanted-needs-yes","where":"no account or droplet created","note":"costs money, powered-off droplets still bill; needs Woz yes and a spending limit"},
-    {"id":"liveportrait","name":"LivePortrait","kind":"face","status":"candidate","where":"GitHub open source, needs GPU"},
-    {"id":"sadtalker","name":"SadTalker","kind":"face","status":"candidate","where":"GitHub, Apache-2.0, needs GPU"},
-    {"id":"latentsync","name":"LatentSync","kind":"face","status":"candidate","where":"GitHub, ByteDance, needs GPU"},
-    {"id":"simli-anam","name":"Simli / Anam live face","kind":"face","status":"waiting-keys","where":"free minutes monthly; keys not pasted in the paste box yet"},
-    {"id":"ffmpeg","name":"ffmpeg","kind":"media","status":"on","where":"cloud workspace and Mac shell"}
-  ]
+ "name": "Tina toolkit (the toolbox)",
+ "updated": "2026-12-08T15:20:00-07:00",
+ "rule": "One home for every animation, world, splat and face tool. Anything installed anywhere links back here. Install here first. Secrets stay in the God Mode vault.",
+ "tools": [
+  {
+   "id": "canvas-js",
+   "name": "Canvas and JavaScript",
+   "kind": "web",
+   "status": "on",
+   "where": "Living Memory Web, sign-in fallback",
+   "version": null
+  },
+  {
+   "id": "three",
+   "name": "Three.js",
+   "kind": "web",
+   "status": "on",
+   "where": "inner-work-out-loud version-eleven library scene (cdn)",
+   "version": "0.180.0",
+   "pinned": "tools/animation/package.json"
+  },
+  {
+   "id": "gsap",
+   "name": "GSAP",
+   "kind": "web",
+   "status": "on",
+   "where": "inner-work-out-loud, creative-room (two versions: 3.15.1 and 3.12.5)",
+   "version": "3.15.1",
+   "note": "free to use, not open source"
+  },
+  {
+   "id": "rive",
+   "name": "Rive runtime",
+   "kind": "web",
+   "status": "pinned-unused",
+   "where": "not used on any page yet",
+   "version": "2.57.1",
+   "next": "Tina's interactive face coin"
+  },
+  {
+   "id": "spark",
+   "name": "Spark (splat viewer)",
+   "kind": "web",
+   "status": "pinned-unused",
+   "where": "named in scene-lab.js and research.js only",
+   "version": "2.4.0",
+   "next": "show a splat world in a page"
+  },
+  {
+   "id": "vite",
+   "name": "Vite",
+   "kind": "build",
+   "status": "pinned-unused",
+   "where": "site has no build step (GitHub Pages)",
+   "version": "8.4.1"
+  },
+  {
+   "id": "vercel",
+   "name": "Vercel CLI",
+   "kind": "build",
+   "status": "pinned-unused",
+   "where": "not installed on the Mac",
+   "version": "68.6.0",
+   "note": "site stays on GitHub Pages"
+  },
+  {
+   "id": "atlas",
+   "name": "World Labs (Atlas / Marble)",
+   "kind": "world",
+   "status": "half",
+   "where": "key in God Mode vault; page godmodedatabase/atlas-experiments; Mac skills ~/.agents/skills/{worldlabs-cli,atlas-splats,atlas-flythrough,atlas-blender}",
+   "version": "cli 0.6.0",
+   "next": "authorize server-side generation"
+  },
+  {
+   "id": "brush",
+   "name": "Brush (Gaussian splat trainer)",
+   "kind": "splat",
+   "status": "wanted",
+   "where": "not installed; web demo arthurbrussee.github.io/brush-demo (Chrome or Edge); desktop app from github.com/ArthurBrussee/brush releases",
+   "license": "Apache-2.0",
+   "next": "Woz installs the Mac app or uses the web demo"
+  },
+  {
+   "id": "colmap",
+   "name": "COLMAP",
+   "kind": "splat",
+   "status": "candidate",
+   "where": "not installed"
+  },
+  {
+   "id": "supersplat",
+   "name": "SuperSplat",
+   "kind": "splat",
+   "status": "candidate",
+   "where": "not installed (browser editor)"
+  },
+  {
+   "id": "comfyui",
+   "name": "ComfyUI",
+   "kind": "worker",
+   "status": "candidate",
+   "where": "not installed"
+  },
+  {
+   "id": "digitalocean",
+   "name": "DigitalOcean GPU Droplets",
+   "kind": "worker",
+   "status": "wanted-needs-yes",
+   "where": "no account or droplet created",
+   "note": "costs money, powered-off droplets still bill; needs Woz yes and a spending limit"
+  },
+  {
+   "id": "liveportrait",
+   "name": "LivePortrait",
+   "kind": "face",
+   "status": "candidate",
+   "where": "GitHub open source, needs GPU"
+  },
+  {
+   "id": "sadtalker",
+   "name": "SadTalker",
+   "kind": "face",
+   "status": "candidate",
+   "where": "GitHub, Apache-2.0, needs GPU"
+  },
+  {
+   "id": "latentsync",
+   "name": "LatentSync",
+   "kind": "face",
+   "status": "candidate",
+   "where": "GitHub, ByteDance, needs GPU"
+  },
+  {
+   "id": "simli-anam",
+   "name": "Simli / Anam live face",
+   "kind": "face",
+   "status": "waiting-keys",
+   "where": "free minutes monthly; keys not pasted in the paste box yet"
+  },
+  {
+   "id": "ffmpeg",
+   "name": "ffmpeg",
+   "kind": "media",
+   "status": "on",
+   "where": "cloud workspace and Mac shell"
+  },
+  {
+   "id": "soulx-flashhead",
+   "name": "SoulX-FlashHead 1.3B",
+   "kind": "lipsync",
+   "status": "candidate",
+   "where": "vendor clone, GPU test pending",
+   "licence": "Code Apache-2.0. Pro model all Apache-2.0. Lite model uses LTX VAE under Open-RAIL-M (must keep that licence).",
+   "commercial": "yes, with RAIL-M terms for Lite",
+   "speed": "Lite 96 FPS on one 4090 (vendor claim, untested by us)",
+   "rating": null,
+   "next": "bake-off on 4090"
+  },
+  {
+   "id": "avtr-1",
+   "name": "AVTR-1 (Avaturn)",
+   "kind": "lipsync",
+   "status": "candidate-test-only",
+   "where": "vendor clone, GPU test pending",
+   "licence": "Weights: Community licence, free under $10M revenue, clause 20 bars use in products competing with Avaturn. Renderer and Streamer: PolyForm Noncommercial, no commercial use at any size.",
+   "commercial": "NO for a product we sell",
+   "rating": null,
+   "next": "test only, never ship"
+  },
+  {
+   "id": "musetalk",
+   "name": "MuseTalk 1.5",
+   "kind": "lipsync",
+   "status": "candidate",
+   "where": "vendor clone, GPU test pending",
+   "licence": "Code and model MIT. Weights trained on HDTF: ask HDTF owner about commercial use. Uses whisper, sd-vae (MIT), dwpose, S3FD.",
+   "commercial": "yes, HDTF caveat",
+   "speed": "30+ fps on V100 (vendor claim)",
+   "rating": null,
+   "next": "bake-off on 4090"
+  },
+  {
+   "id": "open-avatar-chat",
+   "name": "Open Avatar Chat",
+   "kind": "plumbing",
+   "status": "candidate",
+   "where": "vendor clone",
+   "licence": "Apache-2.0",
+   "commercial": "yes",
+   "note": "ships MuseTalk and FlashHead handlers, TTS audio in, frames out",
+   "rating": null
+  },
+  {
+   "id": "livekit-agents",
+   "name": "LiveKit Agents",
+   "kind": "plumbing",
+   "status": "candidate",
+   "where": "vendor clone",
+   "licence": "Apache-2.0",
+   "commercial": "yes",
+   "rating": null
+  },
+  {
+   "id": "pipecat",
+   "name": "Pipecat",
+   "kind": "plumbing",
+   "status": "candidate",
+   "where": "vendor clone",
+   "licence": "BSD-2-Clause",
+   "commercial": "yes",
+   "rating": null
+  }
+ ],
+ "lipsync_note": "Added by Clone 3 own build v1, 2026-12-08. Ratings stay empty until the GPU bake-off runs. Licences read from the repo files, not summaries."
 }
