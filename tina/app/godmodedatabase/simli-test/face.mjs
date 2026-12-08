@@ -122,7 +122,15 @@ async function approvedPortraitBlob(headers, owner) {
   return blob;
 }
 
-async function loadPortrait(headers, owner, variant) {
+const isPortrait = value => value === 'portrait' || value === 'portrait-v2';
+
+function limitFaceChoices(toPortraits) {
+  for (const option of ui.face.options) {
+    option.disabled = toPortraits && !isPortrait(option.value);
+  }
+}
+
+async function loadPortrait(canvas, headers, owner, variant, allowFallback) {
   if (variant === 'portrait-v2') {
     const response = await fetch(codexV2Portrait.url, {
       signal: AbortSignal.timeout(8000), cache: 'no-store', redirect: 'error',
@@ -134,7 +142,7 @@ async function loadPortrait(headers, owner, variant) {
     }
     const url = URL.createObjectURL(blob);
     try {
-      return { face: await window.TinaPortrait.attach(ui.portrait, url), label: codexV2Portrait.label };
+      return { face: await window.TinaPortrait.attach(canvas, url), label: codexV2Portrait.label };
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -142,15 +150,30 @@ async function loadPortrait(headers, owner, variant) {
   try {
     const url = URL.createObjectURL(await approvedPortraitBlob(headers, owner));
     try {
-      const face = await window.TinaPortrait.attach(ui.portrait, url);
+      const face = await window.TinaPortrait.attach(canvas, url);
       return { face, label: 'Codex Version One Avatar' };
     } finally {
       URL.revokeObjectURL(url);
     }
-  } catch {
-    const face = await window.TinaPortrait.attach(ui.portrait, '../tina-liquid-gold.png');
+  } catch (error) {
+    if (!allowFallback) throw error;
+    const face = await window.TinaPortrait.attach(canvas, '../tina-liquid-gold.png');
     return { face, label: 'fallback portrait' };
   }
+}
+
+async function preparePortrait(headers, owner, variant, allowFallback = false) {
+  const canvas = ui.portrait.cloneNode(false);
+  const portrait = await loadPortrait(canvas, headers, owner, variant, allowFallback);
+  let createPose;
+  if (motion === 'head' && portrait.face.supportsBlink) {
+    try {
+      ({ createPortraitPose: createPose } = await import('./portrait-pose.mjs?v=portrait20'));
+    } catch {
+      // The 2D portrait can still speak and blink.
+    }
+  }
+  return { ...portrait, canvas, createPose };
 }
 
 function status(message, error = false) {
@@ -474,6 +497,7 @@ async function stopSession(message = 'Session stopped.') {
   stopListening();
   microphone.cancel();
   enableConversation(false);
+  limitFaceChoices(false);
   ui.face.disabled = false;
   ui.start.disabled = false;
   ui.video.hidden = true;
@@ -523,7 +547,7 @@ async function openSimli(selected, headers) {
 ui.start.addEventListener('click', async () => {
   if (codexRoom) window.speechSynthesis?.getVoices();
   const selected = ui.face.value;
-  const usingPortrait = selected === 'portrait' || selected === 'portrait-v2';
+  const usingPortrait = isPortrait(selected);
   ui.start.disabled = true;
   ui.face.disabled = true;
   ui.diagnostics.hidden = true;
@@ -536,6 +560,7 @@ ui.start.addEventListener('click', async () => {
     if (usingPortrait) {
       let face;
       let pose;
+      let stopBlink;
       let speaking = false;
       local = createPortraitAudio((openness, roundness) => {
         if (reducedMotion.matches) face?.resetMouth();
@@ -554,37 +579,69 @@ ui.start.addEventListener('click', async () => {
         local.start(),
         signedHeaders().then(async headers => ({ headers, owner: await requireWoz(headers) })),
       ]);
-      const portrait = await loadPortrait(account.headers, account.owner, selected);
+      function showPortrait({ canvas, face: renderer, label, createPose }) {
+        stopBlink?.();
+        pose?.stop();
+        ui.portrait.replaceWith(canvas);
+        ui.portrait = canvas;
+        ui.portrait.hidden = false;
+        ui.portrait.setAttribute('aria-label', label);
+        face = renderer;
+        try { pose = createPose?.(canvas, reducedMotion); } catch { pose = undefined; }
+        pose?.setSpeaking(speaking);
+        stopBlink = face.supportsBlink ? startPortraitBlink(amount => {
+          face.setBlink(amount);
+          pose?.refresh('eyes');
+        }, reducedMotion) : undefined;
+        updatePortraitListening();
+      }
+
+      const portrait = await preparePortrait(account.headers, account.owner, selected, true);
       if (!readSession()?.a) throw new RoomSignInRequired('Sign in to open this room.');
       restoreConversation(account.owner);
-      face = portrait.face;
       readyLabel = portrait.label;
-      ui.portrait.setAttribute('aria-label', readyLabel);
-      if (motion === 'head' && face.supportsBlink) {
-        try {
-          const { createPortraitPose } = await import('./portrait-pose.mjs?v=portrait20');
-          pose = createPortraitPose(ui.portrait, reducedMotion);
-        } catch {
-          // Keep the voice-driven portrait available if the optional pose renderer fails.
-        }
-      }
-      const stopBlink = face.supportsBlink ? startPortraitBlink(amount => {
-        face.setBlink(amount);
-        pose?.refresh('eyes');
-      }, reducedMotion) : undefined;
-      output = {
+      showPortrait(portrait);
+      const connection = {
         ...local,
         type: 'portrait',
-        setListening: pose?.setListening,
-        cancelNod: pose?.cancelNod,
-        showPose: pose?.setVisible,
+        portraitVariant: selected,
+        setListening: active => pose?.setListening(active),
+        cancelNod: () => pose?.cancelNod(),
+        showPose: shown => pose?.setVisible(shown),
+        async switchPortrait(variant) {
+          if (variant === connection.portraitVariant) return;
+          if (!isPortrait(variant)) {
+            ui.face.value = connection.portraitVariant;
+            return;
+          }
+          ui.face.disabled = true;
+          ui.inventory.textContent = 'Changing avatar…';
+          try {
+            const next = await preparePortrait(await signedHeaders(), account.owner, variant);
+            if (output !== connection || !readSession()?.a) return;
+            showPortrait(next);
+            connection.portraitVariant = variant;
+            ui.inventory.textContent = next.label + ' is active.';
+            if (!turn && earMode === 'off' && micState === 'idle') {
+              status(wakeGate.isQuiet(wakeRoute) ? quietStatus : 'Tina is ready · ' + next.label);
+            }
+          } catch {
+            if (output !== connection) return;
+            ui.face.value = connection.portraitVariant;
+            ui.inventory.textContent = 'That avatar could not load. Your conversation is still open.';
+          } finally {
+            if (output === connection) ui.face.disabled = false;
+          }
+        },
         stop() {
           stopBlink?.();
           pose?.stop();
           return local.stop();
         },
       };
-      ui.portrait.hidden = false;
+      output = connection;
+      limitFaceChoices(true);
+      ui.face.disabled = false;
     } else {
       const headers = await signedHeaders();
       restoreConversation(await requireWoz(headers));
@@ -602,6 +659,9 @@ ui.start.addEventListener('click', async () => {
   }
 });
 ui.stop.addEventListener('click', () => { void stopSession(); });
+ui.face.addEventListener('change', () => {
+  void output?.switchPortrait?.(ui.face.value);
+});
 
 function addLine(name, text) {
   const line = document.createElement('p');
