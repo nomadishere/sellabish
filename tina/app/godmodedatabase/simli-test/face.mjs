@@ -14,6 +14,7 @@ const handsFree = options.get('turns') === 'hands-free';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const publishableKey = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
 const functions = api + '/functions/v1';
+const conversationId = 'da93f4e2-21d9-4044-89fc-a80b279c6a36';
 const portraitDigest = '6653e133937e48cfdc90d419e7d3aee06f086063a4c6675dc4889336a7d122d9';
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -21,6 +22,8 @@ const ui = Object.fromEntries([
   'portrait', 'prompt', 'send', 'stage', 'start', 'status', 'stop', 'talk', 'video',
 ].map(id => [id, byId(id)]));
 const ear = byId('ear-mode');
+const workDrafts = byId('work-drafts');
+const workDraftList = byId('work-draft-list');
 
 const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
@@ -310,8 +313,43 @@ ui.talk.addEventListener('click', () => {
 
 function enableConversation(ready) {
   for (const control of [ui.message, ui.send, ui.stop]) control.disabled = !ready;
+  workDrafts.hidden = !ready;
+  if (!ready) {
+    workDrafts.open = false;
+    workDraftList.replaceChildren();
+  }
   showMicrophone();
 }
+
+let draftRead = 0;
+async function refreshWorkDrafts() {
+  const target = output;
+  const read = ++draftRead;
+  try {
+    const response = await fetch(api + '/rest/v1/rpc/gm_tina_voice_work_drafts', {
+      method: 'POST', headers: { ...await signedHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_conversation_id: conversationId }), signal: AbortSignal.timeout(5000),
+    });
+    const data = response.ok && await response.json();
+    if (!Array.isArray(data?.drafts)) throw new Error('Drafts unavailable');
+    if (read !== draftRead || output !== target || !workDrafts.open) return;
+    const rows = data.drafts.map(draft => {
+      const row = document.createElement('p');
+      const kind = draft.kind === 'taskmaster' ? 'Taskmaster' : 'Rule change';
+      row.textContent = `${kind} · Draft · ${draft.task}`;
+      return row;
+    });
+    workDraftList.replaceChildren(...(rows.length ? rows : ['No work drafts yet.']));
+  } catch {
+    if (read === draftRead && output === target && workDrafts.open) {
+      workDraftList.textContent = 'Could not load your work drafts.';
+    }
+  }
+}
+
+workDrafts.addEventListener('toggle', () => {
+  if (workDrafts.open && output) void refreshWorkDrafts();
+});
 
 function interrupt() {
   turn?.abort();
@@ -530,6 +568,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       body: JSON.stringify({
         message, agent: 'Tina', history: recent, spec: true, pcm: true, rule_trace: true, owner_talk_mode: true,
         dynamic_modes_pilot: true, mode_session: modeSession, mode_surface: 'face',
+        work_drafts_pilot: true, work_request_id: crypto.randomUUID(),
         ...(new URLSearchParams(location.search).get('namedWakePilot') === '1' && { named_wake_loader_pilot: true }),
         ...(motion !== 'audio' && !reducedMotion.matches && target.type === 'portrait' && { mouth: true }),
       }),
@@ -574,6 +613,9 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       } else if (event.t === 'modes') {
         const receipt = formatModeReceipt(event);
         if (receipt) log(receipt);
+      } else if (event.t === 'work_draft' && event.state === 'draft') {
+        if (workDrafts.open) void refreshWorkDrafts();
+        else workDrafts.open = true;
       } else if (event.t === 'done') {
         reply = event.reply || reply;
         caption.textContent = reply || '…';

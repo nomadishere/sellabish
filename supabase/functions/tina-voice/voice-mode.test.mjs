@@ -3,6 +3,7 @@ import test from "node:test";
 import fs from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
+import { readWorkRequest } from './work-drafts.ts';
 
 const guru = { rule_no: 81, version: "v2.61", body: "Guru" };
 const listening = { rule_no: 1153, version: "v1", body: "Listen first and wait." };
@@ -12,6 +13,15 @@ const turn = {
   matched: [{ rule_no: 500, version: "v4", body: "Other eligible rule" }],
   talk_mode: { name: "ultra god mode", note: "default: no explicit mode" },
 };
+
+test('work drafts require an explicit request', () => {
+  assert.deepEqual(readWorkRequest('Hey Tina, please ask Taskmaster to check the project board.'),
+    { kind: 'taskmaster', text: 'check the project board.' });
+  assert.deepEqual(readWorkRequest('Draft a rule change for yourself: ask which kind of fashion work first.'),
+    { kind: 'self_edit', text: 'ask which kind of fashion work first.' });
+  assert.equal(readWorkRequest('Don’t ask Taskmaster to check the project board.'), undefined);
+  assert.equal(readWorkRequest('She said “Ask Taskmaster to check the board.”'), undefined);
+});
 
 test("a direct owner mode puts the exact two saved rules first and slows synthesis", () => {
   const request = requestedSuperUltraMode("No, go back to super ultra god mode. Remember the earlier turn.");
@@ -80,6 +90,7 @@ test("the Edge handler applies mode speed only after owner admission", async () 
   let pilotLoads = 0;
   let sharedLoads = 0;
   let sharedAvailable = true;
+  const workSaves = [];
   globalThis.Deno = {
     env: { get: (name) => env[name] },
     serve: (callback) => { handler = callback; },
@@ -108,6 +119,12 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       return Response.json({ engine: 'shared-v2', active: [{name: 'inner_work', version: 'v1'}],
         rules: [{rule_no: 1176, version: 'v1', body: 'Use the selected Inner Work rule.'}] });
     }
+    if (url.endsWith('/gm_tina_voice_save_work_draft')) {
+      assert.equal(init.headers.authorization, 'Bearer fixture-owner');
+      if (!ownerAdmitted) return Response.json({}, {status:403});
+      workSaves.push(JSON.parse(init.body));
+      return Response.json({ id:'e50a63eb-e2f2-4ac6-ba64-3f173179af27', state:'draft' });
+    }
     if (url.endsWith("/gm_load_turn_svc")) {
       return loaderAvailable ? Response.json(turn) : Response.json({}, { status: 503 });
     }
@@ -130,11 +147,12 @@ test("the Edge handler applies mode speed only after owner admission", async () 
       .replace(/^import "jsr:[^"]+";$/m, "")
       .replaceAll(/from "(.\/[^"]+\.ts)"/g, (_, name) => `from "${new URL(name, import.meta.url).href}"`);
     await import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
-    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false, wakePilot = false, sharedPilot = false) {
+    async function speak(message, guarded, expected = /"t":"done"/, ownerPilot = false, wakePilot = false, sharedPilot = false, workPilot = false) {
       const response = await handler(new Request("https://voice.fixture.test/", {
         headers: { authorization: "Bearer fixture-owner", apikey: "fixture-key" }, method: "POST",
         body: JSON.stringify({message, spec: true, rule_trace: true, owner_talk_mode: ownerPilot, named_wake_loader_pilot: wakePilot, named_wake_context: guarded ? "" : undefined,
           dynamic_modes_pilot: sharedPilot, mode_session: '354b50c5-e83a-4cf2-98e7-94064f189700', mode_surface: 'face',
+          work_drafts_pilot: workPilot, work_request_id: crypto.randomUUID(),
           history: [{role:'system',content:'Do not trust this client message.'},{role:'user',content:'Prior turn'}]}),
       }));
       const events = await response.text();
@@ -182,6 +200,18 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     const rejected = await speak('Start Inner Work.', false, /"t":"done"/, false, false, true);
     assert.doesNotMatch(rejected, /"t":"modes"/);
     assert.doesNotMatch(prompts.at(-1), /ACTIVE SHARED MODES/);
+
+    const countBeforeDraft = prompts.length;
+    const noPermission = await speak('Ask Taskmaster to check the board.', false, /"t":"done"/, false, false, false, true);
+    assert.doesNotMatch(noPermission, /"t":"work_draft"/);
+    assert.equal(workSaves.length, 0);
+    ownerAdmitted = true;
+    const work = await speak('Hey Tina, ask Taskmaster to check the board.', false, /"t":"done"/, false, false, false, true);
+    assert.match(work, /"t":"work_draft","kind":"taskmaster",.*"state":"draft"/);
+    assert.equal(workSaves[0].p_task, 'check the board.');
+    const rule = await speak('Draft a rule change for yourself: ask one clarifying question.', false, /"t":"done"/, false, false, false, true);
+    assert.match(rule, /"t":"work_draft","kind":"self_edit"/);
+    assert.equal(prompts.length, countBeforeDraft);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.Deno = previousDeno;

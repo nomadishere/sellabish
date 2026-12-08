@@ -7,7 +7,7 @@
   <title>Talk to Tina</title>
   <link rel="stylesheet" href="./face.css?v=portrait16">
   <script defer src="./portrait.js?v=portrait6"></script>
-  <script type="module" src="./face.mjs?v=portrait18"></script>
+  <script type="module" src="./face.mjs?v=portrait19"></script>
 </head>
 <body>
   <main>
@@ -56,6 +56,11 @@
       <button id="send" type="submit" class="secondary" disabled>Send</button>
     </form>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
+    <details id="work-drafts" hidden>
+      <summary>Work drafts</summary>
+      <p class="listening-help">Say “Ask Taskmaster to…” or “Draft a rule change for yourself to…”. Tina saves the request for review.</p>
+      <div id="work-draft-list" role="status"></div>
+    </details>
     <details>
       <summary>Face options</summary>
       <div class="face-options">

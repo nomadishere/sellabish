@@ -3,13 +3,14 @@
 // op=filler  -> a short "Mm." in the agent's voice (raw pcm 24 kHz); not used by the page now
 // op=persist -> save a finished turn (words + reply) to the God DB; used after a speculative run is adopted
 // op=chat    -> Server-Sent Events: streams Tina's brain text, and speaks each sentence as soon as it is ready
-//               body.spec=true runs it speculatively (nothing saved)
+//               body.spec=true skips transcript saving. Explicit owner work commands save only a private draft.
 // Events: {t:"text",d}  {t:"audio",n,b64,mime}  {t:"done",reply,msg_id}  {t:"error",e}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { loadOwnerVoiceMode, renderVoiceTurn, requestedSuperUltraMode, resolveVoiceMode, voiceSpeedForMode } from "./voice-mode.ts";
 import { checkVoiceQuiet } from "./named-wake.ts";
 import { readTimedPcm } from "./timed-pcm.ts";
 import { loadSharedVoiceModes } from "./shared-modes.ts";
+import { readWorkRequest, saveWorkRequest } from "./work-drafts.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -131,9 +132,11 @@ Deno.serve(async (req) => {
   }
   const spec: boolean = body.spec === true; // speculative run while the person is still finishing: nothing is saved
   if (!message) return J({ ok: false, error: "empty message" }, 400);
+  const workRequest = agent === 'Tina' && spec && body.mode_surface === 'face' && body.work_drafts_pilot === true
+    ? readWorkRequest(message) : undefined;
 
   const key = Deno.env.get("FIREWORKS_API_KEY");
-  if (!key) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
+  if (!key && !workRequest) return J({ ok: false, error: "FIREWORKS_API_KEY not set" }, 200);
   const reqModel = typeof body.model === "string" && (body.model.startsWith("accounts/fireworks/models/") || body.model.startsWith("accounts/fireworks/routers/")) ? body.model : "";
   const model = reqModel || Deno.env.get("TINA_VOICE_MODEL") || DEFAULT_GLM;
   const pcm = body.pcm === true;
@@ -154,11 +157,11 @@ Deno.serve(async (req) => {
         const t0 = Date.now();
         // voice for this agent
         let voiceId = "vHECJvIyq0uejb0FPW09", stability = 0.35, speed = 1.0;
-        const wantsSharedModes = body.dynamic_modes_pilot === true && agent === 'Tina';
+        const wantsSharedModes = !workRequest && body.dynamic_modes_pilot === true && agent === 'Tina';
         const traceAllowed = body.rule_trace === true
           ? checkVoiceQuiet(fetch, url, req, { conversation, context: "voice-rule-receipt", agent, message: "" })
           : null;
-        const wantsWakePilot = spec && agent === "Tina" && body.named_wake_loader_pilot === true;
+        const wantsWakePilot = !workRequest && spec && agent === "Tina" && body.named_wake_loader_pilot === true;
         const useWakePilot = wantsWakePilot && await traceAllowed === "reply";
         if (wantsWakePilot && !useWakePilot) {
           send({ t: "error", e: "Named-wake pilot requires owner diagnostic access" });
@@ -166,15 +169,15 @@ Deno.serve(async (req) => {
           return;
         }
         const loader = useWakePilot ? "gm_load_turn_svc_named_wake_pilot" : "gm_load_turn_svc";
-        const rulesP = fetch(`${url}/rest/v1/rpc/${loader}`, {
+        const rulesP = workRequest ? Promise.resolve({ core: [] }) : fetch(`${url}/rest/v1/rpc/${loader}`, {
           method: "POST", headers: H,
           signal: AbortSignal.any([req.signal, AbortSignal.timeout(4_000)]),
           body: JSON.stringify({ p_words: message, p_agent: agent }),
         }).then((response) => response.ok ? response.json() : null)
           .catch(() => null);
         const voiceP = fetch(`${url}/rest/v1/gm_agent_voices?agent=eq.${encodeURIComponent(agent)}&select=voice_id,stability,speed&limit=1`, { headers: H }).then((r) => r.json()).catch(() => []);
-        const factsP = fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
-        const requestedMode = ownerVoice || body.owner_talk_mode === true
+        const factsP = workRequest ? Promise.resolve('') : fetch(`${url}/rest/v1/rpc/gm_live_facts_svc`, { method: "POST", headers: H, body: JSON.stringify({ p_words: message }) }).then((r) => r.text()).then((t) => { try { return JSON.parse(t); } catch { return ""; } }).catch(() => "");
+        const requestedMode = !workRequest && (ownerVoice || body.owner_talk_mode === true)
           ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const sharedModesP = wantsSharedModes
@@ -216,10 +219,19 @@ Deno.serve(async (req) => {
             messages: [{ role: "system", content: sys }, ...history, { role: "user", content: message }],
           }),
         });
-        let m = await callModel(model);
-        if ((!m.ok || !m.body) && model !== FALLBACK_GLM) m = await callModel(FALLBACK_GLM);
+        let m: Response;
+        if (workRequest) {
+          const receipt = await saveWorkRequest(url, req, conversation, body.work_request_id, workRequest);
+          if (receipt) send({ t: 'work_draft', kind: workRequest.kind, ...receipt });
+          const reply = !receipt ? 'I couldn’t confirm a saved private draft.' : workRequest.kind === 'taskmaster'
+            ? 'I saved a private Taskmaster draft for review.' : 'I saved a private rule-change request for review.';
+          m = new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: reply } }] })}\n\n`);
+        } else {
+          m = await callModel(model);
+          if ((!m.ok || !m.body) && model !== FALLBACK_GLM) m = await callModel(FALLBACK_GLM);
+        }
         if (!m.ok || !m.body) { send({ t: "error", e: "model " + m.status }); ctrl.close(); return; }
-        if (sharedModes || (wantsSharedModes && traceAllowed && await traceAllowed === 'reply')) {
+        if (!workRequest && (sharedModes || (wantsSharedModes && traceAllowed && await traceAllowed === 'reply'))) {
           send({
             t: 'modes', engine: 'shared-v2', fallback: !sharedModes,
             active: sharedModes?.active.map(({ name, version }) => ({ name, version })) ?? [],
@@ -337,7 +349,7 @@ Deno.serve(async (req) => {
           }).then((r) => r.json()).catch(() => []);
           if (Array.isArray(ins) && ins[1]) msgId = ins[1].id;
         }
-        if (traceAllowed && await traceAllowed === "reply") {
+        if (!workRequest && traceAllowed && await traceAllowed === "reply") {
           send({
             t: "rules", rule_ids: [...appliedRules],
             ...(useWakePilot && { named_wake_rendering: lr.named_wake_rendering }),
