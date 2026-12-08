@@ -33,6 +33,12 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 .card.current{box-shadow:0 0 28px rgba(201,150,47,.28);border-color:rgba(240,216,144,.7)}
 .card .no{font:600 .75rem system-ui;letter-spacing:.2em;color:var(--gold)}
 .card h3{margin:.25rem 0 .4rem;font:600 1.15rem Georgia,serif;color:var(--gold2)}
+.round-summary.selectable{cursor:text;user-select:text;-webkit-user-select:text}
+.round-select{margin-top:.55rem}
+[data-pointed-summary] .round-summary{outline:2px solid var(--teal);outline-offset:4px}
+#selectionPreview{border-inline-start:2px solid var(--teal);padding:.5rem;overflow-wrap:anywhere}
+#selectionPreview p,#selectionPreview blockquote{margin:.25rem 0;white-space:pre-wrap}
+#selectionPreview p:empty,#selectionPreview blockquote:empty{display:none}
 .card p{margin:.2rem 0;font-size:.9rem;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .board-version:not([hidden]){display:block;margin-top:.45rem;overflow-wrap:anywhere}
 .chip{display:inline-block;margin-top:.5rem;font-size:.7rem;border:1px solid var(--teal);color:var(--teal);border-radius:999px;padding:.1rem .6rem}

@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=9">
+<link rel="stylesheet" href="./room.css?v=round-selection1">
 <link rel="stylesheet" href="./worker-board.css?v=1">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
@@ -26,7 +26,18 @@
   <div id="log" aria-live="polite"><details id="modeDiagnostics" hidden aria-live="off">
     <summary>Connection details</summary>
     <p id="modeReceipt"></p>
-  </details></div>
+  </details>
+  <section id="selectionPreview" aria-label="Pinned round selection" hidden>
+    <p id="selectionTarget"></p>
+    <blockquote id="selectionText"></blockquote>
+    <p id="selectionStatus"></p>
+    <div id="selectionDiff" hidden>
+      <strong>Proposed replacement</strong>
+      <p id="selectionReplacement"></p>
+      <p>Preview SHA-256 <code id="selectionDigest"></code></p>
+    </div>
+    <button id="selectionClear" class="pill" type="button">Clear selection</button>
+  </section></div>
   <form id="chatForm" autocomplete="off">
     <textarea id="chatIn" rows="2" placeholder="Type to Tina, or press Dictate or Talk to Tina" enterkeyhint="send"></textarea>
     <div class="row">
@@ -155,6 +166,6 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=16"></script>
+<script type="module" src="./room.js?v=round-selection1"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>
