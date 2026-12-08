@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Talk to Tina</title>
-  <link rel="stylesheet" href="./face.css?v=room-sign-in1">
+  <link rel="stylesheet" href="./face.css?v=taskmaster-receipts1">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=codex-avatar-switch1"></script>
+  <script type="module" src="./face.mjs?v=taskmaster-receipts1"></script>
 </head>
 <body>
   <main>
@@ -58,9 +58,11 @@
     </form>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
     <p id="codex-wake-status" class="listening-help" role="status" hidden></p>
+    <section id="taskmaster-results" aria-label="Verified Taskmaster results" aria-live="polite" hidden></section>
     <details id="work-drafts" hidden>
       <summary>Work drafts</summary>
       <p class="listening-help">Say “Ask Taskmaster to…” or “Draft a rule change for yourself to…”. Tina saves the request for review.</p>
+      <p id="release-check-status" role="status"></p>
       <div id="work-draft-list" role="status"></div>
     </details>
     <details>

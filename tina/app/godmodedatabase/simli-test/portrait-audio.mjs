@@ -160,8 +160,12 @@ export function createPortraitAudio(setMouth, resetPortrait) {
     notifyIdle();
   }
 
+  function isAudioIdle() {
+    return !sources.size && remainingOutput() <= 0;
+  }
+
   function waitUntilIdle() {
-    if (!sources.size && remainingOutput() <= 0) return Promise.resolve();
+    if (isAudioIdle()) return Promise.resolve();
     return new Promise(resolve => {
       idleWaiters.push(resolve);
       notifyIdle();
@@ -171,6 +175,7 @@ export function createPortraitAudio(setMouth, resetPortrait) {
   return {
     start: () => context.resume(),
     sendAudioData,
+    isAudioIdle,
     waitUntilIdle,
     addMouthCues: (sentenceId, cues) => mouthTimeline.add(sentenceId, cues, outputTime()),
     clearBuffer,

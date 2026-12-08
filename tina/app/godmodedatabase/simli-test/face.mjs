@@ -2,7 +2,7 @@ import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
 import { createMicrophone } from './microphone.mjs?v=codex-room2';
 import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room4';
-import { createPortraitAudio } from './portrait-audio.mjs?v=portrait11';
+import { createPortraitAudio } from './portrait-audio.mjs?v=taskmaster-receipts1';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
@@ -33,6 +33,8 @@ const ear = byId('ear-mode');
 const codexWakeStatus = byId('codex-wake-status');
 const workDrafts = byId('work-drafts');
 const workDraftList = byId('work-draft-list');
+const taskmasterResults = byId('taskmaster-results');
+const releaseCheckStatus = byId('release-check-status');
 const downloadPortrait = byId('download-portrait');
 
 const requestedFace = options.get('face');
@@ -443,39 +445,231 @@ function enableConversation(ready) {
   workDrafts.hidden = !ready;
   if (!ready) {
     workDrafts.open = false;
-    workDraftList.replaceChildren();
+    resetWorkDrafts();
   }
   showMicrophone();
 }
 
-let draftRead = 0;
-async function refreshWorkDrafts() {
-  const target = output;
-  const read = ++draftRead;
+const workDraftPollMs = 10000;
+const taskmasterStates = {
+  waiting: 'Approved',
+  claimed: 'Claimed',
+  running: 'Working',
+  completed: 'Awaiting verification',
+  failed: 'Failed',
+  stopped: 'Stopped',
+  unavailable: 'Unavailable',
+};
+const watchingTaskmaster = new Map();
+const visibleTaskmasterResults = new Map();
+const releaseCheckRequests = new Map();
+let workDraftTimer;
+let workDraftRead;
+let readWorkDraftsAgain = false;
+let previousWorkDraftLabels;
+
+function verifiedTaskmasterResult(draft) {
+  const receipt = draft.taskmaster;
+  if (draft.kind !== 'taskmaster' || receipt?.state !== 'completed' ||
+      receipt.verification !== 'verified' || !/^[1-9][0-9]{0,18}$/.test(receipt.successor_id) ||
+      typeof receipt.turn_id !== 'string' || !receipt.turn_id.trim() ||
+      typeof receipt.verification_turn !== 'string' || !receipt.verification_turn.trim() ||
+      receipt.turn_id.trim() === receipt.verification_turn.trim() ||
+      !Number.isFinite(Date.parse(receipt.verified_at)) ||
+      typeof receipt.result !== 'string' || !receipt.result.trim()) return;
+  return receipt;
+}
+
+function watchTaskmasterDraft(id) {
+  if (typeof id !== 'string' || watchingTaskmaster.has(id)) return;
+  if (watchingTaskmaster.size >= 12) watchingTaskmaster.delete(watchingTaskmaster.keys().next().value);
+  watchingTaskmaster.set(id, false);
+}
+
+function showTaskmasterResult(draft, receipt) {
+  const previous = visibleTaskmasterResults.get(draft.id);
+  if (previous?.receipt.verification_turn === receipt.verification_turn && previous.receipt.result === receipt.result) return;
+  const card = document.createElement('article');
+  const heading = document.createElement('strong');
+  heading.textContent = `Taskmaster · Verified · Assignment #${receipt.successor_id}`;
+  const result = document.createElement('p');
+  result.textContent = receipt.result;
+  card.append(heading, result);
+  if (output?.isAudioIdle && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    const play = document.createElement('button');
+    const feedback = document.createElement('p');
+    play.type = 'button';
+    play.className = 'secondary';
+    play.textContent = 'Read result aloud';
+    feedback.setAttribute('role', 'status');
+    play.addEventListener('click', () => {
+      if (!output?.isAudioIdle?.() || turn || stopCodexSpeech || document.hidden ||
+          earMode !== 'off' || micState !== 'idle' || window.speechSynthesis.speaking ||
+          wakeGate.isQuiet(wakeRoute)) {
+        feedback.textContent = 'Available when the room is idle, the microphone is off, and Quiet is off.';
+        return;
+      }
+      const failed = () => { feedback.textContent = 'Device playback is unavailable.'; };
+      feedback.textContent = '';
+      if (!speakCodex(receipt.result, failed, 'Taskmaster')) failed();
+    });
+    card.append(play, feedback);
+  }
+  if (previous) previous.card.replaceWith(card);
+  else taskmasterResults.append(card);
+  visibleTaskmasterResults.set(draft.id, { card, receipt });
+  taskmasterResults.hidden = false;
+}
+
+function renderWorkDrafts(drafts) {
+  const labels = [];
+  const returned = new Set();
+  for (const draft of drafts) {
+    returned.add(draft.id);
+    const taskmaster = draft.kind === 'taskmaster';
+    const watched = watchingTaskmaster.has(draft.id);
+    const existing = visibleTaskmasterResults.get(draft.id);
+    const state = draft.taskmaster?.state;
+    const receipt = verifiedTaskmasterResult(draft);
+    if (receipt) {
+      if (watched || existing || workDrafts.open) showTaskmasterResult(draft, receipt);
+      watchingTaskmaster.delete(draft.id);
+    } else {
+      if (existing) {
+        existing.card.remove();
+        visibleTaskmasterResults.delete(draft.id);
+      }
+      if (['failed', 'stopped', 'unavailable'].includes(state)) watchingTaskmaster.delete(draft.id);
+      else if (watched || (taskmaster && workDrafts.open && state)) {
+        watchTaskmasterDraft(draft.id);
+        watchingTaskmaster.set(draft.id, true);
+      }
+    }
+    const phase = receipt ? 'Verified' : (taskmasterStates[state] || 'Draft');
+    labels.push(`${taskmaster ? 'Taskmaster' : 'Rule change'} · ${phase} · ${draft.task}`);
+  }
+  // The RPC exposes only the twelve newest rows. A previously seen draft
+  // which leaves that list cannot produce a receipt through this view.
+  for (const [id, seen] of watchingTaskmaster) {
+    if (seen && !returned.has(id)) watchingTaskmaster.delete(id);
+  }
+  for (const [id, view] of visibleTaskmasterResults) {
+    if (returned.has(id)) continue;
+    view.card.remove();
+    visibleTaskmasterResults.delete(id);
+  }
+  taskmasterResults.hidden = !visibleTaskmasterResults.size;
+  const labelKey = JSON.stringify(labels);
+  if (!workDrafts.open || labelKey === previousWorkDraftLabels) return;
+  previousWorkDraftLabels = labelKey;
+  const rows = labels.map(text => {
+    const row = document.createElement('p');
+    row.textContent = text;
+    return row;
+  });
+  workDraftList.replaceChildren(...(rows.length ? rows : ['No work drafts yet.']));
+}
+
+function stopWorkDraftRead() {
+  clearTimeout(workDraftTimer);
+  const pending = workDraftRead;
+  workDraftRead = undefined;
+  readWorkDraftsAgain = false;
+  pending?.abort();
+}
+
+function resetWorkDrafts() {
+  stopWorkDraftRead();
+  for (const request of releaseCheckRequests.values()) request.abort();
+  releaseCheckRequests.clear();
+  releaseCheckStatus.textContent = '';
+  watchingTaskmaster.clear();
+  visibleTaskmasterResults.clear();
+  previousWorkDraftLabels = undefined;
+  workDraftList.replaceChildren();
+  taskmasterResults.replaceChildren();
+  taskmasterResults.hidden = true;
+}
+
+function isTaskmasterReleaseCheck(message) {
+  const command = message.replace(/^hey[ ,]+tina[\s,.!?:—-]+/i, '');
+  return /^(?:please\s+)?(?:ask\s+|tell\s+)?taskmaster(?:\s+to\s+|\s*:\s*)(?:check|verify) the Talk to Tina release[.!?]?$/i.test(command);
+}
+
+async function dispatchReleaseCheck(id, headers) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ||
+      releaseCheckRequests.has(id)) return;
+  const request = new AbortController();
+  releaseCheckRequests.set(id, request);
+  releaseCheckStatus.textContent = 'Checking Taskmaster availability…';
+  let message = 'Could not confirm the release check. Its status will appear in Work drafts.';
   try {
+    const response = await fetch(api + '/rest/v1/rpc/gm_tina_voice_dispatch_release_check', {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_conversation_id: conversationId, p_draft_id: id }),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
+    });
+    const receipt = response.ok && await response.json();
+    if (receipt?.state === 'linked') message = 'Release check linked to Taskmaster.';
+    else if (receipt?.state === 'draft') message = 'Release check saved as a draft.';
+    else if (receipt?.state === 'already_registered') message = 'A release check is already registered. This request stays a draft.';
+    else if (receipt?.state === 'dispatcher_unavailable') message = 'Taskmaster is unavailable. The release check was saved as a draft.';
+  } catch { /* The owner can still track the durable draft after a lost response. */ }
+  if (!request.signal.aborted) {
+    releaseCheckStatus.textContent = message;
+    void refreshWorkDrafts();
+  }
+}
+
+function workDraftSessionMatches(token) {
+  try {
+    // This only invalidates cached private UI. The RPC still checks the signed owner.
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)).sub === conversationOwner;
+  } catch {
+    return false;
+  }
+}
+
+async function refreshWorkDrafts() {
+  clearTimeout(workDraftTimer);
+  if (!output || document.hidden) return;
+  if (workDraftRead) {
+    readWorkDraftsAgain = true;
+    return;
+  }
+  const request = new AbortController();
+  workDraftRead = request;
+  try {
+    const headers = await signedHeaders();
+    if (request.signal.aborted) return;
     const response = await fetch(api + '/rest/v1/rpc/gm_tina_voice_work_drafts', {
-      method: 'POST', headers: { ...await signedHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_conversation_id: conversationId }), signal: AbortSignal.timeout(5000),
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_conversation_id: conversationId }),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
     });
     const data = response.ok && await response.json();
     if (!Array.isArray(data?.drafts)) throw new Error('Drafts unavailable');
-    if (read !== draftRead || output !== target || !workDrafts.open) return;
-    const rows = data.drafts.map(draft => {
-      const row = document.createElement('p');
-      const kind = draft.kind === 'taskmaster' ? 'Taskmaster' : 'Rule change';
-      row.textContent = `${kind} · Draft · ${draft.task}`;
-      return row;
-    });
-    workDraftList.replaceChildren(...(rows.length ? rows : ['No work drafts yet.']));
+    if (workDraftRead === request && !document.hidden) renderWorkDrafts(data.drafts);
   } catch {
-    if (read === draftRead && output === target && workDrafts.open) {
+    if (workDraftRead === request && workDrafts.open && previousWorkDraftLabels === undefined) {
       workDraftList.textContent = 'Could not load your work drafts.';
+    }
+  } finally {
+    if (workDraftRead === request) {
+      workDraftRead = undefined;
+      if (readWorkDraftsAgain) {
+        readWorkDraftsAgain = false;
+        void refreshWorkDrafts();
+      } else if (watchingTaskmaster.size && !document.hidden) {
+        workDraftTimer = setTimeout(refreshWorkDrafts, workDraftPollMs);
+      }
     }
   }
 }
 
 workDrafts.addEventListener('toggle', () => {
-  if (workDrafts.open && output) void refreshWorkDrafts();
+  if (workDrafts.open) void refreshWorkDrafts();
 });
 
 function interrupt() {
@@ -710,7 +904,7 @@ function codexAddressed(text) {
   return codexWakeTimer !== undefined;
 }
 
-function speakCodex(text, onFailure) {
+function speakCodex(text, onFailure, speaker = 'Codex') {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || turn ||
       ambient.hasSpeechInProgress() || document.hidden) return false;
   const synth = window.speechSynthesis;
@@ -742,7 +936,7 @@ function speakCodex(text, onFailure) {
     if (stopCodexSpeech !== cancel) return;
     clearTimeout(startTimeout);
     const playbackVoice = `${voice.name} (${voice.lang})`;
-    if (reportedCodexVoice !== playbackVoice) {
+    if (speaker === 'Codex' && reportedCodexVoice !== playbackVoice) {
       reportedCodexVoice = playbackVoice;
       log(`Codex playback voice: ${playbackVoice}.`);
     }
@@ -955,6 +1149,10 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
         const receipt = formatModeReceipt(event);
         if (receipt) log(receipt);
       } else if (event.t === 'work_draft' && event.state === 'draft') {
+        if (event.kind === 'taskmaster') {
+          watchTaskmasterDraft(event.id);
+          if (isTaskmasterReleaseCheck(message)) void dispatchReleaseCheck(event.id, headers);
+        }
         if (workDrafts.open) void refreshWorkDrafts();
         else workDrafts.open = true;
       } else if (event.t === 'done') {
@@ -994,14 +1192,23 @@ ui.prompt.addEventListener('submit', event => {
   ui.message.value = '';
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    if (workDrafts.open || watchingTaskmaster.size) void refreshWorkDrafts();
+    return;
+  }
+  stopWorkDraftRead();
   stopCodexSpeech?.();
   if (earMode !== 'off') stopListening('Microphone off while this page is hidden. Choose a mode to resume.');
   if (micState !== 'idle') microphone.cancel('Microphone stopped while this page is hidden.');
 });
 window.addEventListener('storage', event => {
   if (event.key !== sessionKey) return;
-  if (readSession()?.a) {
+  const session = readSession();
+  if (session?.a) {
+    if (output && !workDraftSessionMatches(session.a)) {
+      stopCodexSpeech?.();
+      resetWorkDrafts();
+    }
     if (!output && ui.start.hidden) showRoomSignIn(false);
     return;
   }
