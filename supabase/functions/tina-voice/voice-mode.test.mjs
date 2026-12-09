@@ -73,7 +73,7 @@ test("voice mode asks the owner-only route with caller credentials and rejects w
   }
 });
 
-test("the Edge handler applies mode speed only after owner admission", async () => {
+test("the Edge handler applies owner-admitted rules and sends the Face general bundle to the model", async () => {
   const previousFetch = globalThis.fetch;
   const previousDeno = globalThis.Deno;
   let handler;
@@ -116,8 +116,22 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     if (url.endsWith("/gm_tina_voice_modes_v2")) {
       sharedLoads++;
       assert.equal(init.headers.authorization, 'Bearer fixture-owner');
-      assert.equal(JSON.parse(init.body).p_surface, 'face');
+      const request = JSON.parse(init.body);
+      assert.equal(request.p_surface, 'face');
       if (!ownerAdmitted || !sharedAvailable) return Response.json({}, {status: ownerAdmitted ? 503 : 403});
+      if (request.p_words === 'A committed turn with no selected modes.') {
+        return Response.json({
+          engine: 'shared-v2', active: [], rules: [],
+          general_rules: [
+            {rule_no: 2242, version: 'v1', body: 'Use the approved general mode guidance.'},
+            {rule_no: 2242, version: 'v1', body: 'This duplicate stays out.'},
+            guru,
+            listening,
+            {rule_no: '1', body: 'This malformed rule stays out.'},
+          ],
+          bundles: [{content: 'Raw registry bundle contents stay out.'}],
+        });
+      }
       return Response.json({ engine: 'shared-v2', active: [{name: 'inner_work', version: 'v1'}],
         rules: [{rule_no: 1176, version: 'v1', body: 'Use the selected Inner Work rule.'}] });
     }
@@ -211,6 +225,19 @@ test("the Edge handler applies mode speed only after owner admission", async () 
     assert.match(dynamic, /"t":"modes","engine":"shared-v2","fallback":false,.*inner_work/);
     assert.match(prompts.at(-1), /ACTIVE SHARED MODES[\s\S]*inner_work · v1[\s\S]*RULE 1176 \[v1\]/);
     assert.equal(sharedLoads, 1);
+
+    const general = await speak('A committed turn with no selected modes.', false, /"t":"done"/, false, false, true, false, 'text');
+    assert.match(general, /"t":"modes","engine":"shared-v2","fallback":false,"active":\[\]/);
+    assert.match(general, /"t":"rules","rule_ids":\[[^\]]*"#2242 v1"/);
+    assert.match(general, /"t":"turn_archive","input_id":"101","reply_id":"102"/);
+    const generalPrompt = prompts.at(-1);
+    assert.match(generalPrompt, /RULE 0 \[v8\][\s\S]*GENERAL SHARED MODE RULES[\s\S]*RULE 2242 \[v1\][\s\S]*HONESTY/);
+    for (const id of [81, 1153, 2242]) {
+      assert.equal(generalPrompt.split(`RULE ${id} `).length, 2);
+    }
+    assert.doesNotMatch(generalPrompt, /ACTIVE SHARED MODES|stays out|stay out/);
+    assert.deepEqual(commits.map(row => row.phase), ['input', 'load', 'reply']);
+    commits.length = 0;
 
     sharedAvailable = false;
     const fallback = await speak('Start Inner Work.', false, /"t":"done"/, false, false, true);

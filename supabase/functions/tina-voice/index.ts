@@ -234,7 +234,8 @@ Deno.serve(async (req) => {
         const sharedModes = await sharedModesP;
         const fashionRule = sharedModes && !archive?.reply ? fashionIntent : undefined;
         const promptTurn = fashionRule && ![
-          ...lr.core, ...(lr.triggered ?? []), ...(lr.matched ?? []), ...(selectedMode?.rules ?? []), ...(sharedModes?.rules ?? []),
+          ...lr.core, ...(lr.triggered ?? []), ...(lr.matched ?? []), ...(selectedMode?.rules ?? []),
+          ...(sharedModes?.rules ?? []), ...(sharedModes?.generalRules ?? []),
         ].some(rule => String(rule.rule_no) === String(fashionRule.rule_no))
           ? { ...lr, matched: [...(lr.matched ?? []), fashionRule] } : lr;
         const vr: any = await voiceP;

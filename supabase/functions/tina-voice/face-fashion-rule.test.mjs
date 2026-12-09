@@ -81,8 +81,8 @@ test('the actual Edge renders the exact private body only for the admitted Face 
   const originalDeno = globalThis.Deno, originalFetch = globalThis.fetch;
   let handler, activation, quiet = 'reply', activeModes = [];
   const authority = {rule_no: 1031, body: 'Keep higher-priority rules.'};
-  let core = [authority];
-  const prompts = [], quietReads = [], modeReads = [];
+  let core = [authority], generalRules;
+  const prompts = [], quietReads = [], modeReads = [], requests = [];
   const providerVoice = [];
   const env = {SUPABASE_URL: baseUrl, SUPABASE_SERVICE_ROLE_KEY: 'fixture-private',
     ELEVENLABS_API_KEY: 'fixture-voice', FIREWORKS_API_KEY: 'fixture-model'};
@@ -91,6 +91,7 @@ test('the actual Edge renders the exact private body only for the admitted Face 
     serve: callback => { handler = callback; },
   };
   globalThis.fetch = async (url, init) => {
+    requests.push(url);
     if (url.endsWith('/gm_tina_face_archive_input')) assert.fail('Quiet input reached the archive');
     if (url.endsWith('/gm_load_turn_svc')) return Response.json({core});
     if (url.endsWith('/gm_tina_voice_modes_v2')) {
@@ -99,7 +100,10 @@ test('the actual Edge renders the exact private body only for the admitted Face 
       if (init.headers.authorization !== headers.authorization || scope.p_conversation_id !== conversation) {
         return Response.json({}, {status: 403});
       }
-      return Response.json({engine: 'shared-v2', active: activeModes, rules: []});
+      return Response.json({
+        engine: 'shared-v2', active: activeModes, rules: [],
+        ...(scope.p_surface === 'face' && generalRules && {general_rules: generalRules}),
+      });
     }
     if (url.endsWith('/gm_tina_named_wake')) {
       if (init.headers.authorization !== headers.authorization) return Response.json({}, {status: 403});
@@ -146,8 +150,17 @@ test('the actual Edge renders the exact private body only for the admitted Face 
       return prompts.at(-1);
     };
     const baseline = await send();
+    const baselineRequests = requests.splice(0).sort();
     assert.ok(!baseline.includes(body));
     assert.equal(quietReads.length, 0);
+    generalRules = [{rule_no: 2242, version: 'v1', body: 'Canonical general fixture.'}];
+    const modeReadsBeforeGeneral = modeReads.length;
+    const disabledWithGeneral = await send();
+    assert.ok(disabledWithGeneral.includes('RULE 2242 [v1]') && !disabledWithGeneral.includes(body));
+    assert.equal(quietReads.length, 0);
+    assert.equal(modeReads.length, modeReadsBeforeGeneral + 1);
+    assert.deepEqual(requests.splice(0).sort(), baselineRequests);
+    generalRules = undefined;
     activation = JSON.stringify(activeRecord(body));
     const enabled = await send();
     assert.ok(enabled.includes(body));
@@ -167,6 +180,11 @@ test('the actual Edge renders the exact private body only for the admitted Face 
     const collision = await send();
     assert.ok(!collision.includes(body) && collision.includes('Resident rule with the same ID.'));
     core = [authority];
+    generalRules = [{rule_no: exact.rule_no, body: 'Canonical general rule with the same ID.'}];
+    const generalCollision = await send();
+    assert.ok(!generalCollision.includes(body) && generalCollision.includes('Canonical general rule with the same ID.'));
+    assert.equal(generalCollision.split(`RULE ${exact.rule_no} `).length, 2);
+    generalRules = undefined;
     assert.ok(!(await send({mode_surface: 'creative-room'})).includes(body));
     assert.ok(!(await send({agent: 'Codex'})).includes(body));
     assert.ok(!(await send({message: 'Switch to Inner Work.'})).includes(body));
@@ -181,7 +199,7 @@ test('the actual Edge renders the exact private body only for the admitted Face 
     assert.equal(quietReads.at(-1).p_commit, true);
     activation = undefined;
     assert.equal(await send(), baseline);
-    assert.equal(quietReads.length, 8);
+    assert.equal(quietReads.length, 9);
     assert.ok(modeReads.some(read => read.p_surface === 'creative-room'));
   } finally { globalThis.Deno = originalDeno; globalThis.fetch = originalFetch; }
 });

@@ -114,8 +114,22 @@ export function renderVoiceTurn(
       alreadyRendered.add(id);
     }
   }
+  const selectedRules = [...(turn.triggered ?? []), ...(turn.matched ?? [])];
+  if (shared?.generalRules?.length) {
+    const selectedRuleIds = new Set(selectedRules.map(rule => String(rule.rule_no)));
+    const general: string[] = [];
+    for (const rule of shared.generalRules) {
+      const id = String(rule.rule_no);
+      if (alreadyRendered.has(id) || selectedRuleIds.has(id)) continue;
+      general.push(renderRule(rule));
+      alreadyRendered.add(id);
+    }
+    if (general.length) {
+      out.push('GENERAL SHARED MODE RULES. Apply within Tina’s existing privacy and voice rules.', ...general);
+    }
+  }
   if (turn.digest) out.push("YESTERDAY AND TODAY DIGEST: " + JSON.stringify(turn.digest));
-  for (const rule of [...(turn.triggered ?? []), ...(turn.matched ?? [])]) {
+  for (const rule of selectedRules) {
     if (!(shared?.active.length ? alreadyRendered : ownerRuleIds).has(String(rule.rule_no))) out.push(renderRule(rule));
   }
   if (turn.rule_index) out.push("RULE INDEX (titles only):\n" + turn.rule_index.join("\n"));

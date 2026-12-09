@@ -1,10 +1,19 @@
 type ModeRule = { rule_no: number; title?: string; version?: string; body: string };
 type Mode = { name: string; version?: string; description?: string; style?: string };
 
-export type SharedVoiceModes = { engine: 'shared-v2'; active: Mode[]; rules: ModeRule[] };
+export type SharedVoiceModes = {
+  engine: 'shared-v2';
+  active: Mode[];
+  rules: ModeRule[];
+  generalRules?: ModeRule[];
+};
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const key = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+
+function isModeRule(rule: ModeRule): boolean {
+  return Number.isSafeInteger(rule?.rule_no) && typeof rule.body === 'string' && Boolean(rule.body.trim());
+}
 
 export async function loadSharedVoiceModes(
   baseUrl: string,
@@ -29,8 +38,9 @@ export async function loadSharedVoiceModes(
     const result = await response.json();
     if (result?.engine !== 'shared-v2' || !Array.isArray(result.active) || !Array.isArray(result.rules)) return;
     const active = result.active.filter((mode: Mode) => typeof mode?.name === 'string' && key.test(mode.name));
-    const rules = result.rules.filter((rule: ModeRule) => Number.isSafeInteger(rule?.rule_no) &&
-      typeof rule.body === 'string' && Boolean(rule.body.trim()));
-    return { engine: 'shared-v2', active, rules };
+    const rules = result.rules.filter(isModeRule);
+    const generalRules = surface === 'face' && Array.isArray(result.general_rules)
+      ? result.general_rules.filter(isModeRule) : undefined;
+    return { engine: 'shared-v2', active, rules, ...(generalRules && { generalRules }) };
   } catch { /* The established voice path remains available if the pilot loader times out. */ }
 }
