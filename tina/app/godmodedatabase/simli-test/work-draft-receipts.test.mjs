@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
+import { comparisonTask } from './taskmaster-comparison.mjs';
 const source = readFileSync(new URL('./face.mjs', import.meta.url),'utf8');
 const receiptCode = source.slice(source.indexOf('function enableConversation('),source.indexOf('function interrupt()'));
 const visibilityCode = source.slice(source.indexOf("document.addEventListener('visibilitychange'"),source.indexOf("window.addEventListener('storage'"));
@@ -33,6 +34,8 @@ let interval=0, audioBusy=false, clear=0;
 const document={hidden:false,createElement:tag=>new Element(tag),addEventListener:(name,fn)=>handlers.set(name,fn)};
 const context=createContext({
   document, workDrafts:drafts,workDraftList:list,taskmasterResults:results,releaseCheckStatus:releaseStatus,
+  teachWorkbench:undefined,teachFrame:undefined,comparisonPanel:new Element('section'),comparisonTask,
+  readSession:()=>({a:headers.Authorization.slice(7)}),
   output:{isAudioIdle:()=>!audioBusy,clearBuffer(){clear++}},
   ui:{message:input,send:sent,stop:stopped}, api:'https://fixture.invalid',conversationId:'owner-room',
   conversationOwner:'expected-owner', signedHeaders:async()=>headers,
