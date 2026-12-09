@@ -2,42 +2,71 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tina discoveries and tools</title>
 <style>
-:root{--g:#e8b84a}*{box-sizing:border-box}body{margin:0;background:#07080b;color:#f3ead2;font-family:'DM Sans',system-ui,sans-serif}
+:root{--g:#e8b84a;--mut:#9a927c}*{box-sizing:border-box}body{margin:0;background:#07080b;color:#f3ead2;font-family:'DM Sans',system-ui,sans-serif;line-height:1.5}
 main{max-width:960px;margin:0 auto;padding:18px 14px 90px}h1{color:var(--g);font-size:1.6rem;margin:.2rem 0}h2{color:#ffdf8a;font-size:1.05rem;margin:26px 0 8px;border-bottom:1px solid rgba(232,184,74,.35);padding-bottom:4px}
-p{color:#9a927c}a{color:#8ed9ff}nav a{margin-right:14px}
-.c{border:1px solid rgba(232,184,74,.3);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:rgba(255,255,255,.03)}
-.c b{font-size:1.02rem}.c small{display:block;color:#9a927c;margin-top:4px;line-height:1.4}
+p{color:var(--mut)}a{color:#8ed9ff}nav a{margin-right:14px}
+.c{display:block;border:1px solid rgba(232,184,74,.3);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:rgba(255,255,255,.03);color:inherit;text-decoration:none}
+a.c:hover{border-color:var(--g)}.c b{font-size:1.02rem}.c small{display:block;color:var(--mut);margin-top:4px;line-height:1.4}
 .s{float:right;font-size:.75rem;border:1px solid var(--g);color:var(--g);border-radius:99px;padding:2px 10px;margin-left:8px}
 .s.late{border-style:dashed;color:#ff9fa8;border-color:#ff9fa8}
-.f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f button{min-height:44px;background:#14161c;color:#f3ead2;border:1px solid rgba(232,184,74,.4);border-radius:99px;padding:0 14px;font:inherit;cursor:pointer}.f button[aria-pressed=true]{background:var(--g);color:#1a1200}
-.n{color:#ffdf8a}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}button{min-height:44px;background:#14161c;color:#f3ead2;border:1px solid rgba(232,184,74,.4);border-radius:99px;padding:0 16px;font:inherit;cursor:pointer}button[aria-pressed=true],button.go{background:var(--g);color:#1a1200;font-weight:700}
+input,textarea,select{width:100%;background:#14161c;color:#f3ead2;border:1px solid #333845;border-radius:10px;padding:10px;font:inherit}textarea{min-height:100px}
+.n{color:#ffdf8a}.lad{display:flex;gap:4px;margin:10px 0}.lad div{flex:1;text-align:center;font-size:.7rem;padding:8px 2px;border-radius:8px;background:#1b1e26;color:var(--mut)}.lad .on{background:var(--g);color:#1a1200;font-weight:700}
+.box{background:#14161c;border:1px solid #2c303b;border-radius:14px;padding:12px 14px;margin:10px 0}.ok{color:#4de8d4}.no{color:#ff9fa8}
+.step{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.step input{width:22px;height:22px;margin-top:3px;flex:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<nav><a href="../toolkit/">Toolbox</a><a href="../../../public/animation-and-features/">Public animation page</a><a href="../">God Mode</a></nav>
-<h1>Discoveries, tools and features</h1>
-<p id="u">Loading… Sign in to God Mode first. First finder wins; later finders are logged as too late.</p>
-<h2>Discovery feed</h2><div id="feed"></div>
-<h2>All tools</h2><div class="f" id="kf"></div><div id="tools"></div>
-<h2>Features</h2><div id="feat"></div>
+<nav><a href="#" id="home">All tools</a><a href="../toolkit/">Toolbox</a><a href="../../../public/animation-and-features/">Public animation page</a><a href="../">God Mode</a></nav>
+<div id="app"><p>Loading… Sign in to God Mode first.</p></div>
 <script>
 (function(){
 var O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
 function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var u=document.getElementById('u'),s=null;
+var app=document.getElementById('app'),s=null,D=null,kind='all',q='';
 try{s=JSON.parse(localStorage.getItem(SK))}catch(x){}
-if(!s||!s.a){u.innerHTML='Not signed in. Open <a href="../">God Mode</a>, sign in, then come back here.';return}
-fetch(O+'/rest/v1/rpc/gm_discoveries',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:'{}'})
-.then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
- u.textContent=d.feed.length+' finds, '+d.tools.length+' tools, '+d.features.length+' features. First finder wins; later finders are logged as too late.';
- var late={};d.sightings.forEach(function(x){if(x.result==='too_late')(late[x.feed_id]=late[x.feed_id]||[]).push(x)});
- document.getElementById('feed').innerHTML=d.feed.map(function(f){
-  var l=(late[f.id]||[]).map(function(x){return '<small><span class="s late">too late</span>'+e(x.finder)+' · '+e(new Date(x.seen_at).toLocaleString())+'</small>'}).join('');
-  return '<div class="c"><span class="s">'+e(f.decision)+'</span><b>'+(f.url?'<a href="'+e(f.url)+'">'+e(f.title)+'</a>':e(f.title))+'</b><small>First found by <span class="n">'+e(f.first_finder)+'</span> · '+e(new Date(f.first_found_at).toLocaleString())+(f.tool_id?' · tool: '+e(f.tool_id):'')+'</small>'+(f.note?'<small>'+e(f.note)+'</small>':'')+l+'</div>'}).join('')||'<p>Nothing yet.</p>';
- var kinds=[];d.tools.forEach(function(t){if(kinds.indexOf(t.kind)<0)kinds.push(t.kind)});var cur='all';
- function draw(){document.getElementById('kf').innerHTML=['all'].concat(kinds).map(function(k){return '<button type="button" data-k="'+e(k)+'" aria-pressed="'+(k===cur)+'">'+e(k)+'</button>'}).join('');
-  document.getElementById('tools').innerHTML=d.tools.filter(function(t){return cur==='all'||t.kind===cur}).map(function(t){return '<div class="c"><span class="s">'+e(t.status)+'</span><b>'+e(t.name)+'</b><small>'+e(t.kind)+(t.note?' · '+e(t.note):'')+'</small></div>'}).join('');
-  Array.prototype.forEach.call(document.querySelectorAll('#kf button'),function(b){b.onclick=function(){cur=b.getAttribute('data-k');draw()}})}
- draw();
- document.getElementById('feat').innerHTML=d.features.map(function(x){return '<div class="c"><span class="s">'+e(x.status)+'</span><b>'+e(x.title)+'</b><small>'+e(x.area||'')+(x.kind?' · '+e(x.kind):'')+'</small></div>'}).join('');
-}).catch(function(err){u.textContent='Could not load (owner sign-in needed): '+err.message});
+if(!s||!s.a){app.innerHTML='<p>Not signed in. Open <a href="../">God Mode</a>, sign in, then come back here.</p>';return}
+function rpc(n,b){return fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+var STAGES=['Wanted','Candidate','Test next','Key / account','Half built','On'],IDX={'wanted':0,'wanted-needs-yes':0,'candidate':1,'test-next':2,'waiting-keys':3,'key-saved':3,'half':4,'on':5};
+function get(id){return D.tools.filter(function(t){return t.id===id})[0]}
+function load(cb){Promise.all([rpc('gm_tool_hub'),rpc('gm_discoveries')]).then(function(r){D=r[0];D.feed=r[1].feed;D.sightings=r[1].sightings;D.features=r[1].features;cb()}).catch(function(err){app.innerHTML='<p>Could not load (owner sign-in needed): '+e(err.message)+'</p>'})}
+function verdict(t){
+ if(t.status==='on')return t.uses>0?['ok','On, with '+t.uses+' recorded use'+(t.uses>1?'s':'')+'.']:['no','DB says on, but no use is recorded. Unverified.'];
+ if(t.status==='half')return['no','Not fully on. See the note for what is left.'];
+ if(t.status==='key-saved')return['no','Key saved, no test recorded. Not on.'];
+ if(t.status==='pinned-unused')return['no','Parked on purpose.'];
+ return['no','Not on. Stage: '+t.status+'.']}
+function list(){
+ var kinds=[];D.tools.forEach(function(t){if(kinds.indexOf(t.kind)<0)kinds.push(t.kind)});
+ var late={};D.sightings.forEach(function(x){if(x.result==='too_late')(late[x.feed_id]=late[x.feed_id]||[]).push(x)});
+ var rows=D.tools.filter(function(t){return(kind==='all'||t.kind===kind)&&(!q||(t.name+' '+(t.note||'')+' '+(t.location||'')).toLowerCase().indexOf(q.toLowerCase())>=0)});
+ var open=D.notes.filter(function(n){return n.kind==='activate'&&n.status==='requested'}).length;
+ var h='<h1>Discoveries, tools and features</h1><p>'+D.feed.length+' finds, '+D.tools.length+' tools, '+D.features.length+' features'+(open?', '+open+' activation request'+(open>1?'s':'')+' waiting':'')+'. Tap a tool for its page.</p>';
+ h+='<h2>Discovery feed</h2>'+D.feed.map(function(f){var l=(late[f.id]||[]).map(function(x){return '<small><span class="s late">too late</span>'+e(x.finder)+' · '+e(new Date(x.seen_at).toLocaleString())+'</small>'}).join('');
+  return '<a class="c" href="'+(f.tool_id?'#t-'+e(f.tool_id):f.url)+'"><span class="s">'+e(f.decision)+'</span><b>'+e(f.title)+'</b><small>First found by <span class="n">'+e(f.first_finder)+'</span> · '+e(new Date(f.first_found_at).toLocaleString())+'</small>'+l+'</a>'}).join('')||'<p>Nothing yet.</p>';
+ h+='<h2>All tools</h2><input id="q" placeholder="Search tools" aria-label="Search tools" value="'+e(q)+'"><div class="f" id="kf">'+['all'].concat(kinds).map(function(k){return '<button type="button" data-k="'+e(k)+'" aria-pressed="'+(k===kind)+'">'+e(k)+'</button>'}).join('')+'</div>';
+ h+=rows.map(function(t){return '<a class="c" href="#t-'+e(t.id)+'"><span class="s">'+e(t.status)+'</span><b>'+e(t.name)+'</b><small>'+e(t.kind)+(t.location?' · '+e(t.location):'')+'</small></a>'}).join('');
+ h+='<h2>Features</h2>'+D.features.map(function(x){return '<div class="c"><span class="s">'+e(x.status)+'</span><b>'+e(x.title)+'</b><small>'+e(x.area||'')+(x.kind?' · '+e(x.kind):'')+'</small></div>'}).join('');
+ app.innerHTML=h;
+ var qi=document.getElementById('q');qi.oninput=function(){q=qi.value;var p=qi.selectionStart;list();var i=document.getElementById('q');i.focus();i.setSelectionRange(p,p)};
+ Array.prototype.forEach.call(document.querySelectorAll('#kf button'),function(b){b.onclick=function(){kind=b.getAttribute('data-k');list()}})}
+function detail(t){
+ var si=IDX[t.status],v=verdict(t),mine=D.notes.filter(function(n){return n.tool_id===t.id});
+ var h='<p><a href="#">← All tools</a></p><h1>'+e(t.name)+'</h1><p>'+e(t.kind)+(t.version?' · version '+e(t.version):'')+' · where: '+e(t.location||'unknown')+'</p>';
+ h+='<h2>Stage</h2><div class="lad">'+STAGES.map(function(n,i){return '<div class="'+(si===i?'on':'')+'">'+n+'</div>'}).join('')+'</div>'+(t.status==='pinned-unused'?'<p class="no">Parked: off the ladder.</p>':'')+(t.status==='wanted-needs-yes'?'<p class="no">Costs money. Waits for your yes.</p>':'');
+ h+='<h2>Is it really on?</h2><div class="box"><b class="'+v[0]+'">'+(v[0]==='ok'?'Looks on':'Not proven on')+'</b><p>'+e(v[1])+'</p><p>DB status: '+e(t.status)+'. Recorded uses: '+t.uses+(t.last?' (last '+e(new Date(t.last).toLocaleDateString())+')':'')+'.</p></div>';
+ if(t.note)h+='<h2>What the DB says</h2><div class="box">'+e(t.note)+'</div>';
+ var f=D.feed.filter(function(x){return x.tool_id===t.id})[0];if(f)h+='<div class="box">First found by <b>'+e(f.first_finder)+'</b>. <a href="'+e(f.url)+'">Source link</a></div>';
+ h+='<h2>Notes, shares and requests</h2>'+(mine.map(function(n){return '<div class="c"><span class="s">'+e(n.kind==='activate'?n.status:n.kind)+'</span><b>'+e(n.body||'(no text)')+'</b><small>'+e(n.created_by)+' · '+e(new Date(n.created_at).toLocaleString())+(n.shared_with?' · for '+e(n.shared_with):'')+(n.result?' · result: '+e(n.result):'')+'</small></div>'}).join('')||'<p>None yet.</p>');
+ h+='<h2>Add a note</h2><textarea id="nb" placeholder="Notes about '+e(t.name)+'…"></textarea><div class="f"><button type="button" id="sn">Save note</button></div>';
+ h+='<h2>Share</h2><div class="box"><label for="who">Who is it for?</label><select id="who"><option>an agent</option><option>my wife</option><option>inner tribe</option><option>a friend</option></select><div class="f"><button type="button" id="sh">Save share note</button></div><p>Saved to the DB. Readable by you, and by inner-tribe agents through the DB. Nothing is sent to anyone.</p></div>';
+ h+='<h2>Activate</h2><div class="box"><p>Pressing this saves a request that Claude picks up. Claude does the free steps and stops only at payment, a password, a code or terms.</p><div class="f"><button class="go" type="button" id="act">Activate '+e(t.name)+'</button></div><p id="msg" role="status"></p></div>';
+ app.innerHTML=h;window.scrollTo(0,0);
+ function add(k,b,w){var m=document.getElementById('msg');return rpc('gm_tool_note_add',{p_tool:t.id,p_kind:k,p_body:b,p_shared_with:w||null}).then(function(){load(function(){detail(get(t.id))})}).catch(function(er){alert('Save failed: '+er.message)})}
+ document.getElementById('sn').onclick=function(){var b=document.getElementById('nb').value.trim();if(b)add('note',b)};
+ document.getElementById('sh').onclick=function(){var w=document.getElementById('who').value;add('share','Shared '+t.name+' ('+t.status+'). '+(t.note||''),w)};
+ document.getElementById('act').onclick=function(){this.disabled=true;document.getElementById('msg').textContent='Saving request…';add('activate','Activate '+t.name+' ('+t.id+'). Free route, Woz Gmail. Stop at payment, password, code, terms. Store keys in the vault, test once, log the use.')}}
+function route(){if(!D)return;var m=/^#t-(.+)$/.exec(location.hash||''),t=m&&get(m[1]);if(t)detail(t);else list()}
+window.addEventListener('hashchange',route);
+load(route);
 })();
 </script></main></body></html>
