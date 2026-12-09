@@ -27,7 +27,39 @@ export async function openOwnGpu({ url, stage, log = () => {} }) {
   const idle = new Image();
   idle.src = url.replace(/^wss:/, 'https:').replace(/\/ws$/, '/idle.jpg');
   idle.onload = () => ctx.drawImage(idle, 0, 0, 512, 512);
-  stage.append(canvas);
+  const wrap = document.createElement('div');
+  wrap.className = 'own-face-wrap';
+  wrap.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px;background:rgba(10,6,14,.62);backdrop-filter:blur(6px);z-index:2';
+  const vol = document.createElement('input');
+  vol.type = 'range'; vol.min = '0'; vol.max = '1'; vol.step = '0.01';
+  let savedVol = 1;
+  try { const v = parseFloat(localStorage.getItem('tinaFaceVolume')); if (v >= 0 && v <= 1) savedVol = v; } catch {}
+  vol.value = String(savedVol);
+  vol.setAttribute('aria-label', 'Tina volume');
+  vol.style.cssText = 'flex:1;min-width:0;accent-color:#ffb3d9';
+  const speaker = document.createElement('span');
+  speaker.textContent = '🔊'; speaker.setAttribute('aria-hidden', 'true');
+  const full = document.createElement('button');
+  full.type = 'button'; full.textContent = '⛶'; full.setAttribute('aria-label', 'Full screen');
+  full.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;font-size:18px;cursor:pointer;background:#ffb3d9;color:#1a0f1e';
+  bar.append(speaker, vol, full);
+  wrap.append(canvas, bar);
+  stage.append(wrap);
+  const style = document.createElement('style');
+  style.textContent = '.own-face-wrap.own-full{position:fixed!important;inset:0;width:100vw!important;height:100dvh;background:#000;z-index:9999}.own-face-wrap.own-full canvas{max-width:100vw!important;max-height:100dvh!important;width:min(100vw,100dvh)!important;height:min(100vw,100dvh)!important;border-radius:0!important}.own-face-wrap.own-full div{bottom:max(14px,env(safe-area-inset-bottom))!important}';
+  document.head.append(style);
+  const setFull = on => {
+    wrap.classList.toggle('own-full', on);
+    full.textContent = on ? '✕' : '⛶';
+    full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    if (on) { try { wrap.requestFullscreen?.().catch(() => {}); } catch {} }
+    else if (document.fullscreenElement) { try { document.exitFullscreen().catch(() => {}); } catch {} }
+  };
+  full.addEventListener('click', () => setFull(!wrap.classList.contains('own-full')));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && wrap.classList.contains('own-full')) setFull(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && wrap.classList.contains('own-full')) setFull(false); });
 
   const ws = new WebSocket(url);
   ws.binaryType = 'arraybuffer';
@@ -39,6 +71,14 @@ export async function openOwnGpu({ url, stage, log = () => {} }) {
 
   const ac = new AudioContext();
   await ac.resume().catch(() => {});
+  const gain = ac.createGain();
+  gain.gain.value = savedVol;
+  gain.connect(ac.destination);
+  vol.addEventListener('input', () => {
+    gain.gain.value = Number(vol.value);
+    speaker.textContent = Number(vol.value) === 0 ? '🔇' : '🔊';
+    try { localStorage.setItem('tinaFaceVolume', vol.value); } catch {}
+  });
   let frames = [];
   let sources = [];
   let nextT = 0;
@@ -71,7 +111,7 @@ export async function openOwnGpu({ url, stage, log = () => {} }) {
     for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
     const source = ac.createBufferSource();
     source.buffer = buffer;
-    source.connect(ac.destination);
+    source.connect(gain);
     source.start(nextT);
     sources.push(source);
     source.onended = () => { sources = sources.filter(item => item !== source); };
@@ -128,7 +168,8 @@ export async function openOwnGpu({ url, stage, log = () => {} }) {
       clearTimeout(endTimer);
       try { ws.close(); } catch {}
       try { await ac.close(); } catch {}
-      canvas.remove();
+      wrap.remove();
+      style.remove();
     },
   };
   ws.onclose = () => { closed = true; };

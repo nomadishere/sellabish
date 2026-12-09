@@ -5,7 +5,7 @@ import { createAmbientMicrophone } from './ambient-microphone.mjs?v=guest-audio1
 import { createPortraitAudio } from './portrait-audio.mjs?v=guest-audio1';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
-import { openOwnGpu, ownGpuUrl } from './own-gpu-face.mjs?v=flashhead2';
+import { openOwnGpu, ownGpuUrl } from './own-gpu-face.mjs?v=flashhead3';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 import { renderApproachComparison } from './approach-comparison.mjs?v=verified-receipts1';
