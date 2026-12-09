@@ -517,8 +517,8 @@ function render(map){const R=document.getElementById('reg');if(!R)return;
   const want=' '+r[1]+(r[2]&&r[2]!=='live'?' ':'');const stat=r[2]&&r[2]!=='live'?' ('+r[2]+')':'';
   if(el.dataset.t!==r[1]+'|'+r[2]){const first=el.dataset.t===undefined;el.dataset.t=r[1]+'|'+r[2];if(!first){el.innerHTML='<s>#'+n+'</s> '+esc(r[1])+(stat?' <s>'+esc(stat.trim())+'</s>':'');el.classList.remove('up');void el.offsetWidth;el.classList.add('up')}}});
  const fresh=[...map.keys()].filter(n=>!seen.has(n)&&!(document.getElementById('newlive')&&document.getElementById('newlive').querySelector('[data-n="'+n+'"]')));
- if(fresh.length){let box=document.getElementById('newlive');if(!box){box=document.createElement('div');box.id='newlive';box.innerHTML='<b style="color:#ff2d95">New rules since this page loaded (live)</b><div class="in"></div>';R.insertBefore(box,R.firstChild.nextSibling)}
-  const body=box.querySelector('.in');fresh.forEach(n=>{const r=map.get(n);const d=document.createElement('div');d.className='ln';d.dataset.n=n;d.innerHTML='<s>#'+n+'</s> '+esc(r[1])+(r[2]&&r[2]!=='live'?' <s>('+esc(r[2])+')</s>':'');body.appendChild(d)})}}
+ if(fresh.length){let box=document.getElementById('newlive');if(!box){box=document.createElement('div');box.id='newlive';box.innerHTML='<details id="nldet"><summary style="cursor:pointer"><b style="color:#ff2d95">New rules since this page loaded (live)</b> <i id="nlc" style="color:#8f88b8;font-style:normal;font-size:12px"></i></summary><div class="in"></div></details>';R.insertBefore(box,R.firstChild.nextSibling)}
+  const body=box.querySelector('.in');fresh.forEach(n=>{const r=map.get(n);const d=document.createElement('div');d.className='ln';d.dataset.n=n;d.innerHTML='<s>#'+n+'</s> '+esc(r[1])+(r[2]&&r[2]!=='live'?' <s>('+esc(r[2])+')</s>':'');body.appendChild(d)});const nc=document.getElementById('nlc');if(nc)nc.textContent='tree: '+body.children.length+' new rules (tap to open)'}}
 async function tick(){try{const r=await fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'});const j=await r.json();if(!Array.isArray(j))return;const map=new Map(j.map(x=>[x[0],x]));
  const sig=j.map(x=>x[0]+x[1]+x[2]).join('|').length+':'+j.length;render(map)}catch(e){}}
 tick();setInterval(tick,4000);
@@ -691,4 +691,21 @@ if(h2){const box=document.createElement('div');box.id='aliaslist';box.innerHTML=
   $('alb2').style.columnWidth='auto';$('alb2').innerHTML=[...cat].sort((x,y)=>y[1].length-x[1].length).map(([k,list])=>'<details class="cg"><summary><b>'+esc(k)+'</b> <i>'+list.length+' things · '+list.reduce((n,x)=>n+x[1].a.length,0)+' aliases</i></summary><div class="ab2">'+list.map(card).join('')+'</div></details>').join('');
   $('alsub2').textContent=rows.length+' aliases on '+g.size+' things. teal = alias · pink = trigger · yellow = form · white = related. Live from the God brain.'}).catch(e=>{$('alsub2').textContent='could not load: '+e.message})}
 })();</script>
+
+<script>
+(function(){
+const U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const host=document.getElementById('back')||document.body;
+const box=document.createElement('div');box.id='aliastext';
+box.style.cssText='margin:26px 0 60px;padding:14px;border-top:2px solid #18d6c4;font:15px/1.8 Georgia,serif;color:#9fb0a8;word-wrap:break-word';
+box.innerHTML='<h3 style="margin:0 0 6px;color:#18d6c4;font:700 15px sans-serif;letter-spacing:.06em">EVERY ALIAS, A TO Z (bold = the alias, plain = what it points to)</h3><div id="atsub" style="color:#8f88b8;font:12px sans-serif;margin-bottom:8px">loading from the God brain…</div><div id="atl"></div>';
+host.appendChild(box);
+fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(rows=>{
+ rows=rows.slice().sort((a,b)=>String(a[2]).toLowerCase().localeCompare(String(b[2]).toLowerCase()));
+ document.getElementById('atsub').textContent=rows.length+' aliases, live from the God brain.';
+ document.getElementById('atl').innerHTML=rows.map(r=>'<b style="color:#fff">'+esc(r[2])+'</b> <span>'+esc(r[0])+'</span>').join(' &nbsp;·&nbsp; ');
+}).catch(e=>{document.getElementById('atsub').textContent='could not load: '+e.message});
+})();
+</script>
 </body></html>
