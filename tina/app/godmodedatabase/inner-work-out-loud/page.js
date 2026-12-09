@@ -1,4 +1,5 @@
 import { installVersionEleven } from "./version-eleven.js?v=1";
+import { installVersionNineOne } from "./version-nine-one.js?v=1";
 import { installVersionTen } from "./version-ten.js?v=1";
 import { installVersionNine } from "./version-nine.js?v=2";
 import { addSceneLab } from "./scene-lab.js?v=addons";
@@ -106,6 +107,7 @@ async function load() {
     noReferrer.content = 'no-referrer';
     doc.head.prepend(noReferrer);
     const versionRequest = new URLSearchParams(location.search).get('version');
+    const v91 = versionRequest === '9.1' || (!versionRequest && new URLSearchParams(location.search).get('v91') !== 'off');
     const gyroscope = versionRequest !== '5' && installGyroscope(doc);
     if (gyroscope && versionRequest !== '6') installPortal(doc);
     const nav = doc.querySelector('nav');
@@ -132,11 +134,24 @@ async function load() {
           link.setAttribute('aria-label', 'V8 concept still');
         } else {
           if (number !== 7) url.searchParams.set('version', number);
+          else url.searchParams.set('v91', 'off');
+          if (rewindParam && number !== 7) url.searchParams.set('rewind', rewindParam);
           link.href = url.href;
+        }
+        if (number === 10) {
+          const nine = doc.createElement('a');
+          const nu = new URL('./', location.href);
+          nu.searchParams.set('version', '9.1');
+          if (rewindParam) nu.searchParams.set('rewind', rewindParam);
+          nine.href = nu.href;
+          nine.textContent = 'V9.1';
+          nine.className = 'nav-chip';
+          if (v91) { nine.classList.add('current'); nine.setAttribute('aria-current', 'page'); }
+          versions.append(nine);
         }
         link.textContent = 'V' + number;
         link.className = 'nav-chip';
-        if ((versionRequest || '7') === String(number)) {
+        if (!v91 && (versionRequest || '7') === String(number)) {
           link.classList.add('current');
           link.setAttribute('aria-current', 'page');
         }
@@ -244,6 +259,7 @@ async function load() {
       main.prepend(panel);
     }
     if (versionRequest === '9') installVersionNine(doc);
+    if (v91) installVersionNineOne(doc);
     if (versionRequest === '10') installVersionTen(doc);
     if (versionRequest === '11') installVersionEleven(doc);
     if (!versionRequest || versionRequest === "7") { addResearch(doc); addSceneLab(doc); }
