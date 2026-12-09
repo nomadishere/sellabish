@@ -1,4 +1,4 @@
-import { createApproachComparison, normalizeComparisonBrief } from './approach-comparison.mjs';
+import { createApproachComparison, normalizeComparisonBrief } from './approach-comparison.mjs?v=verified-receipts1';
 
 const prefix = 'tina-compare-v1 ';
 const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

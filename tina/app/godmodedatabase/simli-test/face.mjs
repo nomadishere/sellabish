@@ -7,9 +7,9 @@ import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
-import { renderApproachComparison } from './approach-comparison.mjs';
+import { renderApproachComparison } from './approach-comparison.mjs?v=verified-receipts1';
 import { connectPortraitImpact } from './portrait-impact.mjs';
-import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
+import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs?v=verified-receipts1';
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
 import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
@@ -864,7 +864,7 @@ workDrafts.addEventListener('toggle', () => {
 
 function loadTeachWorkbench() {
   if (output && !workDrafts.hidden && teachWorkbench.open && !teachFrame.hasAttribute('src')) {
-    teachFrame.src = '../teach-by-doing/';
+    teachFrame.src = '../teach-by-doing/?v=verified-recipe1';
   }
 }
 teachWorkbench?.addEventListener('toggle', loadTeachWorkbench);
