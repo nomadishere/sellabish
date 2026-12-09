@@ -222,7 +222,7 @@ async function start() {
   // camera and pointer
   const pointers = new Map(), ray = new T.Raycaster(), pointer = new T.Vector2();
   const target = new T.Vector3(), centreV = new T.Vector3(), position = new T.Vector3();
-  let yaw = .5, pitch = .18, distance = 15, auto = !reduced, visible = true, moved = false, frame = 0, hovered = null;
+  let yaw = .5, pitch = .18, distance = 15, auto = !reduced, visible = true, moved = false, frame = 0, hovered = null, worldOpen = false;
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -242,7 +242,7 @@ async function start() {
   function showTip(obj, event) {
     if (!obj) { tip.style.opacity = 0; canvas.style.cursor = 'grab'; return; }
     const rect = stage.getBoundingClientRect();
-    tip.textContent = obj.userData.centre ? 'Guru funny mode: sticky notes, cousin finders and a good scream' : obj.userData.item.title;
+    tip.textContent = obj.userData.centre ? 'Guru funny mode: sticky notes, cousin finders and a good scream. Click to enter this world.' : obj.userData.item.title;
     tip.style.left = Math.min(event.clientX - rect.left + 14, rect.width - 160) + 'px';
     tip.style.top = Math.max(event.clientY - rect.top - 10, 4) + 'px';
     tip.style.opacity = 1; canvas.style.cursor = 'pointer';
@@ -267,6 +267,11 @@ async function start() {
     pointers.delete(event.pointerId);
     if (moved) return;
     const obj = pick(event);
+    if (obj && obj.userData.centre && !worldOpen) {
+      worldOpen = true; showTip(null);
+      import('./version-nine-one-world.js?v=1').then(m => { m.openWorld(T, document.querySelector('#v91-wrap'), () => { worldOpen = false; }); }).catch(() => { worldOpen = false; status.textContent = 'The inner world could not open on this device.'; });
+      return;
+    }
     if (obj && !obj.userData.centre) {
       const el = obj.userData.item.el;
       if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -284,7 +289,7 @@ async function start() {
   let clock = 0, last = 0;
   function render(ms) {
     frame = requestAnimationFrame(render);
-    if (!visible || document.hidden) { last = ms; return; }
+    if (!visible || document.hidden || worldOpen) { last = ms; return; }
     const dt = Math.min((ms - last) / 1000, .1); last = ms;
     if (auto) clock += dt;
     const t = clock; time.value = t;
