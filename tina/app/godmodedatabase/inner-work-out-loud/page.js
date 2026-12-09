@@ -17,11 +17,13 @@ const status = document.querySelector('#status');
 const page = document.querySelector('#page');
 const retry = document.querySelector('#retry');
 const parameters = new URLSearchParams(location.search);
-const decemberFive = parameters.get('rewind') === '2026-12-05';
-const decemberSeven = parameters.get('rewind') === '2026-12-07';
+const rewindParam = parameters.get('rewind') || (parameters.get('version') ? null : '2026-12-09');
+const topLines = {'2026-12-09': 'Guru funny mode: sticky notes, cousin finders and a good scream, the call Woz does not want to lose'};
+const decemberFive = rewindParam === '2026-12-05';
+const decemberSeven = rewindParam === '2026-12-07';
 const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-const rewindDays = ['2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
-const extraDay = rewindDays.includes(parameters.get('rewind')) && !['2026-12-05','2026-12-07'].includes(parameters.get('rewind')) ? parameters.get('rewind') : null;
+const rewindDays = ['2026-12-09','2026-12-08','2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
+const extraDay = rewindDays.includes(rewindParam) && !['2026-12-05','2026-12-07'].includes(rewindParam) ? rewindParam : null;
 const homeDay = extraDay || (decemberSeven ? '2026-12-07' : '2026-12-05');
 const requestedMoment = (decemberFive || decemberSeven || extraDay) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
   ? Number(parameters.get('moment')) : null;
@@ -146,12 +148,12 @@ async function load() {
       nav.after(versions);
     }
     const rewindNonce = crypto.randomUUID();
-    if (!versionRequest || decemberFive || decemberSeven || extraDay || parameters.get('rewind') === '2026-12-03') {
+    if (!versionRequest || decemberFive || decemberSeven || extraDay || rewindParam === '2026-12-03') {
       const panel = doc.createElement('section');
       panel.setAttribute('aria-labelledby', 'december-rewind');
       const heading = doc.createElement('h2');
       heading.id = 'december-rewind';
-      heading.textContent = extraDay ? dayLabel(extraDay) + ' rewind' : decemberSeven ? 'December 7 rewind' : decemberFive ? 'December 5 rewind' : 'December 3 rewind';
+      heading.textContent = extraDay ? dayLabel(extraDay) + ', 2026' : decemberSeven ? 'December 7, 2026' : decemberFive ? 'December 5, 2026' : 'December 3, 2026';
       const intro = doc.createElement('p');
       intro.textContent = extraDay ? dayLabel(extraDay) + ' moments, each shown with what it links to.' : decemberSeven ? 'December 7 moments, each shown with what it links to.' : decemberFive ? 'December 5 moments and open carryovers from December 3–4.' : 'December 4 · Inner Work, Out Loud';
       const tasks = doc.createElement('ol');
@@ -204,6 +206,14 @@ async function load() {
         link.textContent = dayLabel(day);
         if ((extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03')) === day) link.setAttribute('aria-current','page');
         dayNav.append(link);
+      }
+      const topLineText = topLines[extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : '2026-12-03')];
+      if (topLineText) {
+        const topLine = doc.createElement('p');
+        topLine.id = 'rewind-top-line';
+        topLine.style.cssText = 'margin:.2rem 0 .6rem;padding:.55rem .8rem;border-left:3px solid #99e8e2;border-radius:.4rem;background:#171e30;color:#f7eff8;font-weight:600';
+        topLine.textContent = topLineText;
+        panel.append(topLine);
       }
       panel.append(heading, dayNav, intro);
       {
