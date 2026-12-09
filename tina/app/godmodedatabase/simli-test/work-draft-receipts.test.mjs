@@ -35,6 +35,7 @@ const document={hidden:false,createElement:tag=>new Element(tag),addEventListene
 const context=createContext({
   document, workDrafts:drafts,workDraftList:list,taskmasterResults:results,releaseCheckStatus:releaseStatus,
   teachWorkbench:undefined,teachFrame:undefined,comparisonPanel:new Element('section'),comparisonTask,
+  queuedUndoPreview:undefined,readyTeachDocument:undefined,undoArchiveTurn:undefined,
   byId:()=>new Element('details'),connectPortraitImpact:()=>()=>{},
   readSession:()=>({a:headers.Authorization.slice(7)}),
   output:{isAudioIdle:()=>!audioBusy,clearBuffer(){clear++}},
@@ -44,7 +45,7 @@ const context=createContext({
   turn:null,stopCodexSpeech:undefined,earMode:'off',micState:'idle',wakeGate:{isQuiet:()=>false},wakeRoute:'test-room',
   showMicrophone(){}, stopListening(){throw new Error('mic was unexpectedly changed');},
   microphone:{cancel(){throw new Error('mic was unexpectedly cancelled');}},
-  window:{speechSynthesis:{speaking:false},SpeechSynthesisUtterance:function(){}},
+  window:{addEventListener(){},speechSynthesis:{speaking:false},SpeechSynthesisUtterance:function(){}},
   speakCodex:(text,_onFailure,speaker)=>{spoken.push({text,speaker});return true;},
   setTimeout(fn){scheduled.set(++interval,fn);return interval;},
   clearTimeout(id){scheduled.delete(id);},
