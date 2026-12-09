@@ -33,12 +33,12 @@ test('private create, duplicate retry and readback never update or use the share
     const name = route.split('/').at(-1);
     if (options?.method === 'POST') {
       assert.equal(options.headers['x-upsert'], 'false');
-      assert.ok(route.startsWith('/storage/v1/object/tina-ryan-attachments/' + owner + '/creative-rehearsals/'));
+      assert.ok(route.startsWith('/storage/v1/object/tina-private-creative-rehearsals/' + owner + '/creative-rehearsals/'));
       if (entries.has(name)) return Response.json({ statusCode: '409', error: 'Duplicate' }, { status: 400 });
       entries.set(name, options.body);
       return Response.json({ Key: name });
     }
-    assert.ok(route.startsWith('/storage/v1/object/authenticated/tina-ryan-attachments/' + owner + '/creative-rehearsals/'));
+    assert.ok(route.startsWith('/storage/v1/object/authenticated/tina-private-creative-rehearsals/' + owner + '/creative-rehearsals/'));
     return entries.has(name) ? new Response(entries.get(name)) : new Response(null, { status: 404 });
   };
   const access = { owner, request };

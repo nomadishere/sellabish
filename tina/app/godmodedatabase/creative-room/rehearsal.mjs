@@ -10,7 +10,8 @@ export const sample = Object.freeze({
   durationMs: 5292,
 });
 
-const bucket = 'tina-ryan-attachments';
+const attachmentBucket = 'tina-ryan-attachments';
+const rehearsalBucket = 'tina-private-creative-rehearsals';
 const digestPattern = /^[a-f0-9]{64}$/;
 const ownerPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const reviewers = new Set(['Alex', 'Claude', 'Codex', 'Gemini', 'Indra', 'Michelle', 'Professor Indra']);
@@ -21,13 +22,13 @@ export async function sha256(blob) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function pathFor(owner, ...parts) {
+function pathFor(bucket, owner, ...parts) {
   if (!ownerPattern.test(owner)) throw new Error('Verified owner required.');
   return [bucket, owner, ...parts].map(encodeURIComponent).join('/');
 }
 
 export async function readReference({ owner, request }) {
-  const path = pathFor(owner, 'tina-live-face', 'approved-master-6653e133.png');
+  const path = pathFor(attachmentBucket, owner, 'tina-live-face', 'approved-master-6653e133.png');
   const response = await request('/storage/v1/object/authenticated/' + path);
   if (!response.ok) throw new Error('Approved portrait unavailable.');
   const blob = await response.blob();
@@ -68,7 +69,7 @@ export function createHeldDraft({ moments, critic, selectedEdit }) {
 
 export async function readHeldDraft({ owner, request }, digest) {
   if (!digestPattern.test(digest)) throw new Error('Enter the full receipt SHA-256.');
-  const path = pathFor(owner, 'creative-rehearsals', digest + '.json');
+  const path = pathFor(rehearsalBucket, owner, 'creative-rehearsals', digest + '.json');
   const response = await request('/storage/v1/object/authenticated/' + path);
   if (!response.ok) throw new Error('Private rehearsal receipt unavailable.');
   const blob = await response.blob();
@@ -83,7 +84,7 @@ export async function holdDraft(access, input) {
   const draft = createHeldDraft(input);
   const body = new Blob([JSON.stringify(draft)], { type: 'application/json' });
   const digest = await sha256(body);
-  const path = pathFor(access.owner, 'creative-rehearsals', digest + '.json');
+  const path = pathFor(rehearsalBucket, access.owner, 'creative-rehearsals', digest + '.json');
   const response = await access.request('/storage/v1/object/' + path, {
     method: 'POST', headers: { 'x-upsert': 'false' }, body,
   });
