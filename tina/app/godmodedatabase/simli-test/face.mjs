@@ -59,6 +59,8 @@ const requestedFace = options.get('face');
 if (isAvatarId(requestedFace)) {
   ui.face.append(new Option('Simli avatar from this link', requestedFace));
   ui.face.value = requestedFace;
+} else if (requestedFace === 'flashhead') {
+  ui.face.value = 'flashhead';
 } else if (options.get('avatar') === 'codex-v2') {
   ui.face.value = 'portrait-v2';
 }
