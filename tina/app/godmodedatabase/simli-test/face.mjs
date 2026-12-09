@@ -5,6 +5,7 @@ import { createAmbientMicrophone } from './ambient-microphone.mjs?v=guest-audio1
 import { createPortraitAudio } from './portrait-audio.mjs?v=guest-audio1';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
+import { openOwnGpu, ownGpuUrl } from './own-gpu-face.mjs?v=flashhead1';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 import { renderApproachComparison } from './approach-comparison.mjs?v=verified-receipts1';
@@ -1154,7 +1155,14 @@ ui.start.addEventListener('click', async () => {
     } else {
       const headers = await signedHeaders();
       restoreConversation(await requireWoz(headers));
-      output = await openSimli(selected, headers);
+      if (selected === 'flashhead') {
+        const url = ownGpuUrl(location.search);
+        if (!url) throw new Error('FlashHead needs the box link: add &own=<the trycloudflare address> to this page address.');
+        output = await openOwnGpu({ url, stage: ui.stage, log });
+        readyLabel = 'FlashHead face';
+      } else {
+        output = await openSimli(selected, headers);
+      }
     }
     modeSession = crypto.randomUUID();
     enableConversation(true);
@@ -1482,7 +1490,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       } else if (event.t === 'pcm' && event.b64) {
         const rate = event.rate || 24000;
         const audio = decodeAudio(event.b64);
-        if (target.type === 'simli') {
+        if (target.type === 'simli' || target.type === 'own') {
           const frames = resample(audio, rate);
           for (let offset = 0; offset < frames.length; offset += 6000) {
             target.sendAudioData(frames.subarray(offset, offset + 6000));
