@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
+import { connectRoomScreenSnapshot, screenSnapshotCommand } from './room-screen-snapshot.mjs';
 
 const id = '00000000-0000-4000-8000-000000000004';
 const bytes = new Blob([Uint8Array.of(255, 216, 255, 217)], { type: 'image/jpeg' });
@@ -139,5 +139,29 @@ test('Stop cancels an unconfirmed send with its original authorization and revis
   assert.deepEqual(f.calls.at(-1), { action: 'revoke', body: {p_expected_revision: 0, p_snapshot_id: id} });
   response.resolve({revision: 1,snapshot_id:id,ttl_ms:299900,result:'ok'});
   await flush();
+  assert.equal(f.controls['screen-shared'].hidden, true);
+});
+
+test('typed or transcribed commands reveal the chooser without capturing or sharing', async () => {
+  assert.equal(screenSnapshotCommand('Hey, Tina, please take a screenshot.'), 'prepare');
+  assert.equal(screenSnapshotCommand('Show me the shared screenshot.'), 'read');
+  assert.equal(screenSnapshotCommand('The phrase is “take a screenshot”'), undefined);
+  const f = harness();
+  assert.equal(await f.screen.run('prepare'), undefined);
+  f.screen.openRoom();
+  assert.match(await f.screen.run('prepare'), /Choose a screen or tab/);
+  assert.equal(f.panel.open, true);
+  assert.deepEqual(f.constraints, []);
+  assert.deepEqual(f.calls, []);
+  assert.equal(await f.screen.run('read'), 'There is no shared frame in this room.');
+  assert.deepEqual(f.calls.map(({action}) => action), ['read']);
+  for (const action of ['choose-screen', 'send-screen']) {
+    f.controls[action].press();
+    await flush();
+  }
+  assert.equal(await f.screen.run('read'), 'One frame is visible in this private room.');
+  assert.equal(f.controls['screen-shared'].hidden, false);
+  f.unauthorize();
+  assert.equal(await f.screen.run('read'), undefined);
   assert.equal(f.controls['screen-shared'].hidden, true);
 });

@@ -13,7 +13,7 @@ import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparis
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
 import { browserCommand, connectRoomBrowser } from './room-browser.mjs?v=1';
-import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
+import { connectRoomScreenSnapshot, screenSnapshotCommand } from './room-screen-snapshot.mjs?v=voice1';
 import { connectPointWorkbench } from './point-workbench.mjs';
 import { connectRoomWalk } from './room-walk.mjs';
 import { guestCallRpc } from './guest-call.mjs?v=guest-audio1';
@@ -1400,7 +1400,8 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
     return;
   }
   const browser = browserCommand(message);
-  if (browser) {
+  const screen = screenSnapshotCommand(message);
+  if (browser || screen) {
     if (fromComposer) {
       microphone.cancel();
       clearWake();
@@ -1410,7 +1411,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
     const words = displayText || message;
     addLine('You', words);
     saveLine('user', words);
-    const receipt = await roomBrowser.run(browser);
+    const receipt = browser ? await roomBrowser.run(browser) : await roomScreenSnapshot.run(screen);
     if (!receipt || output !== target || modeSession !== session) return;
     addLine('Tina', receipt);
     saveLine('assistant', receipt);

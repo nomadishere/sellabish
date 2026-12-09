@@ -63,6 +63,14 @@ function jpegBlob(value) {
   return new Blob([bytes], { type: 'image/jpeg' });
 }
 
+export function screenSnapshotCommand(value) {
+  const words = value.trim().toLowerCase()
+    .replace(/^(?:hey[ ,]+tina[ ,.!?:]+|tina[,.!?:][ ,.!?:]*)/, '')
+    .replace(/^please\s+/, '').replace(/[.!?]+$/, '');
+  if (/^(?:take|capture) (?:a )?(?:screenshot|screen snapshot)(?: of my screen)?$/.test(words)) return 'prepare';
+  if (/^(?:open|show)(?: me)? (?:my|the) shared (?:screenshot|screen snapshot|frame)$/.test(words)) return 'read';
+}
+
 export function connectRoomScreenSnapshot(panel, {
   currentRoom, roomExpiresAt, getCredentials, request, mediaDevices = navigator.mediaDevices,
   document: page = document, window: browser = window, capture = capturePixels,
@@ -340,7 +348,26 @@ export function connectRoomScreenSnapshot(panel, {
     if (remaining > 0) ownerExpiry = schedule(watchOwner, Math.min(remaining + 1, 2_147_483_647));
   }
 
+  async function run(command) {
+    if (panel.hidden || page.hidden || !currentRoom()) return;
+    panel.open = true;
+    if (command === 'prepare') {
+      const message = !mediaDevices?.getDisplayMedia
+        ? 'Screen capture is unavailable in this browser. You can open a frame shared from your other device.'
+        : 'Choose a screen or tab in Screen snapshot, then review the frame before sending it.';
+      if (!captureController && !operation) say(message);
+      return status.textContent;
+    }
+    if (command === 'read') {
+      if (operation || captureController) return 'Finish the current screen action first.';
+      const original = generation;
+      await transfer('read');
+      if (active(original)) return status.textContent;
+    }
+  }
+
   return {
+    run,
     openRoom() {
       panel.hidden = false;
       say('Screen capture off.');
