@@ -22,7 +22,7 @@ export async function openOwnGpu({ url, stage, log = () => {} }) {
   canvas.width = 512; canvas.height = 512;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Tina’s face, Own GPU FlashHead');
-  canvas.style.cssText = 'width:100%;height:auto;display:block;border-radius:12px';
+  canvas.style.cssText = 'display:block;width:auto;height:auto;max-width:100%;max-height:min(52svh,420px);aspect-ratio:1/1;object-fit:contain;border-radius:12px';
   const ctx = canvas.getContext('2d');
   const idle = new Image();
   idle.src = url.replace(/^wss:/, 'https:').replace(/\/ws$/, '/idle.jpg');
