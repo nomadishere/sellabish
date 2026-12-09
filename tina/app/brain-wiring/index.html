@@ -709,7 +709,7 @@ fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bea
 })();
 </script>
 <!-- ABILITIES TAB r15 -->
-<button id="abtn" style="position:fixed;right:12px;top:8px;z-index:9;background:#ff2d95;border:2px solid #fff;color:#fff;border-radius:99px;padding:10px 18px;font-size:17px;font-weight:800;line-height:1.2;cursor:pointer;box-shadow:0 0 18px #ff2d95">★ ABILITIES</button>
+<button id="abtn" style="position:fixed;right:12px;top:8px;z-index:9;background:#ff2d95;border:2px solid #fff;color:#fff;border-radius:99px;padding:8px 18px;font-size:17px;font-weight:800;line-height:1.25;text-align:center;cursor:pointer;box-shadow:0 0 18px #ff2d95">★ ABILITIES<br><span style="font-size:12px;font-weight:600">Monday, December 7 · last night</span></button>
 <div id="abil" style="display:none;position:fixed;inset:0;z-index:20;background:#0a0814;color:#e8e6f5;overflow:auto;font:14px/1.45 system-ui,sans-serif">
 <div style="position:sticky;top:0;background:#0a0814;border-bottom:1px solid #2a2550;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 <b style="color:#ff2d95">ABILITIES AND MODES (live from the God brain)</b>
@@ -731,7 +731,7 @@ h+='<h3 style="color:#ff2d95;margin:16px 0 8px">Proposed modes ('+prop.length+')
 h+='<h3 style="color:#ff2d95;margin:16px 0 8px">Every live ability, skill and engine ('+data.abilities.length+')</h3>'+data.abilities.map(function(a){var tr=Array.isArray(a.trig)?a.trig.join(', '):(a.trig||'');return '<div style="border-bottom:1px solid #1c1938;padding:5px 0" data-s="'+esc((a.name+' '+a.kind+' '+tr).toLowerCase())+'"><b>#'+a.id+'</b> '+esc(a.name)+' <span style="color:#9a96c0">'+esc(a.kind)+' · '+esc(a.status)+'</span>'+tag(a.at)+(tr?'<div style="color:#7e7aa8;font-size:12px">triggers: '+esc(tr.slice(0,160))+'</div>':'')+'</div>'}).join('');
 b.innerHTML=h;if(f){[].forEach.call(b.querySelectorAll('[data-s]'),function(e){e.style.display=e.getAttribute('data-s').indexOf(f)>-1?'':'none'})}}
 function load(){refs();b.textContent='loading...';fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(j){data=j;render()}).catch(function(e){refs();b.textContent='could not load: '+e})}
-E('abtn').onclick=function(){try{refs();o.style.display='block';load()}catch(e){alert('abilities tab error: '+e)}};
+E('abtn').onclick=function(){try{refs();o.style.display='block';load()}catch(e){try{refs();var bb=E('abbody');if(bb)bb.textContent='error: '+e+' '+(e&&e.stack||'')}catch(e2){}}};
 E('abx').onclick=function(){refs();o.style.display='none'};
 E('abq').oninput=function(){refs();render()};
 })();</script>
