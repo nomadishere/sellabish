@@ -1,0 +1,58 @@
+#walk-view[data-walk] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(8px, 2vw, 16px);
+  min-height: clamp(190px, 59vw, 310px);
+  padding: clamp(10px, 3vw, 22px);
+  overflow: hidden;
+  background: #4d736d;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+#walk-landscape { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.walk-layer { position: absolute; inset: 0 -12%; animation: travel-scene 80s ease-in-out infinite alternate paused; }
+.walk-layer-1 { animation-duration: 58s; }
+.walk-layer-2 { animation-duration: 42s; }
+.walk-layer-3 { animation-duration: 30s; }
+#walk-view[data-moving] .walk-layer { animation-play-state: running; }
+.walk-layer svg { display: block; width: 100%; height: 100%; }
+@keyframes travel-scene {
+  from { transform: translateX(5%); }
+  to { transform: translateX(-5%); }
+}
+#walk-view[data-walk] #walk-tina, #walk-you { min-width: 0; }
+#walk-view[data-walk] #stage, .walk-seat {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #f5edf1;
+  background: #211923;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#walk-view[data-walk] #stage canvas, #walk-view[data-walk] #stage video, #walk-self-preview {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+#walk-self-preview { transform: scaleX(-1); }
+#walk-self-status, #walk-tina-hidden { font-size: .875rem; }
+.walk-name {
+  display: inline-block;
+  margin-top: .35rem;
+  padding: 2px 9px;
+  color: #f5edf1;
+  background: #211923;
+  border-radius: 10px;
+}
+#walk-settings { align-items: center; margin-top: .6rem; }
+@media (prefers-reduced-motion: reduce) {
+  #walk-view .walk-layer { animation: none; }
+}

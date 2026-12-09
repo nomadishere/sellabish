@@ -9,8 +9,9 @@
   <link rel="stylesheet" href="./approach-comparison.css">
   <link rel="stylesheet" href="./room-camera.css">
   <link rel="stylesheet" href="./room-screen-snapshot.css">
+  <link rel="stylesheet" href="./room-walk.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=room-screen1"></script>
+  <script type="module" src="./face.mjs?v=room-walk-screen1"></script>
 </head>
 <body>
   <main>
@@ -18,9 +19,23 @@
       <h1>Talk to Tina</h1>
       <a href="../">God Mode Database</a>
     </header>
-    <div class="stage" id="stage" aria-label="Tina’s face">
-      <canvas id="portrait" role="img" aria-label="Tina’s portrait" hidden></canvas>
-      <video id="video" autoplay playsinline hidden></video>
+    <div id="walk-view">
+      <div id="walk-landscape" aria-hidden="true" hidden></div>
+      <div id="walk-you" hidden>
+        <div class="walk-seat">
+          <p id="walk-self-status">Camera off</p>
+          <video id="walk-self-preview" aria-label="Your local camera" autoplay playsinline muted hidden></video>
+        </div>
+        <span class="walk-name">You</span>
+      </div>
+      <div id="walk-tina">
+        <div class="stage" id="stage" aria-label="Tina’s face">
+          <canvas id="portrait" role="img" aria-label="Tina’s portrait" hidden></canvas>
+          <video id="video" autoplay playsinline hidden></video>
+        </div>
+        <p id="walk-tina-hidden" class="walk-seat" hidden>Face hidden</p>
+        <span id="walk-tina-name" class="walk-name" hidden>Tina</span>
+      </div>
     </div>
     <audio id="audio" autoplay></audio>
     <p id="status" role="status">Sign in to open this room.</p>
@@ -52,6 +67,12 @@
           <path d="M3 10s3 4.5 9 4.5 9-4.5 9-4.5M6.5 13l-2 3M12 14.5V18m5.5-5 2 3"/>
         </svg>
       </button>
+      <button id="walk-toggle" type="button" class="secondary" aria-controls="walk-view walk-settings" aria-pressed="false" hidden>Walk beside Tina</button>
+    </div>
+    <div id="walk-settings" class="actions" hidden>
+      <label for="walk-scene">Scenery</label>
+      <select id="walk-scene"></select>
+      <button id="walk-pause" type="button" class="secondary" aria-pressed="false">Pause scenery</button>
     </div>
     <p class="listening-help" id="listening-help">Wake-only replies to “Hey Tina.” Detected speech goes to the speech service. Listening stops when this page is hidden.</p>
     <form id="prompt">

@@ -13,6 +13,7 @@ import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparis
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
 import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
+import { connectRoomWalk } from './room-walk.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -287,6 +288,13 @@ const roomScreenSnapshot = connectRoomScreenSnapshot(byId('room-screen-snapshot'
     if (!response.ok) throw new Error('Private screen snapshot request failed.');
     return response.json();
   },
+});
+const roomWalk = connectRoomWalk(document, {
+  isOwner() {
+    const session = readSession();
+    return Boolean(output && session?.e > Date.now() / 1000 && workDraftSessionMatches(session.a));
+  },
+  reducedMotion,
 });
 const history = [];
 const wakeGate = window.createNamedWakeGate();
@@ -903,6 +911,7 @@ function interrupt() {
 
 async function stopSession(message = 'Session stopped.') {
   const old = output;
+  roomWalk.closeRoom();
   roomCamera.closeRoom();
   roomScreenSnapshot.closeRoom();
   interrupt();
@@ -1069,6 +1078,7 @@ ui.start.addEventListener('click', async () => {
     enableConversation(true);
     roomCamera.openRoom(() => Number(readSession()?.e) * 1000);
     roomScreenSnapshot.openRoom();
+    roomWalk.openRoom();
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1451,6 +1461,7 @@ window.addEventListener('storage', event => {
   if (event.key !== sessionKey) return;
   roomCamera.signInChanged();
   roomScreenSnapshot.signInChanged();
+  roomWalk.signInChanged();
   const session = readSession();
   clearPortraitImpact();
   if (session?.a) {
