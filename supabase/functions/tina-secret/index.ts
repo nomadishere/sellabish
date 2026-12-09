@@ -9,7 +9,7 @@ const cors = {
 };
 const J = (o: unknown, s = 200) =>
   new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const ALLOWED = ["ELEVENLABS_API_KEY"];
+const ALLOWED = ["ELEVENLABS_API_KEY", "SIMLI_API_KEY", "LEMONSLICE_API_KEY", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "LIVEKIT_URL", "RUNPOD_API_KEY", "VAST_API_KEY"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
