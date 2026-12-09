@@ -9,7 +9,7 @@ import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 import { renderApproachComparison } from './approach-comparison.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
-import { isUndoBatchIntent, isUndoPreviewMessage, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs';
+import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -39,6 +39,7 @@ const teachWorkbench = byId('teach-workbench');
 const teachFrame = byId('teach-frame');
 let readyTeachDocument;
 let queuedUndoPreview;
+let undoArchiveTurn;
 const workDraftList = byId('work-draft-list');
 const taskmasterResults = byId('taskmaster-results');
 const comparisonPanel = byId('room-comparisons');
@@ -454,6 +455,7 @@ function enableConversation(ready) {
   if (!ready) {
     queuedUndoPreview = undefined;
     readyTeachDocument = undefined;
+    undoArchiveTurn = undefined;
     workDrafts.open = false;
     if (teachWorkbench && teachFrame) {
       teachWorkbench.open = false;
@@ -775,6 +777,67 @@ async function openRecipeUndoPreview(target) {
     if (output === target && session === modeSession && !wakeGate.isQuiet(wakeRoute)) {
       status('Could not open the signed undo preview.', true);
     }
+  }
+}
+
+async function readUndoArchive(job, headers, current) {
+  const body = JSON.stringify({ message: job.message, request_id: job.id, source: job.source });
+  for (const attempt of [1, 2]) {
+    if (!current()) return;
+    let response;
+    try {
+      response = await fetch(functions + '/tina-voice?op=recipe-undo-preview', {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(7000), cache: 'no-store', redirect: 'error', body,
+      });
+      if (response.ok) return await response.json();
+    } catch (error) {
+      if (attempt === 2) throw error;
+      continue;
+    }
+    if (response?.status < 500) break;
+  }
+  throw new Error('Could not confirm the undo preview exchange.');
+}
+
+async function archiveRecipeUndo(target, message, source, displayText) {
+  const session = modeSession;
+  const prior = undoArchiveTurn;
+  if (!session || prior?.pending) return;
+  const job = prior?.target === target && prior.session === session && prior.message === message && prior.source === source
+    ? prior : { target, session, message, source, id: crypto.randomUUID() };
+  undoArchiveTurn = job;
+  job.pending = true;
+  const roomCurrent = () => undoArchiveTurn === job && output === target && modeSession === session && !wakeGate.isQuiet(wakeRoute);
+  try {
+    const headers = await signedHeaders();
+    const token = headers.Authorization?.slice(7);
+    const current = () => roomCurrent() && readSession()?.a === token && workDraftSessionMatches(token);
+    if (!current()) return;
+    const receipt = await readUndoArchive(job, headers, current);
+    if (!current()) return;
+    if (receipt?.quiet === true) {
+      undoArchiveTurn = undefined;
+      status(quietStatus);
+      return;
+    }
+    if (receipt?.ok !== true || receipt.request_id !== job.id || typeof receipt.input_id !== 'string' ||
+        typeof receipt.reply_id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(receipt.input_id) ||
+        !/^[1-9][0-9]{0,18}$/.test(receipt.reply_id) || receipt.input_id === receipt.reply_id ||
+        typeof receipt.reply !== 'string' || !receipt.reply.trim() || receipt.reply.length > 500) {
+      throw new Error('Invalid undo preview receipt.');
+    }
+    undoArchiveTurn = undefined;
+    addLine('You', displayText);
+    saveLine('user', displayText);
+    addLine('Tina', receipt.reply);
+    saveLine('assistant', receipt.reply);
+    log('God Brain saved turns #' + receipt.input_id + ' and #' + receipt.reply_id + '.');
+    await openRecipeUndoPreview(target);
+  } catch {
+    if (roomCurrent()) status('Could not confirm the saved undo reply. Repeat the same command to retry.', true);
+  } finally {
+    job.pending = false;
   }
 }
 
@@ -1172,6 +1235,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   const action = wakeGate.commit(wakeRoute, message, 'Tina');
   if (action !== 'reply') {
     queuedUndoPreview = undefined;
+    undoArchiveTurn = undefined;
     if (action === 'quiet') {
       interrupt();
       clearWake();
@@ -1184,8 +1248,10 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
     return;
   }
   if (isUndoBatchIntent(message)) {
+    const source = undoBatchSource(message, fromComposer, fromAmbient);
+    if (!source) return;
     if (fromComposer) clearWake();
-    await openRecipeUndoPreview(target);
+    await archiveRecipeUndo(target, message, source, displayText || message);
     return;
   }
   if (fromComposer) microphone.cancel();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import createNamedWakeGate from '../named-wake.js';
-import { isUndoBatchIntent, isUndoPreviewMessage, readUndoPreviewOwner, undoPreviewReady, undoPreviewRequest } from './undo-intent.mjs';
+import { isUndoBatchIntent, isUndoPreviewMessage, readUndoPreviewOwner, undoBatchSource, undoPreviewReady, undoPreviewRequest } from './undo-intent.mjs';
 
 const face = readFileSync(new URL('../simli-test/face.mjs', import.meta.url), 'utf8');
 const ownerId = '00000000-0000-4000-8000-000000000001';
@@ -30,41 +30,68 @@ test('same-origin workbench messages are scoped to the actual peer and an exact 
   assert.equal(isUndoPreviewMessage(valid, source, origin, undoPreviewReady), false);
 });
 
-function room() {
-  const opened = [], model = [], rendered = [];
+function room({ failArchiveOnce = false } = {}) {
+  const opened = [], model = [], rendered = [], archives = [], logs = [];
   const wakeGate = createNamedWakeGate();
   const sandbox = {
     output: { type: 'portrait' }, turn: null, modeSession: 'fixture-session',
     handsFree: false, earMode: 'off', options: new URLSearchParams(), location: {search: ''},
     reducedMotion: {matches: true}, wakeGate, wakeRoute: 'Tina', quietStatus: 'Quiet',
-    microphone: {cancel() {}}, codexRoom: null, history: [], queuedUndoPreview: null,
-    functions: origin, motion: 'head', isUndoBatchIntent,
+    microphone: {cancel() {}}, codexRoom: null, history: [], queuedUndoPreview: null, undoArchiveTurn: undefined,
+    functions: origin, motion: 'head', isUndoBatchIntent, undoBatchSource,
     async openRecipeUndoPreview(target) { opened.push(target); },
     status() {}, clearWake() {}, interrupt() {}, updatePortraitListening() {}, resampleForSimli() {},
     addLine(speaker, text) { rendered.push([speaker, text]); return {}; },
-    saveLine() {}, speechSettings: {}, AbortController, performance, crypto, URLSearchParams,
+    saveLine() {}, log(text) { logs.push(text); }, speechSettings: {}, AbortController, AbortSignal, performance, crypto, URLSearchParams,
     async signedHeaders() { return {Authorization: 'Bearer fixture'}; },
-    async fetch(url, options) { model.push([url, JSON.parse(options.body)]); return {}; },
+    readSession: () => ({a: 'fixture'}),
+    workDraftSessionMatches: value => value === 'fixture',
+    async fetch(url, options) {
+      const input = JSON.parse(options.body);
+      if (url.endsWith('op=recipe-undo-preview')) {
+        archives.push(input);
+        if (failArchiveOnce && archives.length === 1) return {ok: false, status: 503};
+        return {ok: true, json: async () => ({ok: true, request_id: input.request_id, input_id: '101', reply_id: '102', reply: 'Fixture Tina preview reply.'})};
+      }
+      model.push([url, input]);
+      return {};
+    },
     async *voiceEvents() { yield {t: 'done', reply: 'Fixture response'}; },
   };
   const context = vm.createContext(sandbox);
+  vm.runInContext(face.slice(face.indexOf('async function readUndoArchive('), face.indexOf('function interrupt()')), context);
   vm.runInContext(face.slice(face.indexOf('async function sendMessage('), face.indexOf("ui.prompt.addEventListener('submit'")), context);
-  return { context, opened, model, rendered, wakeGate };
+  return { context, opened, model, rendered, archives, logs, wakeGate };
 }
 
-test('the actual typed and spoken room handler opens the preview once and leaves normal typed archival intact', async () => {
-  const {context, opened, model, rendered} = room();
+test('the room archives exact typed and directed spoken requests before opening their preview, and preserves normal typed archival', async () => {
+  const {context, opened, model, rendered, archives, logs} = room();
   await context.sendMessage('undo that batch', {fromComposer: true});
   await context.sendMessage('Hey Tina, undo that batch.', {fromAmbient: true});
+  await context.sendMessage('undo that batch', {fromAmbient: true});
   assert.deepEqual(opened, [context.output, context.output]);
   assert.equal(model.length, 0);
-  assert.equal(rendered.length, 0);
+  assert.deepEqual(archives.map(archive => archive.source), ['typed', 'named-wake']);
+  assert.equal(new Set(archives.map(archive => archive.request_id)).size, 2);
+  assert.deepEqual(rendered.filter(line => line[0] === 'Tina').map(line => line[1]), ['Fixture Tina preview reply.', 'Fixture Tina preview reply.']);
+  assert.deepEqual(logs, ['God Brain saved turns #101 and #102.', 'God Brain saved turns #101 and #102.']);
   await context.sendMessage('Can you explain the words undo that batch?', {fromComposer: true});
   assert.equal(model.length, 1);
   assert.equal(model[0][1].commit_room_turn, true);
   assert.equal(model[0][1].room_input, 'text');
   assert.match(model[0][0], /tina-voice\?op=chat$/);
   assert.equal(opened.length, 2);
+});
+
+test('push-to-talk retries a lost receipt with the same ID and renders one reply', async () => {
+  const {context, opened, archives, model, rendered} = room({failArchiveOnce: true});
+  await context.sendMessage('Undo that batch.');
+  assert.equal(archives.length, 2);
+  assert.deepEqual(archives[0], archives[1]);
+  assert.equal(archives[0].source, 'push-to-talk');
+  assert.equal(opened.length, 1);
+  assert.equal(rendered.filter(line => line[0] === 'Tina').length, 1);
+  assert.equal(model.length, 0);
 });
 
 test('quiet keeps a bare exact undo request silent until the real Tina wake', async () => {

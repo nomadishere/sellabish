@@ -11,6 +11,7 @@ import { checkVoiceQuiet } from "./named-wake.ts";
 import { readTimedPcm } from "./timed-pcm.ts";
 import { loadSharedVoiceModes } from "./shared-modes.ts";
 import { loadFaceRules, saveFaceInput, saveFaceReply } from "./face-archive.ts";
+import { archiveRecipeUndoPreview } from "./recipe-undo-preview.ts";
 import { readWorkRequest, saveWorkRequest } from "./work-drafts.ts";
 
 const cors = {
@@ -71,6 +72,10 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const H = { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" };
+  if (op === "recipe-undo-preview") {
+    const result = await archiveRecipeUndoPreview(url, req, H, DEFAULT);
+    return J(result.body, result.status);
+  }
   const EL = await elKey(url, H);
 
   if (op === "status") return J({ ok: true, elevenlabs: Boolean(EL), fireworks: Boolean(Deno.env.get("FIREWORKS_API_KEY")) });
