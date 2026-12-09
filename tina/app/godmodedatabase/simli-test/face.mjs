@@ -8,6 +8,7 @@ import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 import { renderApproachComparison } from './approach-comparison.mjs';
+import { connectPortraitImpact } from './portrait-impact.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 
@@ -644,6 +645,7 @@ function resetWorkDrafts() {
   taskmasterResults.replaceChildren();
   taskmasterResults.hidden = true;
   clearRoomComparisons();
+  clearPortraitImpact();
 }
 
 function isTaskmasterReleaseCheck(message) {
@@ -727,8 +729,32 @@ async function refreshWorkDrafts() {
   }
 }
 
+const canReadPortraitImpact = () => Boolean(output && workDrafts.open && !workDrafts.hidden &&
+    !document.hidden && workDraftSessionMatches(readSession()?.a));
+const clearPortraitImpact = connectPortraitImpact(byId('portrait-impact'), {
+  canRead: canReadPortraitImpact,
+  async readTrace(signal) {
+    const owner = conversationOwner, session = modeSession;
+    const headers = await signedHeaders();
+    const token = headers.Authorization.slice(7);
+    const current = () => !signal.aborted && canReadPortraitImpact() && owner === conversationOwner &&
+      session === modeSession && token === readSession()?.a;
+    if (!current()) return null;
+    const response = await fetch(api + '/rest/v1/rpc/gm_tina_portrait_impact_preview', {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_conversation_id: conversationId }),
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    });
+    if (!response.ok) throw new Error('Portrait impact unavailable.');
+    const trace = await response.json();
+    return current() ? trace : null;
+  },
+});
+
 workDrafts.addEventListener('toggle', () => {
   if (workDrafts.open) void refreshWorkDrafts();
+  else clearPortraitImpact();
 });
 
 function loadTeachWorkbench() {
@@ -1385,6 +1411,7 @@ document.addEventListener('visibilitychange', () => {
     return;
   }
   stopWorkDraftRead();
+  clearPortraitImpact();
   stopCodexSpeech?.();
   if (earMode !== 'off') stopListening('Microphone off while this page is hidden. Choose a mode to resume.');
   if (micState !== 'idle') microphone.cancel('Microphone stopped while this page is hidden.');
@@ -1392,6 +1419,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('storage', event => {
   if (event.key !== sessionKey) return;
   const session = readSession();
+  clearPortraitImpact();
   if (session?.a) {
     if (output && !workDraftSessionMatches(session.a)) {
       stopCodexSpeech?.();

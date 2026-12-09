@@ -35,6 +35,7 @@ const document={hidden:false,createElement:tag=>new Element(tag),addEventListene
 const context=createContext({
   document, workDrafts:drafts,workDraftList:list,taskmasterResults:results,releaseCheckStatus:releaseStatus,
   teachWorkbench:undefined,teachFrame:undefined,comparisonPanel:new Element('section'),comparisonTask,
+  byId:()=>new Element('details'),connectPortraitImpact:()=>()=>{},
   readSession:()=>({a:headers.Authorization.slice(7)}),
   output:{isAudioIdle:()=>!audioBusy,clearBuffer(){clear++}},
   ui:{message:input,send:sent,stop:stopped}, api:'https://fixture.invalid',conversationId:'owner-room',
