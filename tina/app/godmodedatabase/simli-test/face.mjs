@@ -397,7 +397,7 @@ async function getRoomMicrophone(constraints) {
 }
 
 function handsFreeAvailable() {
-  return handsFree && output?.type === 'portrait';
+  return handsFree && (output?.type === 'portrait' || output?.type === 'own');
 }
 
 function showMicrophone() {
@@ -412,7 +412,7 @@ function showMicrophone() {
   }[micState];
   ui.talk.hidden = earMode !== 'off';
   ui.talk.disabled = !output || micState === 'finishing';
-  ear.disabled = !output || output.type !== 'portrait';
+  ear.disabled = !output || (output.type !== 'portrait' && output.type !== 'own');
   ear.value = earMode;
   updatePortraitListening();
 }
@@ -521,7 +521,7 @@ function stopListening(message = '') {
 }
 
 ear.addEventListener('change', () => {
-  if (!output || output.type !== 'portrait') return;
+  if (!output || (output.type !== 'portrait' && output.type !== 'own')) return;
   const selected = ear.value;
   if (selected === 'off') {
     stopListening('Microphone off.');
