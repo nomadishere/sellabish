@@ -92,6 +92,24 @@ test('changed output, changed request, and changed brief reject stale evidence',
   assert.deepEqual(revised.approaches.map(approach => approach.state), ['pending', 'pending']);
 });
 
+test('accepts the dispatcher review-chat suffix without accepting loose or truncated verification text', async () => {
+  const { a, b, review } = await receipt();
+  const append = (draft, ending) => ({
+    ...draft, taskmaster: { ...draft.taskmaster, result: draft.taskmaster.result + ending },
+  });
+  const exactSuffix = ' Review chat: ' + uuid(80);
+  const [wrapped] = await readTaskmasterComparisons([a, b, review].map(row => append(row, exactSuffix)), owner);
+  assert.deepEqual(wrapped.approaches.map(approach => approach.state), ['ready', 'ready']);
+  assert.equal(wrapped.review.sourceId, 'taskmaster-53:' + review.taskmaster.verification_turn);
+  for (const extra of [' Review chat: incomplete', exactSuffix + ' additional text']) {
+    const [rejected] = await readTaskmasterComparisons([append(a, extra), b], owner);
+    assert.deepEqual(rejected.approaches.map(approach => approach.state), ['pending', 'ready']);
+  }
+  const truncated = { ...a, taskmaster: { ...a.taskmaster, result: a.taskmaster.result.slice(0, -2) + exactSuffix } };
+  const [incomplete] = await readTaskmasterComparisons([truncated, b], owner);
+  assert.deepEqual(incomplete.approaches.map(approach => approach.state), ['pending', 'ready']);
+});
+
 test('failures, incomplete proofs, and a non-independent reviewer stay explicit', async () => {
   const { a, b, review } = await receipt();
   const failed = { ...a, taskmaster: { ...a.taskmaster, state: 'failed' } };

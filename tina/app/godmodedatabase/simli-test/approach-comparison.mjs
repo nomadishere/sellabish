@@ -41,6 +41,12 @@ export function normalizeComparisonBrief(brief) {
   });
 }
 
+export async function comparisonBriefDigest(brief) {
+  const bytes = new TextEncoder().encode(JSON.stringify(brief));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export async function createApproachComparison({ ownerId, roomId, comparisonId, brief, assignments, reviewer }) {
   const scope = Object.freeze({
     ownerId: requireId(ownerId),
@@ -66,8 +72,7 @@ export async function createApproachComparison({ ownerId, roomId, comparisonId, 
     throw new TypeError('Use distinct requests, agents, and reviewer.');
   }
 
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(shared)));
-  const briefDigest = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const briefDigest = await comparisonBriefDigest(shared);
   const binding = Object.freeze({ ...scope, briefDigest });
   const isBound = receipt => receipt?.briefDigest === briefDigest &&
     receipt.ownerId === scope.ownerId && receipt.roomId === scope.roomId &&

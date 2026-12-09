@@ -1,7 +1,9 @@
 import { createApproachComparison, normalizeComparisonBrief } from './approach-comparison.mjs';
 
 const prefix = 'tina-compare-v1 ';
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const uuid = new RegExp('^' + uuidPattern + '$');
+const reviewChatSuffix = new RegExp(' Review chat: ' + uuidPattern + '$');
 const receiptId = /^[a-z0-9][a-z0-9_.:-]{0,63}$/i;
 const sha256Id = /^[a-f0-9]{64}$/;
 const isReceiptId = value => typeof value === 'string' && receiptId.test(value);
@@ -41,7 +43,8 @@ function verifiedPayload(slot, binding) {
       link.turn_id === link.verification_turn || !Number.isFinite(Date.parse(link.verified_at)) ||
       typeof link.result !== 'string' || [...link.result].length > 900) return;
   try {
-    const result = JSON.parse(link.result);
+    // The dispatcher adds the actual manager chat after a VERIFIED line.
+    const result = JSON.parse(link.result.replace(reviewChatSuffix, ''));
     if (result.comparisonId === binding.comparisonId && result.briefDigest === binding.briefDigest &&
         result.slot === task.slot && result.requestId === draft.request_id) return result;
   } catch { /* A free-text Taskmaster summary is not a structured comparison output. */ }
