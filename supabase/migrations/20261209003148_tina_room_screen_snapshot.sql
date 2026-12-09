@@ -123,4 +123,11 @@ revoke all on function tina_private.room_screen_snapshot(uuid, text, bigint, uui
 grant execute on function tina_private.room_screen_snapshot(uuid, text, bigint, uuid, text),
     public.gm_tina_room_screen_snapshot(uuid, text, bigint, uuid, text) to authenticated;
 
+-- Clear expired image bytes even when both browsers have closed.
+select cron.schedule('tina-expired-screen-snapshots', '* * * * *', $cleanup$
+    update tina_private.tina_room_screen_snapshots
+    set snapshot_id = null, jpeg = null, expires_at = null
+    where expires_at <= statement_timestamp()
+$cleanup$);
+
 commit;
