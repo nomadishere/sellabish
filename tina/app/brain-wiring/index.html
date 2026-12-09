@@ -708,4 +708,31 @@ fetch(U+'brain_aliases_list',{method:'POST',headers:{apikey:K,Authorization:'Bea
 }).catch(e=>{document.getElementById('atsub').textContent='could not load: '+e.message});
 })();
 </script>
+<!-- ABILITIES TAB r15 -->
+<button id="abtn" style="position:fixed;left:104px;top:8px;z-index:7;background:#12101fcc;border:1px solid #ff2d95;color:#ff2d95;border-radius:99px;padding:3px 10px;font-size:12px;line-height:1.4;cursor:pointer">★ abilities</button>
+<div id="abil" style="display:none;position:fixed;inset:0;z-index:20;background:#0a0814;color:#e8e6f5;overflow:auto;font:14px/1.45 system-ui,sans-serif">
+<div style="position:sticky;top:0;background:#0a0814;border-bottom:1px solid #2a2550;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<b style="color:#ff2d95">ABILITIES AND MODES (live from the God brain)</b>
+<input id="abq" placeholder="filter..." style="flex:1;min-width:120px;background:#12101f;border:1px solid #2a2550;color:#fff;border-radius:8px;padding:5px 8px">
+<button id="abx" style="background:#12101f;border:1px solid #00e5d4;color:#00e5d4;border-radius:8px;padding:5px 10px;cursor:pointer">close ✕</button></div>
+<div id="abbody" style="padding:12px 14px;max-width:900px;margin:0 auto">loading...</div></div>
+<script>(function(){
+var U='https://cstozxwrwbaufyzbetba.supabase.co/rest/v1/rpc/brain_abilities_live',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',data=null;
+var o=document.getElementById('abil'),b=document.getElementById('abody'),q=document.getElementById('abq');
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function night(t){if(!t)return false;var d=new Date(t).getTime();return d>=Date.UTC(2026,11,8,0,0)&&d<Date.UTC(2026,11,8,12,0)}
+function tag(t){return night(t)?' <span style="background:#ff2d95;color:#fff;border-radius:6px;padding:0 6px;font-size:11px">last night</span>':''}
+function render(){if(!data)return;var f=(q.value||'').toLowerCase(),h='';
+var live=data.modes.filter(function(m){return m.status==='live'}),prop=data.modes.filter(function(m){return m.status!=='live'});
+function modeHtml(m){var items=m.items.map(function(i){var n=i.type==='ability'?('ability: '+esc(i.name||('#'+i.ref))):(i.type+': '+esc(String(i.ref).slice(0,110)));return '<div style="margin-left:14px;color:#cfcbe8">'+n+tag(i.at)+'</div>'}).join('')||'<div style="margin-left:14px;color:#ff6b6b">no abilities linked</div>';
+return '<div style="border:1px solid #2a2550;border-radius:10px;padding:8px 10px;margin:8px 0" data-s="'+esc((m.mode+' '+m.items.map(function(i){return (i.name||'')+i.ref}).join(' ')).toLowerCase())+'"><b style="color:#00e5d4">'+esc(m.mode)+'</b> <span style="color:#9a96c0">'+esc(m.version)+' · '+(m.sticky?'sticky':'not sticky')+(m.on_top?' · on top':'')+' · '+m.rules+' rules · chosen '+m.chosen+'x</span>'+items+'</div>'}
+h+='<h3 style="color:#ff2d95;margin:8px 0">Live modes ('+live.length+') and what loads with each</h3>'+live.map(modeHtml).join('');
+h+='<h3 style="color:#ff2d95;margin:16px 0 8px">Proposed modes ('+prop.length+')</h3><div style="color:#9a96c0">'+prop.map(function(m){return esc(m.mode)}).join(' · ')+'</div>';
+h+='<h3 style="color:#ff2d95;margin:16px 0 8px">Every live ability, skill and engine ('+data.abilities.length+')</h3>'+data.abilities.map(function(a){var tr=Array.isArray(a.trig)?a.trig.join(', '):(a.trig||'');return '<div style="border-bottom:1px solid #1c1938;padding:5px 0" data-s="'+esc((a.name+' '+a.kind+' '+tr).toLowerCase())+'"><b>#'+a.id+'</b> '+esc(a.name)+' <span style="color:#9a96c0">'+esc(a.kind)+' · '+esc(a.status)+'</span>'+tag(a.at)+(tr?'<div style="color:#7e7aa8;font-size:12px">triggers: '+esc(tr.slice(0,160))+'</div>':'')+'</div>'}).join('');
+b.innerHTML=h;if(f){[].forEach.call(b.querySelectorAll('[data-s]'),function(e){e.style.display=e.getAttribute('data-s').indexOf(f)>-1?'':'none'})}}
+function load(){b.textContent='loading...';fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json()}).then(function(j){data=j;render()}).catch(function(e){b.textContent='could not load: '+e})}
+document.getElementById('abtn').onclick=function(){o.style.display='block';load()};
+document.getElementById('abx').onclick=function(){o.style.display='none'};
+q.oninput=render;
+})();</script>
 </body></html>
