@@ -1,5 +1,6 @@
 import { actions, makeRecipe, recipeRevision, rehearseRecipe, runSample, validateStep } from './recipe.mjs?v=1';
-import { bindRecipeTrial } from './recipe-trial.mjs';
+import { bindRecipeTrial } from './recipe-trial.mjs?v=2';
+import { readUndoPreviewOwner, undoPreviewReady } from './undo-intent.mjs';
 
 const url = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
@@ -15,6 +16,8 @@ let recipe;
 let evidence;
 let identityRead = 0;
 let editRevision = 0;
+let verifiedTrialToken;
+let requestedUndo;
 
 function status(message) { $('teach-status').textContent = message; }
 function captureState() { return `${captured.length} recorded ${captured.length === 1 ? 'action' : 'actions'}.`; }
@@ -176,6 +179,8 @@ $('download').addEventListener('click', () => {
 async function checkOwner() {
   const read = ++identityRead;
   const token = currentToken();
+  verifiedTrialToken = undefined;
+  if (requestedUndo?.token !== token) requestedUndo = undefined;
   $('workbench').hidden = true;
   recipeTrial.close();
   if (!token) { owner = undefined; reset(); status('Sign in to God Mode as the owner to open this workbench.'); return; }
@@ -193,13 +198,44 @@ async function checkOwner() {
     if (owner?.id !== user.id) { reset(); owner = { id: user.id, role }; }
     $('workbench').hidden = false;
     status('Owner signed in.');
-    void recipeTrial.open(token, evidence ? recipe : undefined);
+    await recipeTrial.open(token, evidence ? recipe : undefined);
+    if (read !== identityRead || token !== currentToken()) return;
+    verifiedTrialToken = token;
+    showRequestedUndo();
   } catch {
     if (read !== identityRead) return;
+    requestedUndo = undefined;
     owner = undefined;
     reset();
     status('Sign in to God Mode as the owner to open this workbench.');
   }
+}
+
+function showRequestedUndo() {
+  if (!requestedUndo?.token || requestedUndo.token !== verifiedTrialToken || requestedUndo.token !== currentToken()) return;
+  const matchesOwner = requestedUndo.ownerId === owner?.id;
+  requestedUndo = undefined;
+  if (matchesOwner) void recipeTrial.previewCurrentUndo();
+}
+
+function talkRoomParent() {
+  if (window.parent === window) return;
+  try {
+    const path = window.parent.location.pathname;
+    const room = new URL('../simli-test/', location.href).pathname;
+    if (path === room || path === room + 'index.html') return window.parent;
+  } catch { /* An external embedding has no access to the workbench intent. */ }
+}
+
+const roomParent = talkRoomParent();
+if (roomParent) {
+  window.addEventListener('message', event => {
+    const ownerId = readUndoPreviewOwner(event, roomParent, location.origin);
+    if (!ownerId) return;
+    requestedUndo = { ownerId, token: currentToken() };
+    showRequestedUndo();
+  });
+  roomParent.postMessage(undoPreviewReady, location.origin);
 }
 window.addEventListener('storage', event => { if (event.key === sessionKey) void checkOwner(); });
 void checkOwner();

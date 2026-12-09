@@ -168,6 +168,18 @@ export function bindRecipeTrial({ document, currentToken, call, describe, nextId
     });
   }
 
+  async function previewCurrentUndo() {
+    if (!current() || pending) return;
+    const requestToken = token;
+    await read();
+    if (!current() || token !== requestToken || pending || !state) return;
+    if (!state.checkpoint) {
+      status('There is no saved batch to undo.');
+      return;
+    }
+    await preview('undo');
+  }
+
   name.addEventListener('input', clearPreview);
   element('preview-apply').addEventListener('click', () => void preview('apply'));
   element('preview-undo').addEventListener('click', () => void preview('undo'));
@@ -177,6 +189,7 @@ export function bindRecipeTrial({ document, currentToken, call, describe, nextId
 
   return {
     close,
+    previewCurrentUndo,
     open(sessionToken, rehearsedRecipe) {
       close();
       token = sessionToken;

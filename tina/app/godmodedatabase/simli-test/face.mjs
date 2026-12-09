@@ -9,6 +9,7 @@ import { formatModeReceipt } from './mode-receipt.mjs?v=1';
 import { createCodexRoom, isCodexAddress, readCodexAddress } from './codex-room.mjs?v=3';
 import { renderApproachComparison } from './approach-comparison.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
+import { isUndoBatchIntent, isUndoPreviewMessage, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -36,6 +37,8 @@ const codexWakeStatus = byId('codex-wake-status');
 const workDrafts = byId('work-drafts');
 const teachWorkbench = byId('teach-workbench');
 const teachFrame = byId('teach-frame');
+let readyTeachDocument;
+let queuedUndoPreview;
 const workDraftList = byId('work-draft-list');
 const taskmasterResults = byId('taskmaster-results');
 const comparisonPanel = byId('room-comparisons');
@@ -449,6 +452,8 @@ function enableConversation(ready) {
   for (const control of [ui.message, ui.send, ui.stop]) control.disabled = !ready;
   workDrafts.hidden = !ready;
   if (!ready) {
+    queuedUndoPreview = undefined;
+    readyTeachDocument = undefined;
     workDrafts.open = false;
     if (teachWorkbench && teachFrame) {
       teachWorkbench.open = false;
@@ -724,11 +729,54 @@ workDrafts.addEventListener('toggle', () => {
   if (workDrafts.open) void refreshWorkDrafts();
 });
 
-teachWorkbench?.addEventListener('toggle', () => {
+function loadTeachWorkbench() {
   if (output && !workDrafts.hidden && teachWorkbench.open && !teachFrame.hasAttribute('src')) {
     teachFrame.src = '../teach-by-doing/';
   }
+}
+teachWorkbench?.addEventListener('toggle', loadTeachWorkbench);
+
+function sendQueuedUndoPreview() {
+  const request = queuedUndoPreview;
+  if (!request) return;
+  if (output !== request.target || modeSession !== request.session || conversationOwner !== request.ownerId ||
+      readSession()?.a !== request.token ||
+      wakeGate.isQuiet(wakeRoute) || !teachWorkbench.open || !workDrafts.open) {
+    queuedUndoPreview = undefined;
+    return;
+  }
+  if (!readyTeachDocument || teachFrame.contentDocument !== readyTeachDocument) return;
+  queuedUndoPreview = undefined;
+  teachFrame.contentWindow.postMessage({ type: undoPreviewRequest, ownerId: request.ownerId }, location.origin);
+}
+
+window.addEventListener('message', event => {
+  if (!isUndoPreviewMessage(event, teachFrame?.contentWindow, location.origin, undoPreviewReady)) return;
+  readyTeachDocument = teachFrame.contentDocument;
+  sendQueuedUndoPreview();
 });
+
+async function openRecipeUndoPreview(target) {
+  const session = modeSession;
+  try {
+    const headers = await signedHeaders();
+    const token = headers.Authorization?.slice(7);
+    if (output !== target || session !== modeSession || wakeGate.isQuiet(wakeRoute)) return;
+    if (!session || !teachWorkbench || !teachFrame || workDrafts.hidden ||
+        token !== readSession()?.a || !workDraftSessionMatches(token)) throw new Error('Owner room required.');
+    queuedUndoPreview = { target, session, token, ownerId: conversationOwner };
+    workDrafts.open = true;
+    teachWorkbench.open = true;
+    loadTeachWorkbench();
+    teachWorkbench.scrollIntoView({ block: 'nearest' });
+    status('Opening Teach by doing for the undo preview.');
+    sendQueuedUndoPreview();
+  } catch {
+    if (output === target && session === modeSession && !wakeGate.isQuiet(wakeRoute)) {
+      status('Could not open the signed undo preview.', true);
+    }
+  }
+}
 
 function interrupt() {
   turn?.abort();
@@ -1123,6 +1171,7 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   }
   const action = wakeGate.commit(wakeRoute, message, 'Tina');
   if (action !== 'reply') {
+    queuedUndoPreview = undefined;
     if (action === 'quiet') {
       interrupt();
       clearWake();
@@ -1132,6 +1181,11 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       }
     }
     status(quietStatus);
+    return;
+  }
+  if (isUndoBatchIntent(message)) {
+    if (fromComposer) clearWake();
+    await openRecipeUndoPreview(target);
     return;
   }
   if (fromComposer) microphone.cancel();

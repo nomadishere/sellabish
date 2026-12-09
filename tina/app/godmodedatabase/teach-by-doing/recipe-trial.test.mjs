@@ -71,7 +71,11 @@ function fixture(options = {}) {
     },
   });
   const element = id => getElementById('trial-' + id);
-  return { element, calls, events, trial, changeToken(next) { token = next; } };
+  return {
+    element, calls, events, trial,
+    changeToken(next) { token = next; },
+    replaceCheckpoint(next) { revision = next.revision; card = next.card; checkpoint = next.checkpoint; },
+  };
 }
 
 async function begin(f) {
@@ -144,4 +148,27 @@ test('an edited recipe or changed signed session discards late preview data', as
     if (change === 'session') assert.equal(f.element('card').textContent, '');
     assert.equal(f.events.size, 0);
   }
+});
+
+test('the room command freshly reads the exact named batch and requests a preview without committing', async () => {
+  const f = fixture();
+  await f.trial.open('fixture-a', recipe);
+  f.replaceCheckpoint({revision: 7, card: change, checkpoint: {event_id: uuid(21), name: 'A later owner batch', revision: 7}});
+  await f.trial.previewCurrentUndo();
+  assert.deepEqual(f.calls.map(call => call.p_action), ['read', 'read', 'preview_undo']);
+  assert.equal(f.calls[2].p_target_checkpoint_id, uuid(21));
+  assert.equal(f.calls[2].p_checkpoint_name, 'A later owner batch');
+  assert.equal(f.element('preview-name').textContent, 'A later owner batch');
+  assert.equal(f.element('before').textContent, 'Review corrected notes · high · true');
+  assert.equal(f.element('after').textContent, 'Review payroll notes · normal · false');
+  assert.equal(f.events.size, 0);
+});
+
+test('the room command reads without sending a preview if there is no current checkpoint', async () => {
+  const f = fixture();
+  await f.trial.open('fixture-a', recipe);
+  await f.trial.previewCurrentUndo();
+  assert.deepEqual(f.calls.map(call => call.p_action), ['read', 'read']);
+  assert.equal(f.element('preview').hidden, true);
+  assert.equal(f.element('status').textContent, 'There is no saved batch to undo.');
 });
