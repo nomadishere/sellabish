@@ -67,14 +67,34 @@ export function createHeldDraft({ moments, critic, selectedEdit }) {
   };
 }
 
-export async function readHeldDraft({ owner, request }, digest) {
+async function readPrivateRecord({ owner, request }, folder, digest) {
   if (!digestPattern.test(digest)) throw new Error('Enter the full receipt SHA-256.');
-  const path = pathFor(rehearsalBucket, owner, 'creative-rehearsals', digest + '.json');
+  const path = pathFor(rehearsalBucket, owner, folder, digest + '.json');
   const response = await request('/storage/v1/object/authenticated/' + path);
-  if (!response.ok) throw new Error('Private rehearsal receipt unavailable.');
+  if (!response.ok) throw new Error('Private receipt unavailable.');
   const blob = await response.blob();
-  if (await sha256(blob) !== digest) throw new Error('Private rehearsal receipt did not match its checksum.');
-  const parsed = JSON.parse(await blob.text());
+  if (await sha256(blob) !== digest) throw new Error('Private receipt did not match its checksum.');
+  return JSON.parse(await blob.text());
+}
+
+async function createPrivateRecord(access, folder, record) {
+  const body = new Blob([JSON.stringify(record)], { type: 'application/json' });
+  const digest = await sha256(body);
+  const path = pathFor(rehearsalBucket, access.owner, folder, digest + '.json');
+  const response = await access.request('/storage/v1/object/' + path, {
+    method: 'POST', headers: { 'x-upsert': 'false' }, body,
+  });
+  if (!response.ok && response.status !== 409) {
+    const failure = response.status === 400 ? await response.json().catch(() => null) : null;
+    if (String(failure?.statusCode) !== '409' && failure?.error !== 'Duplicate') {
+      throw new Error('Private receipt could not be saved.');
+    }
+  }
+  return digest;
+}
+
+export async function readHeldDraft(access, digest) {
+  const parsed = await readPrivateRecord(access, 'creative-rehearsals', digest);
   const checked = createHeldDraft(parsed);
   if (JSON.stringify(parsed) !== JSON.stringify(checked)) throw new Error('Unrecognized rehearsal receipt.');
   return checked;
@@ -82,19 +102,52 @@ export async function readHeldDraft({ owner, request }, digest) {
 
 export async function holdDraft(access, input) {
   const draft = createHeldDraft(input);
-  const body = new Blob([JSON.stringify(draft)], { type: 'application/json' });
-  const digest = await sha256(body);
-  const path = pathFor(rehearsalBucket, access.owner, 'creative-rehearsals', digest + '.json');
-  const response = await access.request('/storage/v1/object/' + path, {
-    method: 'POST', headers: { 'x-upsert': 'false' }, body,
-  });
-  if (!response.ok && response.status !== 409) {
-    const failure = response.status === 400 ? await response.json().catch(() => null) : null;
-    if (String(failure?.statusCode) !== '409' && failure?.error !== 'Duplicate') {
-      throw new Error('Private rehearsal could not be saved.');
+  const digest = await createPrivateRecord(access, 'creative-rehearsals', draft);
+  return { digest, draft: await readHeldDraft(access, digest) };
+}
+
+const engine = Object.freeze({ registryId: 1, name: 'Viral video' });
+const candidateFolder = 'creative-video-candidates';
+
+function candidateFor(held, source, version, previous) {
+  if (!digestPattern.test(source) || !Number.isSafeInteger(version) || version < 1 ||
+    (version === 1 ? previous !== null : !digestPattern.test(previous))) {
+    throw new Error('Unrecognized candidate version.');
+  }
+  const { reference, sample, moments, selectedEdit, critic } = held;
+  return {
+    type: 'creative-video-candidate', schemaVersion: 1, version, previous, source,
+    engine, state: 'staged', approval: 'pending', reference, sample,
+    moment: moments.find(moment => moment.atMs === selectedEdit.atMs), critic, selectedEdit,
+  };
+}
+
+async function checkedCandidate(access, digest) {
+  const parsed = await readPrivateRecord(access, candidateFolder, digest);
+  const held = await readHeldDraft(access, parsed.source);
+  const checked = candidateFor(held, parsed.source, parsed.version, parsed.previous);
+  if (JSON.stringify(parsed) !== JSON.stringify(checked)) throw new Error('Candidate does not match its held edit.');
+  return checked;
+}
+
+export async function readCreativeCandidate(access, digest) {
+  const candidate = await checkedCandidate(access, digest);
+  if (candidate.previous) {
+    const previous = await checkedCandidate(access, candidate.previous);
+    if (candidate.version !== previous.version + 1 || candidate.source === previous.source) {
+      throw new Error('Candidate does not match its previous version.');
     }
   }
-  return { digest, draft: await readHeldDraft(access, digest) };
+  return { digest, candidate };
+}
+
+export async function stageCreativeCandidate(access, source, previous = null) {
+  const held = await readHeldDraft(access, source);
+  const parent = previous ? (await readCreativeCandidate(access, previous)).candidate : null;
+  if (parent?.source === source) throw new Error('Open a different held edit for the next version.');
+  const candidate = candidateFor(held, source, (parent?.version || 0) + 1, previous);
+  const digest = await createPrivateRecord(access, candidateFolder, candidate);
+  return readCreativeCandidate(access, digest);
 }
 
 export function connectRehearsal(authorize) {
@@ -103,6 +156,7 @@ export function connectRehearsal(authorize) {
   const status = text => { get('Status').textContent = text; };
   const receipt = get('Receipt');
   let active = false, generation = 0, sourceAttempt = 0, clipAttempt = 0, stillUrl, clipUrl, moments = [];
+  let heldDigest, candidateDigest, candidateAttempt = 0;
 
   function clearMedia() {
     for (const url of [stillUrl, clipUrl]) if (url) URL.revokeObjectURL(url);
@@ -122,12 +176,25 @@ export function connectRehearsal(authorize) {
   }
 
   function showReceipt(saved) {
+    heldDigest = saved.digest;
     receipt.hidden = false;
     get('Digest').textContent = saved.digest;
     const { selectedEdit, critic } = saved.draft;
     get('SavedEdit').textContent = selectedEdit.body;
     get('SavedContext').textContent = (selectedEdit.atMs / 1000).toFixed(3) + 's · ' +
       critic.reviewer + ' · ' + critic.source + '\n' + critic.note;
+  }
+
+  function showCandidate({ digest, candidate }) {
+    candidateDigest = digest;
+    get('CandidateResult').hidden = false;
+    get('CandidateVersion').textContent = `Candidate v${candidate.version} · pending approval`;
+    get('CandidateDigest').textContent = digest;
+    get('CandidateEdit').textContent = candidate.selectedEdit.body;
+    get('CandidateSource').textContent = `Held receipt ${candidate.source} · ${(candidate.moment.atMs / 1000).toFixed(3)}s`;
+    get('CandidateRevision').checked = false;
+    get('CandidateRevisionChoice').hidden = false;
+    get('CandidateLookup').value = digest;
   }
 
   panel.addEventListener('toggle', async () => {
@@ -229,6 +296,43 @@ export function connectRehearsal(authorize) {
     }
   });
 
+  get('CandidateStage').onclick = async () => {
+    if (!active || !heldDigest) return;
+    const attempt = generation, source = heldDigest;
+    const previous = get('CandidateRevision').checked ? candidateDigest : null;
+    const button = get('CandidateStage');
+    if (button.disabled) return;
+    const view = ++candidateAttempt;
+    button.disabled = true;
+    status('Staging the selected edit for review…');
+    try {
+      const access = await authorize();
+      if (attempt !== generation) return;
+      const saved = await stageCreativeCandidate(access, source, previous);
+      if (attempt !== generation || view !== candidateAttempt) return;
+      showCandidate(saved);
+      status('Private candidate verified. Approval pending.');
+    } catch (error) {
+      if (attempt === generation && view === candidateAttempt) status(error.message);
+    } finally {
+      if (attempt === generation) button.disabled = false;
+    }
+  };
+
+  get('CandidateRestore').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!active) return;
+    const attempt = generation, view = ++candidateAttempt, digest = get('CandidateLookup').value.trim();
+    try {
+      const saved = await readCreativeCandidate(await authorize(), digest);
+      if (attempt !== generation || view !== candidateAttempt) return;
+      showCandidate(saved);
+      status('Private candidate verified. Approval pending.');
+    } catch (error) {
+      if (attempt === generation && view === candidateAttempt) status(error.message);
+    }
+  });
+
   return ownerActive => {
     active = ownerActive;
     ++generation;
@@ -241,9 +345,14 @@ export function connectRehearsal(authorize) {
     showMoments();
     get('Form').reset();
     get('Restore').reset();
-    get('Hold').disabled = false;
-    receipt.hidden = true;
-    for (const id of ['Digest', 'SavedEdit', 'SavedContext']) get(id).textContent = '';
+    get('CandidateRestore').reset();
+    heldDigest = candidateDigest = undefined;
+    get('Hold').disabled = get('CandidateStage').disabled = false;
+    get('CandidateRevision').checked = false;
+    receipt.hidden = get('CandidateResult').hidden = get('CandidateRevisionChoice').hidden = true;
+    for (const id of [
+      'Digest', 'SavedEdit', 'SavedContext', 'CandidateVersion', 'CandidateDigest', 'CandidateEdit', 'CandidateSource',
+    ]) get(id).textContent = '';
     status('');
   };
 }

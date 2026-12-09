@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHeldDraft, holdDraft, readHeldDraft, reference, sample, verifySample } from '../rehearsal.mjs';
+import { createHeldDraft, holdDraft, readHeldDraft, readCreativeCandidate, reference, sample, stageCreativeCandidate, verifySample } from '../rehearsal.mjs';
 
 const owner = '75ecd23e-68f0-420c-8655-fd9c5fd9496a';
 const synthetic = () => ({
@@ -55,4 +55,55 @@ test('private create, duplicate retry and readback never update or use the share
 
 test('rejects files whose bytes do not match the pinned rehearsal sample', async () => {
   await assert.rejects(verifySample(new Blob(['other material'])), /exact greeting preview/);
+});
+
+test('stages only a verified private held edit and preserves exact candidate lineage', async () => {
+  const objects = new Map();
+  const operations = [];
+  const request = async (route, options) => {
+    const key = route.replace('/authenticated/', '/');
+    operations.push([key, options?.method || 'GET']);
+    assert.match(key, /^\/storage\/v1\/object\/tina-private-creative-rehearsals\//);
+    if (options?.method === 'POST') {
+      assert.equal(options.headers['x-upsert'], 'false');
+      if (objects.has(key)) return Response.json({ statusCode: '409' }, { status: 409 });
+      objects.set(key, options.body);
+      return Response.json({ Key: key });
+    }
+    return objects.has(key) ? new Response(objects.get(key)) : new Response(null, { status: 404 });
+  };
+  const access = { owner, request };
+  const firstInput = synthetic();
+  const firstHeld = await holdDraft(access, firstInput);
+  const firstCandidate = await stageCreativeCandidate(access, firstHeld.digest);
+  assert.deepEqual(firstCandidate.candidate.engine, { registryId: 1, name: 'Viral video' });
+  assert.deepEqual(firstCandidate.candidate.selectedEdit, firstInput.selectedEdit);
+  assert.equal(firstCandidate.candidate.source, firstHeld.digest);
+  assert.equal(firstCandidate.candidate.moment.note, 'Quiet comparison');
+  assert.equal(firstCandidate.candidate.version, 1);
+  assert.equal(firstCandidate.candidate.previous, null);
+  assert.equal(firstCandidate.candidate.state, 'staged');
+  assert.equal(firstCandidate.candidate.approval, 'pending');
+  assert.deepEqual(await stageCreativeCandidate(access, firstHeld.digest), firstCandidate);
+  await assert.rejects(stageCreativeCandidate(access, firstHeld.digest, firstCandidate.digest), /different held edit/);
+
+  const secondInput = synthetic();
+  secondInput.selectedEdit.body = '\nRehearse only after the voice stops.\n';
+  const secondHeld = await holdDraft(access, secondInput);
+  const secondCandidate = await stageCreativeCandidate(access, secondHeld.digest, firstCandidate.digest);
+  assert.equal(secondCandidate.candidate.version, 2);
+  assert.equal(secondCandidate.candidate.previous, firstCandidate.digest);
+  assert.equal(secondCandidate.candidate.source, secondHeld.digest);
+  assert.equal(secondCandidate.candidate.selectedEdit.body, secondInput.selectedEdit.body);
+  assert.deepEqual(await readCreativeCandidate(access, firstCandidate.digest), firstCandidate);
+  assert.deepEqual(await readCreativeCandidate(access, secondCandidate.digest), secondCandidate);
+
+  const noSource = '0'.repeat(64);
+  await assert.rejects(stageCreativeCandidate(access, noSource), /unavailable/);
+  await assert.rejects(stageCreativeCandidate(access, secondHeld.digest, noSource), /unavailable/);
+  assert.equal(objects.size, 4);
+  assert.ok(operations.every(([key]) => !key.includes('room_ideas') && !key.includes('gm_video_jobs')));
+  objects.delete('/storage/v1/object/tina-private-creative-rehearsals/' + owner +
+    '/creative-video-candidates/' + firstCandidate.digest + '.json');
+  await assert.rejects(readCreativeCandidate(access, secondCandidate.digest), /unavailable/);
 });

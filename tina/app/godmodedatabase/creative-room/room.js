@@ -1,4 +1,4 @@
-import { connectRehearsal } from './rehearsal.mjs?v=private-storage1';
+import { connectRehearsal } from './rehearsal.mjs?v=2';
 import { connectWorkerBoard } from './worker-board.js?v=1';
 import { formatModeReceipt } from '../simli-test/mode-receipt.mjs?v=1';
 import { selectRoundSummary, matchesRoundSelection, previewRoundSelection } from './round-selection.mjs?v=1';

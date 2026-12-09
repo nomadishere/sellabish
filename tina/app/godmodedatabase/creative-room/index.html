@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=creative-rehearsal1">
+<link rel="stylesheet" href="./room.css?v=creative-candidate1">
 <link rel="stylesheet" href="./worker-board.css?v=1">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
@@ -131,6 +131,19 @@
         <p>Receipt <code id="rehearsalDigest"></code></p>
         <p id="rehearsalSavedEdit"></p>
         <p id="rehearsalSavedContext"></p>
+        <label id="rehearsalCandidateRevisionChoice" hidden><input id="rehearsalCandidateRevision" type="checkbox"> Stage as the next version of the open candidate</label>
+        <button id="rehearsalCandidateStage" class="pill small" type="button">Stage for Viral video</button>
+      </div>
+      <form id="rehearsalCandidateRestore" class="source-form">
+        <label for="rehearsalCandidateLookup">Open a Viral video candidate by receipt SHA-256</label>
+        <input id="rehearsalCandidateLookup" required maxlength="64">
+        <button class="pill small" type="submit">Open private candidate</button>
+      </form>
+      <div id="rehearsalCandidateResult" hidden>
+        <p id="rehearsalCandidateVersion"></p>
+        <p id="rehearsalCandidateEdit"></p>
+        <p id="rehearsalCandidateSource"></p>
+        <p>Candidate receipt <code id="rehearsalCandidateDigest"></code></p>
       </div>
     </details>
     <h3>Save an inspiration link</h3>
@@ -210,6 +223,6 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=creative-rehearsal2"></script>
+<script type="module" src="./room.js?v=creative-candidate1"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>

@@ -124,11 +124,11 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 
 #rehearsalPanel { margin: .8rem 0 1.25rem; }
 #rehearsalPanel summary { cursor: pointer; color: var(--gold2); }
-#rehearsalPanel label { display: block; overflow-wrap: anywhere; }
+#rehearsalPanel label:not([hidden]) { display: block; overflow-wrap: anywhere; }
 #rehearsalPanel input[type="file"] { display: block; max-width: 100%; margin: .35rem 0; }
 #rehearsalPanel fieldset { display: grid; gap: .55rem; min-width: 0; margin: .65rem 0 0; }
 #rehearsalPanel button { justify-self: start; }
-#rehearsalReceipt { overflow-wrap: anywhere; white-space: pre-wrap; }
+#rehearsalReceipt, #rehearsalCandidateResult { overflow-wrap: anywhere; white-space: pre-wrap; }
 .rehearsal-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: .7rem 0; }
 .rehearsal-pair figure { margin: 0; min-width: 0; }
 .rehearsal-pair img, .rehearsal-pair video { width: 100%; height: auto; }
