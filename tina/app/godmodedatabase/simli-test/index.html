@@ -7,8 +7,9 @@
   <title>Talk to Tina</title>
   <link rel="stylesheet" href="./face.css?v=portrait-impact1">
   <link rel="stylesheet" href="./approach-comparison.css">
+  <link rel="stylesheet" href="./room-camera.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=impact-and-undo1"></script>
+  <script type="module" src="./face.mjs?v=room-controls1"></script>
 </head>
 <body>
   <main>
@@ -57,6 +58,17 @@
       <input id="message" name="message" placeholder="Or type a message" maxlength="4000" autocomplete="off" disabled>
       <button id="send" type="submit" class="secondary" disabled>Send</button>
     </form>
+    <details id="room-camera" hidden>
+      <summary>Camera</summary>
+      <p class="listening-help">Camera frames stay on this device. Start the camera to preview it and, where supported, let Tina’s portrait turn toward you.</p>
+      <p id="room-camera-status" role="status">Camera off.</p>
+      <div class="actions">
+        <button id="start-room-camera" class="secondary" type="button">Start camera</button>
+        <button id="stop-room-camera" class="secondary" type="button" hidden>Stop camera</button>
+      </div>
+      <p id="room-camera-gaze-status" class="listening-help" hidden></p>
+      <video id="room-camera-preview" aria-label="Local front-camera preview" autoplay playsinline muted hidden></video>
+    </details>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
     <p id="codex-wake-status" class="listening-help" role="status" hidden></p>
     <section id="taskmaster-results" aria-label="Verified Taskmaster results" aria-live="polite" hidden></section>

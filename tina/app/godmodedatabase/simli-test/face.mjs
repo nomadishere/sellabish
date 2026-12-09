@@ -11,6 +11,7 @@ import { renderApproachComparison } from './approach-comparison.mjs';
 import { connectPortraitImpact } from './portrait-impact.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
+import { connectRoomCamera } from './room-camera.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -180,7 +181,7 @@ async function preparePortrait(headers, owner, variant, allowFallback = false) {
   let createPose;
   if (motion === 'head' && portrait.face.supportsBlink) {
     try {
-      ({ createPortraitPose: createPose } = await import('./portrait-pose.mjs?v=portrait20'));
+      ({ createPortraitPose: createPose } = await import('./portrait-pose.mjs?v=portrait21'));
     } catch {
       // The 2D portrait can still speak and blink.
     }
@@ -263,6 +264,11 @@ let codexWakeTimer;
 let codexJob;
 let stopCodexSpeech;
 let reportedCodexVoice;
+const roomCamera = connectRoomCamera(byId('room-camera'), {
+  isOwner: () => Boolean(output && conversationOwner && workDraftSessionMatches(readSession()?.a)),
+  canFocus: () => Boolean(output?.canCameraFocus?.() && !reducedMotion.matches && !ui.stage.hidden),
+  onFocus: (...position) => output?.setCameraFocus?.(...position),
+});
 const history = [];
 const wakeGate = window.createNamedWakeGate();
 const wakeRoute = 'face-preview';
@@ -878,6 +884,7 @@ function interrupt() {
 
 async function stopSession(message = 'Session stopped.') {
   const old = output;
+  roomCamera.closeRoom();
   interrupt();
   codexJob?.controller?.abort();
   codexJob = undefined;
@@ -995,6 +1002,8 @@ ui.start.addEventListener('click', async () => {
         type: 'portrait',
         portraitVariant: selected,
         setListening: active => pose?.setListening(active),
+        canCameraFocus: () => Boolean(pose),
+        setCameraFocus: (x, y) => pose?.setCameraFocus(x, y),
         cancelNod: () => pose?.cancelNod(),
         showPose: shown => pose?.setVisible(shown),
         async switchPortrait(variant) {
@@ -1038,6 +1047,7 @@ ui.start.addEventListener('click', async () => {
     }
     modeSession = crypto.randomUUID();
     enableConversation(true);
+    roomCamera.openRoom(() => Number(readSession()?.e) * 1000);
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1418,6 +1428,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('storage', event => {
   if (event.key !== sessionKey) return;
+  roomCamera.signInChanged();
   const session = readSession();
   clearPortraitImpact();
   if (session?.a) {

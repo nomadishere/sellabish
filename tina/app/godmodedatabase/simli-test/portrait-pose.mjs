@@ -141,6 +141,11 @@ export function createPortraitPose(source, reducedMotion) {
   let speaking = false;
   let listening = false;
   let visible = !source.parentElement.hidden;
+  let gazeX = 0;
+  let gazeY = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let gazeChanged = false;
 
   function canAnimate() {
     return !stopped && visible && !document.hidden && !reducedMotion.matches;
@@ -158,8 +163,9 @@ export function createPortraitPose(source, reducedMotion) {
     const elapsed = lastPaint === undefined ? 0 : timestamp - lastPaint;
     const idleTarget = speaking ? 0 : 1;
     const listenTarget = listening && !speaking ? 1 : 0;
-    const keepMoving = !speaking || idleWeight !== idleTarget || listenWeight !== listenTarget;
-    if (!eyesChanged && !mouthChanged && nodAt === null && elapsed < idleFrameMs) {
+    const gazeMoving = gazeX !== targetX || gazeY !== targetY;
+    const keepMoving = !speaking || idleWeight !== idleTarget || listenWeight !== listenTarget || gazeMoving;
+    if (!eyesChanged && !mouthChanged && !gazeChanged && nodAt === null && elapsed < idleFrameMs) {
       if (keepMoving) schedule();
       return;
     }
@@ -167,6 +173,7 @@ export function createPortraitPose(source, reducedMotion) {
     if (mouthChanged) mouth.upload(gl);
     eyesChanged = false;
     mouthChanged = false;
+    gazeChanged = false;
     lastPaint = timestamp;
     idleSince ??= timestamp;
     const step = Math.min(elapsed, 65) / 550;
@@ -178,16 +185,20 @@ export function createPortraitPose(source, reducedMotion) {
     const progress = nodAt === null ? 1 : Math.min(1, Math.max(0, (timestamp - nodAt) / 1150));
     const envelope = progress === 1 ? 0 : Math.sin(Math.PI * progress) ** 2;
     const sway = blend * (1 - .7 * attention);
+    const progressToGaze = Math.min(elapsed, 65) / 220;
+    const settle = (from, to) => Math.abs(from - to) < .003 ? to : from + (to - from) * progressToGaze;
+    gazeX = settle(gazeX, targetX);
+    gazeY = settle(gazeY, targetY);
     gl.uniform3f(pose,
-      sway * .12 * Math.sin(seconds * .57) + side * .056 * envelope,
-      sway * .055 * Math.sin(seconds * .43) + attention * .034 - .058 * envelope,
+      sway * .12 * Math.sin(seconds * .57) + side * .056 * envelope + gazeX * .16,
+      sway * .055 * Math.sin(seconds * .43) + attention * .034 - .058 * envelope + gazeY * .09,
       sway * .032 * Math.sin(seconds * .36) + attention * .018 + side * .018 * envelope,
     );
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 2);
     source.hidden = true;
     canvas.hidden = false;
     if (progress === 1) nodAt = null;
-    if (nodAt !== null || !speaking || idleWeight !== idleTarget || listenWeight !== listenTarget) schedule();
+    if (nodAt !== null || keepMoving) schedule();
   }
 
   function updateVisibility() {
@@ -201,6 +212,7 @@ export function createPortraitPose(source, reducedMotion) {
     idleSince = undefined;
     idleWeight = 0;
     listenWeight = 0;
+    gazeX = gazeY = targetX = targetY = 0;
     lastPaint = undefined;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -256,6 +268,17 @@ export function createPortraitPose(source, reducedMotion) {
     setListening(active) {
       if (listening === active) return;
       listening = active;
+      schedule();
+    },
+    setCameraFocus(x, y) {
+      const reset = !Number.isFinite(x) || !Number.isFinite(y);
+      const nextX = reset ? 0 : Math.max(-1, Math.min(1, x));
+      const nextY = reset ? 0 : Math.max(-1, Math.min(1, y));
+      if (targetX === nextX && targetY === nextY && (!reset || (!gazeX && !gazeY))) return;
+      targetX = nextX;
+      targetY = nextY;
+      if (reset) gazeX = gazeY = 0;
+      gazeChanged = true;
       schedule();
     },
     setVisible(shown) {

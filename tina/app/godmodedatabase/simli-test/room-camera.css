@@ -1,0 +1,11 @@
+#room-camera-status { font-weight: 650; }
+#room-camera-preview {
+  width: min(100%, 22rem);
+  max-height: 28svh;
+  aspect-ratio: auto;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1c151d;
+  scale: -1 1;
+}
