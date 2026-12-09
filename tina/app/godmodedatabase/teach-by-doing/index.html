@@ -18,8 +18,9 @@
     #teach-status { min-height: 1.45rem; }
     #trial-preview { border: 1px solid var(--line); border-radius: 10px; padding: .8rem; }
     #trial-preview dd { margin: 0 0 .7rem; }
+    #recipe-file { max-width: 100%; }
   </style>
-  <script type="module" src="./page.mjs?v=3"></script>
+  <script type="module" src="./page.mjs?v=4"></script>
 </head>
 <body>
 <main>
@@ -28,19 +29,37 @@
   <div id="workbench" hidden>
     <section aria-labelledby="sample-heading">
       <h2 id="sample-heading">Practice card</h2>
-      <p>Demonstrate a workflow on this sample card.</p>
+      <p>Change the practice card to record the steps for a recipe.</p>
       <p id="sample-card" aria-live="polite"></p>
-      <form id="capture-form">
-        <label class="field">Action <select id="capture-action"></select></label>
-        <div id="capture-value"></div>
-        <div class="actions">
-          <button type="submit" id="perform">Do and record</button>
-          <button type="button" id="build" class="secondary" disabled>Make recipe</button>
-          <button type="button" id="reset" class="secondary" hidden>New demonstration</button>
-        </div>
-      </form>
+      <fieldset id="practice-controls">
+        <legend>Actions on this card</legend>
+        <form id="rename-form">
+          <label class="field">Card title <input id="capture-title" maxlength="120" required></label>
+          <div class="actions"><button type="submit">Rename card</button></div>
+        </form>
+        <label class="field">Card priority
+          <select id="capture-priority">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <div class="actions"><button type="button" id="capture-reviewed" class="secondary">Mark reviewed</button></div>
+      </fieldset>
+      <div class="actions">
+        <button type="button" id="build" disabled>Make recipe</button>
+        <button type="button" id="reset" class="secondary" hidden>New demonstration</button>
+      </div>
       <ol class="step-list" id="capture-steps" aria-label="Recorded actions"></ol>
     </section>
+    <details id="reopen">
+      <summary>Reopen a recipe</summary>
+      <form id="reopen-form">
+        <label class="field">Downloaded recipe and receipt
+          <input type="file" id="recipe-file" accept=".json,application/json" required>
+        </label>
+        <div class="actions"><button type="submit" class="secondary">Verify and reopen</button></div>
+      </form>
+    </details>
     <section id="editor" aria-labelledby="recipe-heading" hidden>
       <h2 id="recipe-heading">Draft recipe</h2>
       <label class="field">Name <input id="recipe-name" maxlength="90"></label>

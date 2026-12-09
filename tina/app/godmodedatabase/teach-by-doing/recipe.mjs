@@ -30,6 +30,14 @@ function applyStep(card, step) {
   return { ...card, reviewed: true };
 }
 
+export function recordSampleChange(steps, raw) {
+  if (steps.length >= 12) throw new Error('This demonstration already has twelve actions.');
+  const change = validateStep(raw);
+  const card = runSample(steps);
+  const field = { rename: 'title', priority: 'priority', reviewed: 'reviewed' }[change.action];
+  return card[field] === change.value ? steps : [...steps, change];
+}
+
 export function runSample(steps) {
   return steps.map(validateStep).reduce(applyStep, { ...startingCard });
 }
@@ -40,7 +48,8 @@ function requireOwner(actor) {
 
 export function makeRecipe({ actor, capturedSteps, name, captureId, capturedAt }) {
   requireOwner(actor);
-  if (!uuid.test(captureId) || !Number.isFinite(Date.parse(capturedAt))) throw new Error('The demonstration has no valid receipt.');
+  if (typeof captureId !== 'string' || !uuid.test(captureId) ||
+      typeof capturedAt !== 'string' || !Number.isFinite(Date.parse(capturedAt))) throw new Error('The demonstration has no valid receipt.');
   const demonstrated = validateSteps(capturedSteps).map(Object.freeze);
   const provenance = Object.freeze({
     actor: Object.freeze({ id: actor.id, role: actor.role }),
@@ -57,20 +66,25 @@ export function recipeRevision(previous, name, steps) {
   const cleanName = name.trim();
   const cleanSteps = validateSteps(steps).map(Object.freeze);
   if (previous.name === cleanName && JSON.stringify(previous.steps) === JSON.stringify(cleanSteps)) return previous;
+  const version = 'v' + (Number(previous.version?.slice(1) || 0) + 1);
+  return buildRecipe(previous.provenance, cleanName, cleanSteps, version);
+}
+
+function buildRecipe(provenance, name, steps, version) {
   return Object.freeze({
-    name: cleanName,
+    name,
     kind: 'skill',
     status: 'draft',
-    version: 'v' + (Number(previous.version?.slice(1) || 0) + 1),
+    version,
     agents: Object.freeze(['Tina']),
     trigger_words: Object.freeze([]),
-    source_ref: `${source.surface}/${source.id}@${source.revision}#${previous.provenance.captureId}`,
-    how_text: cleanSteps.map((step, index) => {
+    source_ref: `${source.surface}/${source.id}@${source.revision}#${provenance.captureId}`,
+    how_text: steps.map((step, index) => {
       const value = step.action === 'reviewed' ? '' : `: ${step.value}`;
       return `${index + 1}. ${actions[step.action]}${value}`;
     }).join('\n'),
-    provenance: previous.provenance,
-    steps: Object.freeze(cleanSteps),
+    provenance,
+    steps: Object.freeze(steps),
   });
 }
 
@@ -93,4 +107,33 @@ export async function rehearseRecipe(recipe, actor) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(receipt)));
   const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   return { receipt, sha256 };
+}
+
+export async function reopenRehearsal(file, actor) {
+  requireOwner(actor);
+  const input = file?.receipt?.recipe;
+  if (file?.receipt?.format !== 'tina-sandbox-rehearsal-v1' || typeof file.sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(file.sha256) || typeof input?.version !== 'string' ||
+      !/^v[1-9][0-9]{0,8}$/.test(input.version) || !text(input.name, 90)) {
+    throw new Error('Choose a saved Teach by doing recipe and receipt.');
+  }
+  const provenance = input.provenance;
+  if (provenance?.actor?.id !== actor.id || provenance.actor.role !== actor.role ||
+      provenance.source?.id !== source.id || provenance.source.revision !== source.revision ||
+      provenance.source.surface !== source.surface) {
+    throw new Error('This recipe belongs to a different owner or practice card version.');
+  }
+  const original = makeRecipe({
+    actor, name: input.name, captureId: provenance.captureId,
+    capturedAt: provenance.capturedAt, capturedSteps: provenance.demonstrated,
+  });
+  if (input.version === 'v1' && JSON.stringify(input.steps) !== JSON.stringify(original.steps)) {
+    throw new Error('The original recipe steps do not match the demonstration.');
+  }
+  const recipe = buildRecipe(original.provenance, input.name.trim(), validateSteps(input.steps).map(Object.freeze), input.version);
+  const rebuilt = await rehearseRecipe(recipe, actor);
+  if (rebuilt.sha256 !== file.sha256 || JSON.stringify(rebuilt.receipt) !== JSON.stringify(file.receipt)) {
+    throw new Error('The saved recipe or replay receipt has changed.');
+  }
+  return rebuilt;
 }

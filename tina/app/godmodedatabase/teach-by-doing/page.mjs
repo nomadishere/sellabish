@@ -1,4 +1,4 @@
-import { actions, makeRecipe, recipeRevision, rehearseRecipe, runSample, validateStep } from './recipe.mjs?v=1';
+import { actions, makeRecipe, recipeRevision, recordSampleChange, rehearseRecipe, reopenRehearsal, runSample } from './recipe.mjs?v=2';
 import { bindRecipeTrial } from './recipe-trial.mjs?v=2';
 import { readUndoPreviewOwner, undoPreviewReady } from './undo-intent.mjs';
 
@@ -16,6 +16,7 @@ let recipe;
 let evidence;
 let identityRead = 0;
 let editRevision = 0;
+let verifiedOwnerToken;
 let verifiedTrialToken;
 let requestedUndo;
 
@@ -63,15 +64,18 @@ function invalidateEvidence() {
 }
 
 function showCapture() {
-  $('sample-card').textContent = describe(runSample(captured));
+  const card = runSample(captured);
+  $('sample-card').textContent = describe(card);
+  $('capture-title').value = card.title;
+  $('capture-priority').value = card.priority;
+  $('capture-reviewed').disabled = card.reviewed;
+  $('practice-controls').disabled = captured.length >= 12 || Boolean(recipe);
   $('capture-steps').replaceChildren(...captured.map(step => {
     const li = document.createElement('li');
     li.textContent = actions[step.action] + (step.action === 'reviewed' ? '' : ' · ' + step.value);
     return li;
   }));
   $('build').disabled = !captured.length || Boolean(recipe);
-  $('perform').disabled = captured.length >= 12 || Boolean(recipe);
-  $('capture-action').disabled = Boolean(recipe);
   $('reset').hidden = !captured.length;
 }
 
@@ -80,6 +84,7 @@ function reset() {
   recipe = undefined;
   invalidateEvidence();
   $('recipe-name').value = '';
+  $('recipe-file').value = '';
   $('recipe-steps').replaceChildren();
   $('editor').hidden = true;
   showCapture();
@@ -108,66 +113,110 @@ function addEditorRow(step) {
   $('recipe-steps').append(row);
 }
 
-let captureValue;
-function captureField() {
-  captureValue = valueControl($('capture-action').value, undefined, () => {});
-  $('capture-value').replaceChildren(captureValue.label);
+function ownerIsCurrent() {
+  return Boolean(owner && verifiedOwnerToken && verifiedOwnerToken === currentToken());
 }
-for (const [value,label] of Object.entries(actions)) $('capture-action').append(option(value,label));
-$('capture-action').addEventListener('change', captureField);
-captureField();
 
-$('capture-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!owner || $('perform').disabled) return;
+function record(action, value) {
+  if (!ownerIsCurrent() || $('practice-controls').disabled) return;
   try {
-    captured.push(validateStep({ action: $('capture-action').value, value: captureValue.read() }));
+    const next = recordSampleChange(captured, { action, value });
+    if (next === captured) {
+      status('The card already has that value.');
+    } else {
+      captured = next;
+      invalidateEvidence();
+      status(captureState());
+    }
     showCapture();
-    status(captureState());
   } catch (error) { status(error.message); }
+}
+
+$('rename-form').addEventListener('submit', event => {
+  event.preventDefault();
+  record('rename', $('capture-title').value);
 });
-$('reset').addEventListener('click', () => { if (owner) { reset(); status('New demonstration ready.'); } });
+$('capture-priority').addEventListener('change', () => record('priority', $('capture-priority').value));
+$('capture-reviewed').addEventListener('click', () => record('reviewed', true));
+$('reset').addEventListener('click', () => { if (ownerIsCurrent()) { reset(); status('New demonstration ready.'); } });
 $('build').addEventListener('click', () => {
-  if (!owner || $('build').disabled) return;
+  if (!ownerIsCurrent() || $('build').disabled) return;
   recipe = makeRecipe({
     actor: owner, capturedSteps: captured, name: 'Sample review workflow',
     captureId: crypto.randomUUID(), capturedAt: new Date().toISOString(),
   });
+  displayRecipe();
+  status('Draft recipe ready to edit.');
+  $('recipe-name').focus();
+});
+function displayRecipe() {
   $('recipe-name').value = recipe.name;
   $('recipe-steps').replaceChildren();
   recipe.steps.forEach(addEditorRow);
   $('editor').hidden = false;
   showCapture();
-  status('Draft recipe ready to edit.');
-  $('recipe-name').focus();
+}
+
+function showRehearsal(result) {
+  evidence = result;
+  recipeTrial.setRecipe(recipe);
+  $('receipt-summary').textContent = `${recipe.name} · ${recipe.version} · ${recipe.source_ref}`;
+  $('receipt-list').replaceChildren(...result.receipt.trace.map(({ card }) => {
+    const li = document.createElement('li');
+    li.textContent = describe(card);
+    return li;
+  }));
+  $('receipt-hash').textContent = result.sha256;
+  $('receipt').hidden = false;
+  $('download').disabled = false;
+}
+
+$('reopen-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!ownerIsCurrent()) return;
+  const input = $('recipe-file');
+  const file = input.files[0];
+  if (!file || file.size > 65536) {
+    status('Choose a Teach by doing receipt file under 64 KiB.');
+    return;
+  }
+  const edit = ++editRevision;
+  const actor = owner;
+  const token = verifiedOwnerToken;
+  const current = () => edit === editRevision && actor === owner && token === currentToken();
+  try {
+    const saved = JSON.parse(await file.text());
+    const result = await reopenRehearsal(saved, actor);
+    if (!current()) return;
+    captured = result.receipt.recipe.provenance.demonstrated;
+    recipe = result.receipt.recipe;
+    displayRecipe();
+    showRehearsal(result);
+    $('reopen').open = false;
+    status('Recipe reopened and replay verified.');
+  } catch (error) {
+    if (current()) status(error instanceof SyntaxError ? 'Choose a saved Teach by doing JSON receipt.' : error.message);
+  } finally {
+    if (input.files[0] === file) input.value = '';
+  }
 });
 $('recipe-name').addEventListener('input', invalidateEvidence);
 
 $('rehearse').addEventListener('click', async () => {
-  if (!owner || !recipe) return;
+  if (!ownerIsCurrent() || !recipe) return;
   invalidateEvidence();
   const edit = editRevision;
   const actor = owner;
   try {
     recipe = recipeRevision(recipe, $('recipe-name').value, editedSteps());
     const result = await rehearseRecipe(recipe, actor);
-    if (edit !== editRevision || actor !== owner) return;
-    evidence = result;
-    recipeTrial.setRecipe(recipe);
-    $('receipt-summary').textContent = `${recipe.name} · ${recipe.version} · ${recipe.source_ref}`;
-    $('receipt-list').replaceChildren(...result.receipt.trace.map(({ card }) => {
-      const li = document.createElement('li');
-      li.textContent = describe(card);
-      return li;
-    }));
-    $('receipt-hash').textContent = result.sha256;
-    $('receipt').hidden = false;
-    $('download').disabled = false;
+    if (edit !== editRevision || actor !== owner || !ownerIsCurrent()) return;
+    showRehearsal(result);
     status('Sandbox rehearsal complete.');
   } catch (error) { if (edit === editRevision) status(error.message); }
 });
 $('download').addEventListener('click', () => {
-  if (!owner || !evidence) return;
+  if (!ownerIsCurrent() || !evidence) return;
   const localUrl = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = localUrl;
@@ -179,6 +228,7 @@ $('download').addEventListener('click', () => {
 async function checkOwner() {
   const read = ++identityRead;
   const token = currentToken();
+  verifiedOwnerToken = undefined;
   verifiedTrialToken = undefined;
   if (requestedUndo?.token !== token) requestedUndo = undefined;
   $('workbench').hidden = true;
@@ -196,6 +246,7 @@ async function checkOwner() {
     if (read !== identityRead || token !== currentToken()) return;
     if (role !== 'Woz' || typeof user?.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)) throw new Error('Owner sign-in is required.');
     if (owner?.id !== user.id) { reset(); owner = { id: user.id, role }; }
+    verifiedOwnerToken = token;
     $('workbench').hidden = false;
     status('Owner signed in.');
     await recipeTrial.open(token, evidence ? recipe : undefined);
