@@ -11,6 +11,7 @@ import { checkVoiceQuiet } from "./named-wake.ts";
 import { readTimedPcm } from "./timed-pcm.ts";
 import { loadSharedVoiceModes } from "./shared-modes.ts";
 import { loadFaceRules, saveFaceInput, saveFaceReply } from "./face-archive.ts";
+import { loadFaceFashionIntent } from "./face-fashion-rule.ts";
 import { archiveRecipeUndoPreview } from "./recipe-undo-preview.ts";
 import { readWorkRequest, saveWorkRequest } from "./work-drafts.ts";
 
@@ -175,6 +176,23 @@ Deno.serve(async (req) => {
           ctrl.close();
           return;
         }
+        const fashionIntent = wantsSharedModes
+          ? await loadFaceFashionIntent(Deno.env.get("TINA_FACE_FASHION_INTENT_ACTIVATION"), url, req, {
+            agent, surface: body.mode_surface, spec, words: message, conversation,
+          }) : undefined;
+        if (fashionIntent === "quiet") {
+          send({ t: "quiet" });
+          ctrl.close();
+          return;
+        }
+        const fashionModes = fashionIntent
+          ? await loadSharedVoiceModes(url, req, conversation, body.mode_session, body.mode_surface, message)
+          : undefined;
+        if (fashionModes?.active.some(mode => mode.name === "quiet")) {
+          send({ t: "quiet" });
+          ctrl.close();
+          return;
+        }
         const archive = commitFace
           ? await saveFaceInput(url, req, conversation, body.work_request_id, message, body.room_input)
           : undefined;
@@ -200,7 +218,9 @@ Deno.serve(async (req) => {
           ? requestedSuperUltraMode(message) : undefined;
         const ownerModeP = requestedMode ? loadOwnerVoiceMode(url, req, conversation, message) : undefined;
         const sharedModesP = wantsSharedModes && !archive?.reply
-          ? loadSharedVoiceModes(url, req, conversation, body.mode_session, body.mode_surface, message) : undefined;
+          ? fashionIntent ? Promise.resolve(fashionModes)
+            : loadSharedVoiceModes(url, req, conversation, body.mode_session, body.mode_surface, message)
+          : undefined;
         const savedInput = spec ? null : save("woz", message);
         const lr = await rulesP;
         if (!lr || !Array.isArray(lr.core) ||
@@ -212,13 +232,18 @@ Deno.serve(async (req) => {
         }
         const selectedMode = resolveVoiceMode(lr, requestedMode, await ownerModeP);
         const sharedModes = await sharedModesP;
+        const fashionRule = sharedModes && !archive?.reply ? fashionIntent : undefined;
+        const promptTurn = fashionRule && ![
+          ...lr.core, ...(lr.triggered ?? []), ...(lr.matched ?? []), ...(selectedMode?.rules ?? []), ...(sharedModes?.rules ?? []),
+        ].some(rule => String(rule.rule_no) === String(fashionRule.rule_no))
+          ? { ...lr, matched: [...(lr.matched ?? []), fashionRule] } : lr;
         const vr: any = await voiceP;
         const facts: string = String(await Promise.race([factsP, new Promise((res) => setTimeout(() => res(""), 300))]) || "");
         if (Array.isArray(vr) && vr[0]) { voiceId = vr[0].voice_id; stability = Number(vr[0].stability) || stability; speed = Number(vr[0].speed) || speed; }
         speed = voiceSpeedForMode(selectedMode, speed);
         const tLoaded = Date.now() - t0;
         const appliedRules = new Set<string>();
-        const renderRules = renderVoiceTurn(lr, selectedMode, traceAllowed ? (rule) => {
+        const renderRules = renderVoiceTurn(promptTurn, selectedMode, traceAllowed ? (rule) => {
           if (/^[0-9]+$/.test(String(rule.rule_no))) {
             const version = typeof rule.version === "string" && /^[a-z0-9._-]{1,32}$/i.test(rule.version)
               ? ` ${rule.version}` : "";
