@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Talk to Tina</title>
+  <link rel="stylesheet" href="./face.css?v=room-browser1">
+  <link rel="stylesheet" href="./approach-comparison.css">
+  <link rel="stylesheet" href="./room-camera.css">
+  <link rel="stylesheet" href="./room-screen-snapshot.css">
+  <link rel="stylesheet" href="./room-walk.css">
+  <script defer src="./portrait.js?v=codex-avatar-v2"></script>
+  <script type="module" src="./face.mjs?v=screen-command1"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Talk to Tina</h1>
+      <a href="../">God Mode Database</a>
+    </header>
+    <div id="walk-view">
+      <div id="walk-landscape" aria-hidden="true" hidden></div>
+      <div id="walk-you" hidden>
+        <div class="walk-seat">
+          <p id="walk-self-status">Camera off</p>
+          <video id="walk-self-preview" aria-label="Your local camera" autoplay playsinline muted hidden></video>
+        </div>
+        <span class="walk-name">You</span>
+      </div>
+      <div id="walk-tina">
+        <div class="stage" id="stage" aria-label="Tina’s face">
+          <canvas id="portrait" role="img" aria-label="Tina’s portrait" hidden></canvas>
+          <video id="video" autoplay playsinline hidden></video>
+        </div>
+        <p id="walk-tina-hidden" class="walk-seat" hidden>Face hidden</p>
+        <span id="walk-tina-name" class="walk-name" hidden>Tina</span>
+      </div>
+    </div>
+    <audio id="audio" autoplay></audio>
+    <p id="status" role="status">Sign in to open this room.</p>
+    <div class="actions">
+      <a id="room-sign-in" class="primary-action" href="../?return=tina-face">Sign in to God Mode</a>
+      <button id="start" type="button" hidden>Start Tina</button>
+      <button id="talk" type="button" disabled>Speak</button>
+      <button id="stop" type="button" class="secondary" disabled>Stop</button>
+    </div>
+    <div class="presence-controls" role="group" aria-label="Microphone and face">
+      <label class="ear-control" for="ear-mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M5 11a7 7 0 1 1 14 0c0 2.6-1.4 4.1-3.4 5.5-1.7 1.2-2.5 2-2.8 3.3a2 2 0 0 1-2 1.7 3 3 0 0 1-3-3"/>
+          <path d="M8.5 11a3.5 3.5 0 1 1 5.5 2.9c-1.1.8-2 1.6-2 3.1"/>
+        </svg>
+        <span class="visually-hidden">Microphone mode</span>
+        <select id="ear-mode" aria-describedby="listening-help" disabled>
+          <option value="off">Off</option>
+          <option value="wake-only">Wake-only</option>
+          <option value="open">Open conversation</option>
+        </select>
+      </label>
+      <button id="eye" type="button" class="secondary eye-control" aria-label="Show Tina’s face" aria-controls="stage" aria-pressed="true">
+        <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+          <circle cx="12" cy="12" r="2.5"/>
+        </svg>
+        <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 10s3 4.5 9 4.5 9-4.5 9-4.5M6.5 13l-2 3M12 14.5V18m5.5-5 2 3"/>
+        </svg>
+      </button>
+      <button id="walk-toggle" type="button" class="secondary" aria-controls="walk-view walk-settings" aria-pressed="false" hidden>Walk beside Tina</button>
+      <button id="tina-browser-toggle" type="button" class="secondary" aria-controls="tina-browser-panel" aria-expanded="false" hidden>Tina’s browser</button>
+    </div>
+    <div id="walk-settings" class="actions" hidden>
+      <label for="walk-scene">Scenery</label>
+      <select id="walk-scene"></select>
+      <button id="walk-pause" type="button" class="secondary" aria-pressed="false">Pause scenery</button>
+    </div>
+    <p class="listening-help" id="listening-help">Wake-only replies to “Hey Tina.” Detected speech goes to the speech service. Listening stops when this page is hidden.</p>
+    <form id="prompt">
+      <label class="visually-hidden" for="message">Message Tina</label>
+      <input id="message" name="message" placeholder="Or type a message" maxlength="4000" autocomplete="off" disabled>
+      <button id="send" type="submit" class="secondary" disabled>Send</button>
+    </form>
+    <section id="tina-browser-panel" aria-labelledby="tina-browser-heading" hidden>
+      <h2 id="tina-browser-heading">Tina’s browser</h2>
+      <div class="actions">
+        <button id="tina-browser-back" type="button" class="secondary" disabled>Back</button>
+        <button id="tina-browser-forward" type="button" class="secondary" disabled>Forward</button>
+        <button id="tina-browser-reload" type="button" class="secondary" disabled>Reload</button>
+      </div>
+      <p id="tina-browser-status" role="status"></p>
+      <p><a id="tina-browser-source" target="_blank" rel="noopener noreferrer" hidden>Open source page</a></p>
+      <article id="tina-browser-page"></article>
+    </section>
+    <details id="room-camera" hidden>
+      <summary>Camera</summary>
+      <p class="listening-help">Camera frames stay on this device. Start the camera to preview it and, where supported, let Tina’s portrait turn toward you.</p>
+      <p id="room-camera-status" role="status">Camera off.</p>
+      <div class="actions">
+        <button id="start-room-camera" class="secondary" type="button">Start camera</button>
+        <button id="stop-room-camera" class="secondary" type="button" hidden>Stop camera</button>
+      </div>
+      <p id="room-camera-gaze-status" class="listening-help" hidden></p>
+      <video id="room-camera-preview" aria-label="Local front-camera preview" autoplay playsinline muted hidden></video>
+    </details>
+    <details id="room-screen-snapshot" hidden>
+      <summary>Screen snapshot</summary>
+      <p class="listening-help">Choose a screen, app, or tab to capture one frame. Only Send shares it with the signed-in owner in this private room for five minutes.</p>
+      <p id="screen-status" role="status">Screen capture off.</p>
+      <div class="actions">
+        <button id="choose-screen" class="secondary" type="button">Choose screen or tab</button>
+        <button id="cancel-screen-capture" class="secondary" type="button" hidden>Cancel capture</button>
+        <button id="read-screen" class="secondary" type="button">Open shared frame</button>
+      </div>
+      <img id="screen-draft" alt="Unsent screen snapshot" hidden>
+      <div class="actions">
+        <button id="send-screen" class="secondary" type="button" hidden>Send one frame to room</button>
+        <button id="discard-screen" class="secondary" type="button" hidden>Discard frame</button>
+      </div>
+      <img id="screen-shared" alt="Screen snapshot shared in this signed room" hidden>
+      <div class="actions">
+        <button id="revoke-screen" class="secondary" type="button" hidden>Revoke shared frame</button>
+      </div>
+    </details>
+    <details id="private-guest" hidden>
+      <summary>Private guest audio</summary>
+      <p class="listening-help">Alexandra must sign in and consent. Create a private link to send yourself. Use headphones when speaking with Tina and Alexandra.</p>
+      <p role="status">No private guest connected.</p>
+      <div class="actions">
+        <button id="create-guest-invite" class="secondary" type="button">Create private link</button>
+        <button id="start-guest-audio" class="secondary" type="button" hidden>Start guest audio</button>
+        <button id="mute-guest-audio" class="secondary" type="button" aria-pressed="false" hidden>Mute my guest mic</button>
+        <button id="leave-guest-audio" class="secondary" type="button" hidden>End guest access</button>
+      </div>
+      <input id="guest-invite-link" type="text" aria-label="Private invitation link" readonly hidden>
+      <audio id="alexandra-audio" controls playsinline hidden></audio>
+    </details>
+    <details id="point-workbench" hidden>
+      <summary>Point and edit</summary>
+      <p data-point-edit="status" role="status"></p>
+      <div data-point-edit="edit" hidden>
+        <p data-point-edit="source"></p>
+        <blockquote data-point-edit="selected"></blockquote>
+        <label for="point-replacement">Replacement text</label>
+        <textarea id="point-replacement" data-point-edit="replacement" maxlength="1200" rows="3"></textarea>
+        <div class="actions">
+          <button class="secondary" type="button" data-point-edit="use-reply" hidden>Use Tina’s wording</button>
+          <button class="secondary" type="button" data-point-edit="preview">Preview edit</button>
+          <button class="secondary" type="button" data-point-edit="undo" hidden>Preview undo</button>
+        </div>
+        <section data-point-edit="difference" aria-label="Exact edit preview" hidden>
+          <dl>
+            <dt>Before</dt><dd data-point-edit="before"></dd>
+            <dt>After</dt><dd data-point-edit="after"></dd>
+          </dl>
+          <div class="actions">
+            <button type="button" data-point-edit="apply">Apply to private draft</button>
+            <button class="secondary" type="button" data-point-edit="cancel">Cancel preview</button>
+          </div>
+        </section>
+      </div>
+      <button class="secondary" type="button" data-point-edit="clear">Clear selection</button>
+    </details>
+    <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
+    <p id="codex-wake-status" class="listening-help" role="status" hidden></p>
+    <section id="taskmaster-results" aria-label="Verified Taskmaster results" aria-live="polite" hidden></section>
+    <details id="work-drafts" hidden>
+      <summary>Work drafts</summary>
+      <p class="listening-help">Say “Ask Taskmaster to…” or “Draft a rule change for yourself to…”. Tina saves the request for review.</p>
+      <p id="release-check-status" role="status"></p>
+      <div id="work-draft-list" role="status"></div>
+      <details id="teach-workbench">
+        <summary>Teach by doing</summary>
+        <iframe id="teach-frame" title="Teach by doing practice" referrerpolicy="same-origin"></iframe>
+      </details>
+      <div id="room-comparisons" hidden></div>
+      <details id="portrait-impact">
+        <summary>Portrait change impact</summary>
+        <p data-impact-status role="status"></p>
+        <button data-impact-refresh class="secondary" type="button">Refresh impact evidence</button>
+        <div data-impact-content></div>
+      </details>
+    </details>
+    <details>
+      <summary>Face options</summary>
+      <div class="face-options">
+        <label for="face">Avatar</label>
+        <select id="face">
+          <option value="portrait">Codex Version One Avatar</option>
+          <option value="portrait-v2">Codex Version Two Avatar</option>
+          <option value="stock">Simli stock face · test only</option>
+        </select>
+        <button id="check" type="button" class="secondary">Check Simli</button>
+        <button id="download-portrait" type="button" class="secondary" disabled>Download Codex v1 portrait</button>
+      </div>
+      <p id="inventory" role="status"></p>
+    </details>
+    <details id="diagnostics" hidden>
+      <summary>Connection details</summary>
+      <div id="log"></div>
+    </details>
+  </main>
+</body>
+</html>

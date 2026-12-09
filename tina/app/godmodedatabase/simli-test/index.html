@@ -195,6 +195,20 @@
         <button id="download-portrait" type="button" class="secondary" disabled>Download Codex v1 portrait</button>
       </div>
       <p id="inventory" role="status"></p>
+      <div class="face-options" id="claude-face-stages">
+        <label for="face-stage-pick">Face stages (Claude version 1)</label>
+        <select id="face-stage-pick">
+          <option value="../face-stage/">Clone 3 · Own build (first priority)</option>
+          <option value="./">Clone 1 · Simli (this room)</option>
+          <option value="../clone2-ls-viewer/">Clone 2 · LemonSlice viewer</option>
+        </select>
+        <button id="face-stage-open" type="button" class="secondary">Open</button>
+      </div>
+      <script>
+        document.getElementById('face-stage-open').addEventListener('click', function () {
+          location.href = document.getElementById('face-stage-pick').value;
+        });
+      </script>
     </details>
     <details id="diagnostics" hidden>
       <summary>Connection details</summary>
