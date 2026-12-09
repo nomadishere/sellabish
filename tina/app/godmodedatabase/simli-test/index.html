@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Talk to Tina</title>
-  <link rel="stylesheet" href="./face.css?v=point-edit1">
+  <link rel="stylesheet" href="./face.css?v=room-browser1">
   <link rel="stylesheet" href="./approach-comparison.css">
   <link rel="stylesheet" href="./room-camera.css">
   <link rel="stylesheet" href="./room-screen-snapshot.css">
   <link rel="stylesheet" href="./room-walk.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=room-teach-compare1"></script>
+  <script type="module" src="./face.mjs?v=room-browser1"></script>
 </head>
 <body>
   <main>
@@ -68,6 +68,7 @@
         </svg>
       </button>
       <button id="walk-toggle" type="button" class="secondary" aria-controls="walk-view walk-settings" aria-pressed="false" hidden>Walk beside Tina</button>
+      <button id="tina-browser-toggle" type="button" class="secondary" aria-controls="tina-browser-panel" aria-expanded="false" hidden>Tina’s browser</button>
     </div>
     <div id="walk-settings" class="actions" hidden>
       <label for="walk-scene">Scenery</label>
@@ -80,6 +81,17 @@
       <input id="message" name="message" placeholder="Or type a message" maxlength="4000" autocomplete="off" disabled>
       <button id="send" type="submit" class="secondary" disabled>Send</button>
     </form>
+    <section id="tina-browser-panel" aria-labelledby="tina-browser-heading" hidden>
+      <h2 id="tina-browser-heading">Tina’s browser</h2>
+      <div class="actions">
+        <button id="tina-browser-back" type="button" class="secondary" disabled>Back</button>
+        <button id="tina-browser-forward" type="button" class="secondary" disabled>Forward</button>
+        <button id="tina-browser-reload" type="button" class="secondary" disabled>Reload</button>
+      </div>
+      <p id="tina-browser-status" role="status"></p>
+      <p><a id="tina-browser-source" target="_blank" rel="noopener noreferrer" hidden>Open source page</a></p>
+      <article id="tina-browser-page"></article>
+    </section>
     <details id="room-camera" hidden>
       <summary>Camera</summary>
       <p class="listening-help">Camera frames stay on this device. Start the camera to preview it and, where supported, let Tina’s portrait turn toward you.</p>

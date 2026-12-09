@@ -82,3 +82,17 @@ select { max-width: 100%; }
   background: #1e171f;
   font: inherit;
 }
+
+#tina-browser-panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+#tina-browser-panel h2, #tina-browser-page h3, #tina-browser-page h4 { margin: 0 0 .55rem; }
+#tina-browser-page h2, #tina-browser-page h3 { font-size: 1.15rem; }
+#tina-browser-page h4 { margin-top: .85rem; }
+#tina-browser-page { max-height: 44svh; overflow: auto; overscroll-behavior: contain; padding: 4px; }
+#tina-browser-panel a { min-height: 44px; display: inline-flex; align-items: center; }
+#tina-browser-panel p:has(a[hidden]) { display: none; }

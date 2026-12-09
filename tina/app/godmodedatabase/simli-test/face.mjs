@@ -12,6 +12,7 @@ import { connectPortraitImpact } from './portrait-impact.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs?v=verified-receipts1';
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
+import { browserCommand, connectRoomBrowser } from './room-browser.mjs?v=1';
 import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
 import { connectPointWorkbench } from './point-workbench.mjs';
 import { connectRoomWalk } from './room-walk.mjs';
@@ -309,6 +310,12 @@ const pointWorkbench = connectPointWorkbench(byId('point-workbench'), {
   async request(path, opts) {
     const headers = await signedHeaders();
     return fetch(api + path, { ...opts, headers: { ...headers, 'Content-Type': 'application/json' } });
+  },
+});
+const roomBrowser = connectRoomBrowser(document, {
+  room() {
+    const session = readSession();
+    return output && session?.e > Date.now() / 1000 && workDraftSessionMatches(session.a) ? modeSession : undefined;
   },
 });
 const history = [];
@@ -984,6 +991,7 @@ function interrupt() {
 async function stopSession(message = 'Session stopped.') {
   const old = output;
   pointWorkbench.clear();
+  roomBrowser.stop();
   roomWalk.closeRoom();
   roomGuest.closeRoom();
   roomCamera.closeRoom();
@@ -1155,6 +1163,7 @@ ui.start.addEventListener('click', async () => {
     roomWalk.openRoom();
     roomGuest.openRoom();
     void pointWorkbench.load();
+    roomBrowser.sync();
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1390,6 +1399,24 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
     status(quietStatus);
     return;
   }
+  const browser = browserCommand(message);
+  if (browser) {
+    if (fromComposer) {
+      microphone.cancel();
+      clearWake();
+    }
+    interrupt();
+    const session = modeSession;
+    const words = displayText || message;
+    addLine('You', words);
+    saveLine('user', words);
+    const receipt = await roomBrowser.run(browser);
+    if (!receipt || output !== target || modeSession !== session) return;
+    addLine('Tina', receipt);
+    saveLine('assistant', receipt);
+    status(earMode === 'off' ? receipt : earStatus());
+    return;
+  }
   if (isUndoBatchIntent(message)) {
     const source = undoBatchSource(message, fromComposer, fromAmbient);
     if (!source) return;
@@ -1543,6 +1570,7 @@ window.addEventListener('storage', event => {
   roomCamera.signInChanged();
   roomScreenSnapshot.signInChanged();
   roomWalk.signInChanged();
+  roomBrowser.sync();
   if (!guestRoomCurrent()) roomGuest.closeRoom();
   void pointWorkbench.load();
   const session = readSession();
