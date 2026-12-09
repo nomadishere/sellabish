@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tina discoveries and tools</title>
+<style>
+:root{--g:#e8b84a}*{box-sizing:border-box}body{margin:0;background:#07080b;color:#f3ead2;font-family:'DM Sans',system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:18px 14px 90px}h1{color:var(--g);font-size:1.6rem;margin:.2rem 0}h2{color:#ffdf8a;font-size:1.05rem;margin:26px 0 8px;border-bottom:1px solid rgba(232,184,74,.35);padding-bottom:4px}
+p{color:#9a927c}a{color:#8ed9ff}nav a{margin-right:14px}
+.c{border:1px solid rgba(232,184,74,.3);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:rgba(255,255,255,.03)}
+.c b{font-size:1.02rem}.c small{display:block;color:#9a927c;margin-top:4px;line-height:1.4}
+.s{float:right;font-size:.75rem;border:1px solid var(--g);color:var(--g);border-radius:99px;padding:2px 10px;margin-left:8px}
+.s.late{border-style:dashed;color:#ff9fa8;border-color:#ff9fa8}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.f button{min-height:44px;background:#14161c;color:#f3ead2;border:1px solid rgba(232,184,74,.4);border-radius:99px;padding:0 14px;font:inherit;cursor:pointer}.f button[aria-pressed=true]{background:var(--g);color:#1a1200}
+.n{color:#ffdf8a}
+</style></head><body><main>
+<nav><a href="../toolkit/">Toolbox</a><a href="../../../public/animation-and-features/">Public animation page</a><a href="../">God Mode</a></nav>
+<h1>Discoveries, tools and features</h1>
+<p id="u">Loading… Sign in to God Mode first. First finder wins; later finders are logged as too late.</p>
+<h2>Discovery feed</h2><div id="feed"></div>
+<h2>All tools</h2><div class="f" id="kf"></div><div id="tools"></div>
+<h2>Features</h2><div id="feat"></div>
+<script>
+(function(){
+var O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var u=document.getElementById('u'),s=null;
+try{s=JSON.parse(localStorage.getItem(SK))}catch(x){}
+if(!s||!s.a){u.innerHTML='Not signed in. Open <a href="../">God Mode</a>, sign in, then come back here.';return}
+fetch(O+'/rest/v1/rpc/gm_discoveries',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:'{}'})
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+ u.textContent=d.feed.length+' finds, '+d.tools.length+' tools, '+d.features.length+' features. First finder wins; later finders are logged as too late.';
+ var late={};d.sightings.forEach(function(x){if(x.result==='too_late')(late[x.feed_id]=late[x.feed_id]||[]).push(x)});
+ document.getElementById('feed').innerHTML=d.feed.map(function(f){
+  var l=(late[f.id]||[]).map(function(x){return '<small><span class="s late">too late</span>'+e(x.finder)+' · '+e(new Date(x.seen_at).toLocaleString())+'</small>'}).join('');
+  return '<div class="c"><span class="s">'+e(f.decision)+'</span><b>'+(f.url?'<a href="'+e(f.url)+'">'+e(f.title)+'</a>':e(f.title))+'</b><small>First found by <span class="n">'+e(f.first_finder)+'</span> · '+e(new Date(f.first_found_at).toLocaleString())+(f.tool_id?' · tool: '+e(f.tool_id):'')+'</small>'+(f.note?'<small>'+e(f.note)+'</small>':'')+l+'</div>'}).join('')||'<p>Nothing yet.</p>';
+ var kinds=[];d.tools.forEach(function(t){if(kinds.indexOf(t.kind)<0)kinds.push(t.kind)});var cur='all';
+ function draw(){document.getElementById('kf').innerHTML=['all'].concat(kinds).map(function(k){return '<button type="button" data-k="'+e(k)+'" aria-pressed="'+(k===cur)+'">'+e(k)+'</button>'}).join('');
+  document.getElementById('tools').innerHTML=d.tools.filter(function(t){return cur==='all'||t.kind===cur}).map(function(t){return '<div class="c"><span class="s">'+e(t.status)+'</span><b>'+e(t.name)+'</b><small>'+e(t.kind)+(t.note?' · '+e(t.note):'')+'</small></div>'}).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#kf button'),function(b){b.onclick=function(){cur=b.getAttribute('data-k');draw()}})}
+ draw();
+ document.getElementById('feat').innerHTML=d.features.map(function(x){return '<div class="c"><span class="s">'+e(x.status)+'</span><b>'+e(x.title)+'</b><small>'+e(x.area||'')+(x.kind?' · '+e(x.kind):'')+'</small></div>'}).join('');
+}).catch(function(err){u.textContent='Could not load (owner sign-in needed): '+err.message});
+})();
+</script></main></body></html>
