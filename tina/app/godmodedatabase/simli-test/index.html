@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./room-screen-snapshot.css">
   <link rel="stylesheet" href="./room-walk.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=room-walk-screen1"></script>
+  <script type="module" src="./face.mjs?v=room-walk-guest1"></script>
 </head>
 <body>
   <main>
@@ -109,6 +109,19 @@
       <div class="actions">
         <button id="revoke-screen" class="secondary" type="button" hidden>Revoke shared frame</button>
       </div>
+    </details>
+    <details id="private-guest" hidden>
+      <summary>Private guest audio</summary>
+      <p class="listening-help">Alexandra must sign in and consent. Create a private link to send yourself. Use headphones when speaking with Tina and Alexandra.</p>
+      <p role="status">No private guest connected.</p>
+      <div class="actions">
+        <button id="create-guest-invite" class="secondary" type="button">Create private link</button>
+        <button id="start-guest-audio" class="secondary" type="button" hidden>Start guest audio</button>
+        <button id="mute-guest-audio" class="secondary" type="button" aria-pressed="false" hidden>Mute my guest mic</button>
+        <button id="leave-guest-audio" class="secondary" type="button" hidden>End guest access</button>
+      </div>
+      <input id="guest-invite-link" type="text" aria-label="Private invitation link" readonly hidden>
+      <audio id="alexandra-audio" controls playsinline hidden></audio>
     </details>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
     <p id="codex-wake-status" class="listening-help" role="status" hidden></p>

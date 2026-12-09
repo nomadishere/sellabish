@@ -172,8 +172,27 @@ export function createPortraitAudio(setMouth, resetPortrait) {
     });
   }
 
+  function createGuestMix(microphone) {
+    const mixer = context.createMediaStreamDestination();
+    const host = context.createMediaStreamSource(microphone);
+    const hostVolume = context.createGain();
+    host.connect(hostVolume).connect(mixer);
+    analyser.connect(mixer);
+    return {
+      stream: mixer.stream,
+      setMuted: muted => { hostVolume.gain.value = muted ? 0 : 1; },
+      stop() {
+        analyser.disconnect(mixer);
+        host.disconnect();
+        hostVolume.disconnect();
+        mixer.stream.getTracks().forEach(track => track.stop());
+      },
+    };
+  }
+
   return {
     start: () => context.resume(),
+    createGuestMix,
     sendAudioData,
     isAudioIdle,
     waitUntilIdle,

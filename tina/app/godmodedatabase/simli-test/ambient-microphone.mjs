@@ -10,7 +10,7 @@ const muteGraceMs = 1200;
 const speechRms = 0.014;
 const failureMessage = 'The speech service could not transcribe that turn. Try speaking again.';
 
-export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
+export function createAmbientMicrophone({ getToken, onState, onTranscript, getMedia = constraints => navigator.mediaDevices.getUserMedia(constraints) }) {
   let active;
 
   function clearClip(run, clip) {
@@ -141,9 +141,9 @@ export function createAmbientMicrophone({ getToken, onState, onTranscript }) {
     onState('starting');
     try {
       const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!navigator.mediaDevices?.getUserMedia || !Audio) throw new Error('This browser cannot start the microphone.');
+      if (!Audio) throw new Error('This browser cannot start the microphone.');
       const context = run.context = new Audio();
-      const captureMedia = navigator.mediaDevices.getUserMedia({
+      const captureMedia = getMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       }).then(media => {
         if (active !== run) media.getTracks().forEach(track => track.stop());

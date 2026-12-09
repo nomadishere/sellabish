@@ -737,7 +737,8 @@ var faceReturnRoute=faceReturnUrl.searchParams.get("return");
 var faceReturnPaths={
   "tina-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=0&v=codex-wake2",
   "codex-face":"./simli-test/?turns=hands-free&motion=head&codexRoom=1&v=codex-wake2",
-  "codex-avatar-v2":"./simli-test/?turns=hands-free&motion=head&avatar=codex-v2&v=codex-avatar-v2"
+  "codex-avatar-v2":"./simli-test/?turns=hands-free&motion=head&avatar=codex-v2&v=codex-avatar-v2",
+  "tina-guest":"./simli-test/guest.html"
 };
 if(!Object.hasOwn(faceReturnPaths,faceReturnRoute))faceReturnRoute=null;
 var faceReturnIntent=Boolean(faceReturnRoute||history.state?.tinaFaceSignIn===true),faceReturnCallback=false;
@@ -910,6 +911,10 @@ function enter(){
     if(!a||!a.length)throw new Error("This login is not a member of God mode.");
     me=a[0].member;
     var faceReturn=takeFaceReturn();
+    if(faceReturn===faceReturnPaths["tina-guest"]){
+      if(me==="Alexandra"){location.replace(faceReturn);return}
+      faceReturn=null;
+    }
     if(me==="Woz"&&faceReturn){location.replace(faceReturn);return}
     if(me==="Alexandra"||location.hash==="#creative-room"){location.replace("./creative-room/");return}
     if(me==="Woz"&&location.hash==="#codex-and-tina"){location.replace("./codex-and-tina/");return}

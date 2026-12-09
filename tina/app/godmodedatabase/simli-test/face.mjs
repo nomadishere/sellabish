@@ -1,8 +1,8 @@
 import '../named-wake.js?v=2';
 import { isAvatarId, loadInventory, showInventory } from './avatar-inventory.mjs?v=portrait2';
-import { createMicrophone } from './microphone.mjs?v=codex-room2';
-import { createAmbientMicrophone } from './ambient-microphone.mjs?v=codex-room4';
-import { createPortraitAudio } from './portrait-audio.mjs?v=taskmaster-receipts1';
+import { createMicrophone } from './microphone.mjs?v=guest-audio1';
+import { createAmbientMicrophone } from './ambient-microphone.mjs?v=guest-audio1';
+import { createPortraitAudio } from './portrait-audio.mjs?v=guest-audio1';
 import { startPortraitBlink } from './portrait-blink.mjs?v=portrait6';
 import { decodeAudio, resampleForSimli, voiceEvents } from './voice-stream.mjs';
 import { formatModeReceipt } from './mode-receipt.mjs?v=1';
@@ -14,6 +14,8 @@ import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewRe
 import { connectRoomCamera } from './room-camera.mjs';
 import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
 import { connectRoomWalk } from './room-walk.mjs';
+import { guestCallRpc } from './guest-call.mjs?v=guest-audio1';
+import { bindOwnerGuestCall } from './guest-call-owner.mjs?v=guest-audio1';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -316,6 +318,61 @@ async function getSpeechToken(signal) {
   return result.token;
 }
 
+let guestMic;
+const guestRoomCurrent = () => Boolean(output?.createGuestMix && conversationOwner &&
+  workDraftSessionMatches(readSession()?.a));
+
+const roomGuest = bindOwnerGuestCall(byId('private-guest'), {
+  rpc: guestCallRpc(api, signedHeaders),
+  roomCurrent: guestRoomCurrent,
+  async capture(openMicrophone, signal) {
+    const target = output;
+    const claim = guestMic = {};
+    const releasePendingCapture = () => {
+      if (guestMic === claim) guestMic = undefined;
+    };
+    signal.addEventListener('abort', releasePendingCapture, { once: true });
+    stopListening();
+    microphone.cancel();
+    let lease;
+    try {
+      lease = await openMicrophone();
+      if (signal.aborted || output !== target || guestMic !== claim || !guestRoomCurrent() || document.hidden) {
+        throw new Error('The guest room ended.');
+      }
+      const mix = target.createGuestMix(lease.stream);
+      claim.lease = lease;
+      lease.stream.getAudioTracks()[0].addEventListener('ended', () => {
+        if (guestMic === claim) roomGuest.closeRoom();
+      }, { once: true });
+      return {
+        stream: mix.stream,
+        setMuted: mix.setMuted,
+        release() {
+          if (guestMic === claim) {
+            guestMic = undefined;
+            stopListening();
+            microphone.cancel();
+          }
+          mix.stop();
+          lease.release();
+        },
+      };
+    } catch (error) {
+      releasePendingCapture();
+      lease?.release();
+      throw error;
+    } finally {
+      signal.removeEventListener('abort', releasePendingCapture);
+    }
+  },
+});
+
+async function getRoomMicrophone(constraints) {
+  if (guestMic && !guestMic.lease) throw new Error('Wait for guest audio, then choose a listening mode.');
+  return guestMic ? guestMic.lease.cloneInput() : navigator.mediaDevices.getUserMedia(constraints);
+}
+
 function handsFreeAvailable() {
   return handsFree && output?.type === 'portrait';
 }
@@ -343,6 +400,7 @@ function updatePortraitListening() {
 }
 
 const microphone = createMicrophone({
+  getMedia: getRoomMicrophone,
   getToken: getSpeechToken,
   onState(state, message) {
     micState = state;
@@ -380,6 +438,7 @@ function earStatus() {
 }
 
 const ambient = createAmbientMicrophone({
+  getMedia: getRoomMicrophone,
   getToken: getSpeechToken,
   onState(state, message) {
     ambientListening = earMode !== 'off' && state === 'listening';
@@ -912,6 +971,7 @@ function interrupt() {
 async function stopSession(message = 'Session stopped.') {
   const old = output;
   roomWalk.closeRoom();
+  roomGuest.closeRoom();
   roomCamera.closeRoom();
   roomScreenSnapshot.closeRoom();
   interrupt();
@@ -1079,6 +1139,7 @@ ui.start.addEventListener('click', async () => {
     roomCamera.openRoom(() => Number(readSession()?.e) * 1000);
     roomScreenSnapshot.openRoom();
     roomWalk.openRoom();
+    roomGuest.openRoom();
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1462,6 +1523,7 @@ window.addEventListener('storage', event => {
   roomCamera.signInChanged();
   roomScreenSnapshot.signInChanged();
   roomWalk.signInChanged();
+  if (!guestRoomCurrent()) roomGuest.closeRoom();
   const session = readSession();
   clearPortraitImpact();
   if (session?.a) {

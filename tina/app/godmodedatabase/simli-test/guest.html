@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Talk to Tina · Private guest audio</title>
+  <link rel="stylesheet" href="./face.css?v=portrait-impact1">
+  <style>
+    .guest-consent-choice { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
+    .guest-consent-choice input { flex: 0 0 auto; width: 1.25rem; min-height: 1.25rem; margin: 0; }
+    #guest-remote-audio { display: block; width: min(100%, 24rem); margin-top: 12px; }
+  </style>
+  <script type="module" src="./guest-entry.mjs"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Private guest audio</h1></header>
+    <p id="guest-status" role="status">Checking the invitation…</p>
+    <a id="guest-sign-in" class="primary-action" href="../?return=tina-guest" hidden>Sign in as Alexandra</a>
+    <section id="guest-consent" aria-label="Guest audio consent" hidden>
+      <p>Join Justin and Tina from this browser. Your microphone opens only when you choose Start microphone. This guest call uses live audio only.</p>
+      <p>
+        <label class="guest-consent-choice"><input id="allow-guest-audio" type="checkbox">
+          I agree to share my microphone when I start audio.
+        </label>
+      </p>
+      <button id="accept-guest-invite" type="button" disabled>Accept private invitation</button>
+    </section>
+    <div class="actions" role="group" aria-label="Guest audio controls">
+      <button id="start-guest-mic" type="button" hidden>Start microphone</button>
+      <button id="mute-guest-mic" class="secondary" type="button" aria-pressed="false" hidden>Mute my microphone</button>
+      <button id="leave-guest-call" class="secondary" type="button" hidden>Leave guest call</button>
+    </div>
+    <audio id="guest-remote-audio" autoplay playsinline controls hidden></audio>
+  </main>
+</body>
+</html>

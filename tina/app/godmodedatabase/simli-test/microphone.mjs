@@ -5,7 +5,7 @@ const minimumSamples = 2 * sampleRate;
 const talkIdleMs = 45000;
 const talkReplyLimitMs = 60000;
 
-export function createMicrophone({ getToken, onState, onTranscript }) {
+export function createMicrophone({ getToken, onState, onTranscript, getMedia = constraints => navigator.mediaDevices.getUserMedia(constraints) }) {
   let active;
 
   function release(run) {
@@ -68,11 +68,10 @@ export function createMicrophone({ getToken, onState, onTranscript }) {
     active = run;
     onState(handsFree ? 'talk-starting' : 'starting', 'Starting microphone…');
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access is unavailable in this browser.');
       const Audio = window.AudioContext || window.webkitAudioContext;
       run.context = new Audio();
       const resumed = run.context.resume();
-      const capture = navigator.mediaDevices.getUserMedia({
+      const capture = getMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       const [, media] = await Promise.all([resumed, capture.then(stream => {
