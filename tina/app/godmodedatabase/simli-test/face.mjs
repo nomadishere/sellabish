@@ -804,8 +804,8 @@ async function archiveRecipeUndo(target, message, source, displayText) {
   const session = modeSession;
   const prior = undoArchiveTurn;
   if (!session || prior?.pending) return;
-  const job = prior?.target === target && prior.session === session && prior.message === message && prior.source === source
-    ? prior : { target, session, message, source, id: crypto.randomUUID() };
+  const job = prior?.target === target && prior.session === session && prior.source === source
+    ? prior : { target, session, message, source, displayText, id: crypto.randomUUID() };
   undoArchiveTurn = job;
   job.pending = true;
   const roomCurrent = () => undoArchiveTurn === job && output === target && modeSession === session && !wakeGate.isQuiet(wakeRoute);
@@ -828,8 +828,8 @@ async function archiveRecipeUndo(target, message, source, displayText) {
       throw new Error('Invalid undo preview receipt.');
     }
     undoArchiveTurn = undefined;
-    addLine('You', displayText);
-    saveLine('user', displayText);
+    addLine('You', job.displayText);
+    saveLine('user', job.displayText);
     addLine('Tina', receipt.reply);
     saveLine('assistant', receipt.reply);
     log('God Brain saved turns #' + receipt.input_id + ' and #' + receipt.reply_id + '.');

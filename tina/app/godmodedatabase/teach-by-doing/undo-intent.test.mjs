@@ -30,7 +30,7 @@ test('same-origin workbench messages are scoped to the actual peer and an exact 
   assert.equal(isUndoPreviewMessage(valid, source, origin, undoPreviewReady), false);
 });
 
-function room({ failArchiveOnce = false } = {}) {
+function room({ failArchiveCount = 0 } = {}) {
   const opened = [], model = [], rendered = [], archives = [], logs = [];
   const wakeGate = createNamedWakeGate();
   const sandbox = {
@@ -50,7 +50,7 @@ function room({ failArchiveOnce = false } = {}) {
       const input = JSON.parse(options.body);
       if (url.endsWith('op=recipe-undo-preview')) {
         archives.push(input);
-        if (failArchiveOnce && archives.length === 1) return {ok: false, status: 503};
+        if (archives.length <= failArchiveCount) return {ok: false, status: 503};
         return {ok: true, json: async () => ({ok: true, request_id: input.request_id, input_id: '101', reply_id: '102', reply: 'Fixture Tina preview reply.'})};
       }
       model.push([url, input]);
@@ -84,7 +84,7 @@ test('the room archives exact typed and directed spoken requests before opening 
 });
 
 test('push-to-talk retries a lost receipt with the same ID and renders one reply', async () => {
-  const {context, opened, archives, model, rendered} = room({failArchiveOnce: true});
+  const {context, opened, archives, model, rendered} = room({failArchiveCount: 1});
   await context.sendMessage('Undo that batch.');
   assert.equal(archives.length, 2);
   assert.deepEqual(archives[0], archives[1]);
@@ -92,6 +92,17 @@ test('push-to-talk retries a lost receipt with the same ID and renders one reply
   assert.equal(opened.length, 1);
   assert.equal(rendered.filter(line => line[0] === 'Tina').length, 1);
   assert.equal(model.length, 0);
+});
+
+test('an unsaved same-room retry preserves the first utterance and ID across punctuation changes', async () => {
+  const {context, opened, archives, rendered} = room({failArchiveCount: 2});
+  await context.sendMessage('Undo that batch.', {fromComposer: true});
+  assert.equal(opened.length, 0);
+  await context.sendMessage('Undo that batch!', {fromComposer: true});
+  assert.equal(archives.length, 3);
+  assert.deepEqual(archives[0], archives[2]);
+  assert.equal(rendered[0][1], 'Undo that batch.');
+  assert.equal(opened.length, 1);
 });
 
 test('quiet keeps a bare exact undo request silent until the real Tina wake', async () => {

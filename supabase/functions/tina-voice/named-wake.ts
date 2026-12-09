@@ -2,7 +2,7 @@ export async function checkVoiceQuiet(
   fetcher: typeof fetch,
   baseUrl: string,
   request: Request,
-  turn: { conversation: string; context: string; agent: string; message: string },
+  turn: { conversation: string; context: string; agent: string; message: string; commitNamedWake?: true },
 ): Promise<"reply" | "quiet" | "unavailable"> {
   const authorization = request.headers.get("authorization");
   const apikey = request.headers.get("apikey");
@@ -17,7 +17,7 @@ export async function checkVoiceQuiet(
         p_context_ref: turn.context,
         p_agent: turn.agent,
         p_message: turn.message,
-        p_commit: false,
+        p_commit: turn.commitNamedWake === true,
       }),
     });
     if (!response.ok) return "unavailable";

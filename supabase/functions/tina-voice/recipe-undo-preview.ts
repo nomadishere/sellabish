@@ -21,7 +21,11 @@ export async function archiveRecipeUndoPreview(
     return reject(400, 'An explicit undo preview request is required.');
   }
   const channel = input.source === 'typed' ? 'text' : 'voice';
-  const quiet = await checkVoiceQuiet(fetch, url, req, { conversation, context: 'face-preview', agent: 'Tina', message });
+  const directWake = /^hey(?:\s*,\s*|\s+)tina\s*[,.!?:—-]/i.test(message);
+  const quiet = await checkVoiceQuiet(fetch, url, req, {
+    conversation, context: 'face-preview', agent: 'Tina', message,
+    ...(directWake && { commitNamedWake: true as const }),
+  });
   if (quiet === 'quiet') return { status: 200, body: { ok: true, quiet: true } };
   if (quiet !== 'reply') return reject(403, 'The signed Tina room is required.');
   try {

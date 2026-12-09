@@ -25,9 +25,11 @@ test('deterministic Edge undo archives the exact signed input and Tina reply onc
     if (name === 'gm_tina_named_wake') {
       assert.equal(body.p_context_ref, 'face-preview');
       assert.equal(body.p_agent, 'Tina');
-      assert.equal(body.p_commit, false);
-      return init.headers.authorization === ownerHeaders.authorization
-        ? Response.json(quiet ? 'quiet' : 'reply') : Response.json({}, {status: 403});
+      const named = /^hey tina,/i.test(body.p_message);
+      assert.equal(body.p_commit, named);
+      if (init.headers.authorization !== ownerHeaders.authorization) return Response.json({}, {status: 403});
+      if (quiet && named && body.p_commit) quiet = false;
+      return Response.json(quiet ? 'hold' : 'reply');
     }
     if (name === 'gm_tina_face_archive_input') {
       assert.equal(init.headers.authorization, ownerHeaders.authorization);
@@ -97,9 +99,11 @@ test('deterministic Edge undo archives the exact signed input and Tina reply onc
     assert.equal((await undo({...typed, request_id: uuid(7)}, {...ownerHeaders, authorization: 'Bearer guest'})).status, 403);
     quiet = true;
     assert.deepEqual(await (await undo({...typed, request_id: uuid(8)})).json(), {ok: true, quiet: true});
+    assert.equal((await undo({...voice, request_id: uuid(9)})).status, 200);
+    assert.equal(quiet, false);
     assert.deepEqual([...new Set(visits)], ['gm_tina_named_wake', 'gm_tina_face_archive_input', 'gm_tina_face_archive_reply']);
-    assert.equal(inputs.size, 3);
-    assert.equal(replies.size, 3);
+    assert.equal(inputs.size, 4);
+    assert.equal(replies.size, 4);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.Deno = previousDeno;
