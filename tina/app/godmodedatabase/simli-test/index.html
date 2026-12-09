@@ -8,8 +8,9 @@
   <link rel="stylesheet" href="./face.css?v=portrait-impact1">
   <link rel="stylesheet" href="./approach-comparison.css">
   <link rel="stylesheet" href="./room-camera.css">
+  <link rel="stylesheet" href="./room-screen-snapshot.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=room-controls1"></script>
+  <script type="module" src="./face.mjs?v=room-screen1"></script>
 </head>
 <body>
   <main>
@@ -68,6 +69,25 @@
       </div>
       <p id="room-camera-gaze-status" class="listening-help" hidden></p>
       <video id="room-camera-preview" aria-label="Local front-camera preview" autoplay playsinline muted hidden></video>
+    </details>
+    <details id="room-screen-snapshot" hidden>
+      <summary>Screen snapshot</summary>
+      <p class="listening-help">Choose a screen, app, or tab to capture one frame. Only Send shares it with the signed-in owner in this private room for five minutes.</p>
+      <p id="screen-status" role="status">Screen capture off.</p>
+      <div class="actions">
+        <button id="choose-screen" class="secondary" type="button">Choose screen or tab</button>
+        <button id="cancel-screen-capture" class="secondary" type="button" hidden>Cancel capture</button>
+        <button id="read-screen" class="secondary" type="button">Open shared frame</button>
+      </div>
+      <img id="screen-draft" alt="Unsent screen snapshot" hidden>
+      <div class="actions">
+        <button id="send-screen" class="secondary" type="button" hidden>Send one frame to room</button>
+        <button id="discard-screen" class="secondary" type="button" hidden>Discard frame</button>
+      </div>
+      <img id="screen-shared" alt="Screen snapshot shared in this signed room" hidden>
+      <div class="actions">
+        <button id="revoke-screen" class="secondary" type="button" hidden>Revoke shared frame</button>
+      </div>
     </details>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
     <p id="codex-wake-status" class="listening-help" role="status" hidden></p>

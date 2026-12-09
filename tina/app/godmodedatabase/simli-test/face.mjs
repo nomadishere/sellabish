@@ -12,6 +12,7 @@ import { connectPortraitImpact } from './portrait-impact.mjs';
 import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparison.mjs';
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
+import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
 
 const api = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const options = new URLSearchParams(location.search);
@@ -268,6 +269,24 @@ const roomCamera = connectRoomCamera(byId('room-camera'), {
   isOwner: () => Boolean(output && conversationOwner && workDraftSessionMatches(readSession()?.a)),
   canFocus: () => Boolean(output?.canCameraFocus?.() && !reducedMotion.matches && !ui.stage.hidden),
   onFocus: (...position) => output?.setCameraFocus?.(...position),
+});
+const roomScreenSnapshot = connectRoomScreenSnapshot(byId('room-screen-snapshot'), {
+  currentRoom() {
+    const session = readSession();
+    return output && session?.e > Date.now() / 1000 && workDraftSessionMatches(session.a) ? modeSession : undefined;
+  },
+  roomExpiresAt: () => Number(readSession()?.e) * 1000,
+  getCredentials: signedHeaders,
+  async request(action, headers, data, { signal, keepalive = false }) {
+    const response = await fetch(api + '/rest/v1/rpc/gm_tina_room_screen_snapshot', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_conversation_id: conversationId, p_action: action, ...data }),
+      cache: 'no-store', redirect: 'error', signal, keepalive,
+    });
+    if (!response.ok) throw new Error('Private screen snapshot request failed.');
+    return response.json();
+  },
 });
 const history = [];
 const wakeGate = window.createNamedWakeGate();
@@ -885,6 +904,7 @@ function interrupt() {
 async function stopSession(message = 'Session stopped.') {
   const old = output;
   roomCamera.closeRoom();
+  roomScreenSnapshot.closeRoom();
   interrupt();
   codexJob?.controller?.abort();
   codexJob = undefined;
@@ -1048,6 +1068,7 @@ ui.start.addEventListener('click', async () => {
     modeSession = crypto.randomUUID();
     enableConversation(true);
     roomCamera.openRoom(() => Number(readSession()?.e) * 1000);
+    roomScreenSnapshot.openRoom();
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1429,6 +1450,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('storage', event => {
   if (event.key !== sessionKey) return;
   roomCamera.signInChanged();
+  roomScreenSnapshot.signInChanged();
   const session = readSession();
   clearPortraitImpact();
   if (session?.a) {

@@ -1,0 +1,11 @@
+#screen-status { font-weight: 650; }
+#room-screen-snapshot img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 36svh;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
