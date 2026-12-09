@@ -1,3 +1,4 @@
+import { connectRehearsal } from './rehearsal.mjs?v=1';
 import { connectWorkerBoard } from './worker-board.js?v=1';
 import { formatModeReceipt } from '../simli-test/mode-receipt.mjs?v=1';
 import { selectRoundSummary, matchesRoundSelection, previewRoundSelection } from './round-selection.mjs?v=1';
@@ -27,10 +28,13 @@ async function accessToken() {
   };
   return navigator.locks ? navigator.locks.request(SK, renew) : renew();
 }
+function signedRequest(token, path, opt = {}) {
+  return fetch(origin + path, { ...opt, headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+}
 async function api(path, opt = {}) {
-  const t = await accessToken();
-  if (!t) throw new Error('signed out');
-  return fetch(origin + path, { ...opt, headers: { apikey: key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  const token = await accessToken();
+  if (!token) throw new Error('signed out');
+  return signedRequest(token, path, opt);
 }
 const getJSON = async (path) => { const r = await api(path); if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); };
 const post = async (path, body) => { const r = await api(path, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('save failed ' + r.status); return r.json(); };
@@ -47,6 +51,23 @@ function animate(node, from, to, ms = 700, delay = 0) {
 /* ---------- state ---------- */
 const S = { me: null, modeSession: null, workspace: 'board', rounds: [], notes: new Map(), log: [], lastLog: 0, lastNote: 0, sig: '', started: false };
 const status = (t) => { $('status').textContent = t; };
+
+const setRehearsalAccess = connectRehearsal(async () => {
+  if (S.me !== 'Woz' || !$('gate').hidden) throw new Error('The private rehearsal is available to Woz.');
+  const token = await accessToken();
+  if (!token) throw new Error('Sign in to God Mode first.');
+  const request = (path, options = {}) => signedRequest(token, path, {
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000), ...options,
+  });
+  const [membership, identity] = await Promise.all([
+    request('/rest/v1/rpc/room_member', { method: 'POST', body: '{}' }),
+    request('/auth/v1/user'),
+  ]);
+  if (!membership.ok || !identity.ok || await membership.json() !== 'Woz') {
+    throw new Error('The private rehearsal is available to Woz.');
+  }
+  return { owner: (await identity.json()).id, request };
+});
 
 /* ---------- board: zoom and pan ---------- */
 const V = { x: 0, y: 0, k: 1 };
@@ -839,16 +860,23 @@ async function start() {
   $('gate').hidden = true; status('Checking sign-in…');
   try {
     const who = await api('/rest/v1/rpc/room_member', { method: 'POST', body: '{}' }).then((r) => r.json());
-    if (!who) { $('gate').hidden = false; status('This room is only for Woz and Alex.'); return; }
+    if (!who) { setRehearsalAccess(false); $('gate').hidden = false; status('This room is only for Woz and Alex.'); return; }
     if (S.me !== who || !S.modeSession) S.modeSession = who === 'Woz' ? crypto.randomUUID() : null;
-    S.me = who; $('who').textContent = 'You are ' + who;
+    S.me = who; setRehearsalAccess(who === 'Woz'); $('who').textContent = 'You are ' + who;
     $('hello').textContent = who === 'Alex' ? 'Hi Alex, I\'m Tina' : 'Creative Room';
     await pull(true); status('Ready'); loop();
     if (!S.log.length) addLog({ id: -1, speaker: 'Tina', channel: 'text', words: who === 'Alex' ? 'Hi Alex, I\'m Tina. Ask anything above a round, or talk to me here. Woz can see what we do.' : 'Room is live. Alex and Tina will show up here.', said_at: new Date().toISOString() });
-  } catch (e) { $('gate').hidden = false; status('Sign in to God Mode, then try again.'); }
+  } catch (e) { setRehearsalAccess(false); $('gate').hidden = false; status('Sign in to God Mode, then try again.'); }
 }
 window.addEventListener('storage', event => {
   if (event.key !== SK) return;
+  setRehearsalAccess(false);
+  const s = session();
+  if (s?.a) {
+    void post('/rest/v1/rpc/room_member', {}).then(who => {
+      if (session()?.a === s.a) setRehearsalAccess(who === 'Woz' && S.me === 'Woz');
+    }).catch(() => {});
+  }
   clearSummarySelection();
   pointedRound = undefined;
   $('track').querySelector('[data-pointed-summary]')?.removeAttribute('data-pointed-summary');

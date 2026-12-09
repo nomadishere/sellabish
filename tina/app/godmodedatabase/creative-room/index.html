@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Creative Room</title>
-<link rel="stylesheet" href="./room.css?v=round-selection1">
+<link rel="stylesheet" href="./room.css?v=creative-rehearsal1">
 <link rel="stylesheet" href="./worker-board.css?v=1">
 <link rel="stylesheet" href="./boards.css?v=2">
 <body>
@@ -89,6 +89,50 @@
       <button type="button" class="pill small" data-viral-view="viralAccounts" aria-controls="viralAccounts" aria-pressed="false">Accounts</button>
     </div>
     <section id="viralWorkflow" hidden aria-label="Video workflow">
+    <details id="rehearsalPanel" hidden>
+      <summary>Private Tina rehearsal</summary>
+      <div class="rehearsal-pair">
+        <figure><img id="rehearsalStill" alt="Approved gold Tina portrait" hidden><figcaption>Approved portrait · ledger #909</figcaption></figure>
+        <figure><video id="rehearsalVideo" controls playsinline preload="metadata" hidden></video><figcaption>Greeting preview · ledger #910</figcaption></figure>
+      </div>
+      <label for="rehearsalClip">Choose Tina-Codex-Version-Two-Avatar-Talking-Preview.mp4</label>
+      <input id="rehearsalClip" type="file" accept="video/mp4">
+      <form id="rehearsalForm" class="source-form">
+        <fieldset id="rehearsalFields" disabled>
+          <legend>Mark the moments and record the critique</legend>
+          <label for="rehearsalMomentNote">What works at the playhead?</label>
+          <textarea id="rehearsalMomentNote" maxlength="500" rows="2"></textarea>
+          <button id="rehearsalMark" class="pill small" type="button">Mark current time</button>
+          <label for="rehearsalMomentList">Moment for the selected edit</label>
+          <select id="rehearsalMomentList" required></select>
+          <button id="rehearsalRemove" class="pill small" type="button">Remove selected mark</button>
+          <label for="rehearsalReviewer">Independent reviewer</label>
+          <select id="rehearsalReviewer" required>
+            <option value="">Choose reviewer</option>
+            <option>Alex</option><option>Claude</option><option>Codex</option><option>Gemini</option>
+            <option>Indra</option><option>Michelle</option><option>Professor Indra</option>
+          </select>
+          <label for="rehearsalCriticSource">Critic's source link or receipt ID</label>
+          <input id="rehearsalCriticSource" required maxlength="300">
+          <label for="rehearsalCriticNote">Critic's notes</label>
+          <textarea id="rehearsalCriticNote" required maxlength="2500" rows="3"></textarea>
+          <label for="rehearsalEdit">Exact edit to hold for the creative engine</label>
+          <textarea id="rehearsalEdit" required maxlength="2500" rows="3"></textarea>
+          <button id="rehearsalHold" class="pill small gold" type="submit">Hold edit privately</button>
+        </fieldset>
+      </form>
+      <form id="rehearsalRestore" class="source-form">
+        <label for="rehearsalLookup">Open a held edit by receipt SHA-256</label>
+        <input id="rehearsalLookup" required maxlength="64">
+        <button class="pill small" type="submit">Open private receipt</button>
+      </form>
+      <p id="rehearsalStatus" role="status"></p>
+      <div id="rehearsalReceipt" hidden>
+        <p>Receipt <code id="rehearsalDigest"></code></p>
+        <p id="rehearsalSavedEdit"></p>
+        <p id="rehearsalSavedContext"></p>
+      </div>
+    </details>
     <h3>Save an inspiration link</h3>
     <p>Share a public HTTPS video link for review in Ideas. File upload and automatic analysis are pending.</p>
     <form id="viralSourceForm" class="source-form">
@@ -166,6 +210,6 @@
   <a class="pill gold" href="/tina/app/godmodedatabase/">Open God Mode to sign in</a>
   <button class="pill" id="retry" type="button">Try again</button>
 </section>
-<script type="module" src="./room.js?v=round-selection1"></script>
+<script type="module" src="./room.js?v=creative-rehearsal1"></script>
 <script type="module" src="./boards.js?v=1"></script>
 </html>
