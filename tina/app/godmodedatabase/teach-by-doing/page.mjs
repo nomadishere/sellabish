@@ -1,4 +1,5 @@
 import { actions, makeRecipe, recipeRevision, rehearseRecipe, runSample, validateStep } from './recipe.mjs?v=1';
+import { bindRecipeTrial } from './recipe-trial.mjs';
 
 const url = 'https://cstozxwrwbaufyzbetba.supabase.co';
 const key = 'sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO';
@@ -22,6 +23,20 @@ function describe(card) {
 }
 function option(value, text) { const item = document.createElement('option'); item.value = value; item.textContent = text; return item; }
 
+const recipeTrial = bindRecipeTrial({
+  document, currentToken, describe,
+  async call(token, args) {
+    const response = await fetch(url + '/rest/v1/rpc/gm_tina_recipe_batch', {
+      method: 'POST',
+      headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args), signal: AbortSignal.timeout(7000), cache: 'no-store', redirect: 'error',
+    });
+    const data = await response.json().catch(() => undefined);
+    if (!response.ok) throw Object.assign(new Error('Recipe batch request failed.'), { status: response.status, code: data?.code });
+    return data;
+  },
+});
+
 function valueControl(action, value, change) {
   const label = document.createElement('label');
   label.className = 'field';
@@ -39,6 +54,7 @@ function valueControl(action, value, change) {
 function invalidateEvidence() {
   ++editRevision;
   evidence = undefined;
+  recipeTrial.setRecipe();
   $('download').disabled = true;
   $('receipt').hidden = true;
 }
@@ -134,6 +150,7 @@ $('rehearse').addEventListener('click', async () => {
     const result = await rehearseRecipe(recipe, actor);
     if (edit !== editRevision || actor !== owner) return;
     evidence = result;
+    recipeTrial.setRecipe(recipe);
     $('receipt-summary').textContent = `${recipe.name} · ${recipe.version} · ${recipe.source_ref}`;
     $('receipt-list').replaceChildren(...result.receipt.trace.map(({ card }) => {
       const li = document.createElement('li');
@@ -160,6 +177,7 @@ async function checkOwner() {
   const read = ++identityRead;
   const token = currentToken();
   $('workbench').hidden = true;
+  recipeTrial.close();
   if (!token) { owner = undefined; reset(); status('Sign in to God Mode as the owner to open this workbench.'); return; }
   try {
     const headers = { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
@@ -175,6 +193,7 @@ async function checkOwner() {
     if (owner?.id !== user.id) { reset(); owner = { id: user.id, role }; }
     $('workbench').hidden = false;
     status('Owner signed in.');
+    void recipeTrial.open(token, evidence ? recipe : undefined);
   } catch {
     if (read !== identityRead) return;
     owner = undefined;

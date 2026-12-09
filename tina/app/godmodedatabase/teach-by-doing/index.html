@@ -16,8 +16,10 @@
     input, select { width: 100%; }
     #receipt-list li { margin-block: .3rem; }
     #teach-status { min-height: 1.45rem; }
+    #trial-preview { border: 1px solid var(--line); border-radius: 10px; padding: .8rem; }
+    #trial-preview dd { margin: 0 0 .7rem; }
   </style>
-  <script type="module" src="./page.mjs?v=1"></script>
+  <script type="module" src="./page.mjs?v=2"></script>
 </head>
 <body>
 <main>
@@ -53,6 +55,30 @@
       <p id="receipt-summary"></p>
       <ol id="receipt-list" class="step-list"></ol>
       <p>SHA-256 <code id="receipt-hash"></code></p>
+    </section>
+    <section id="trial-section" aria-labelledby="trial-heading" hidden>
+      <h2 id="trial-heading">Saved practice card</h2>
+      <p>Rehearse a recipe to preview a saved batch.</p>
+      <p id="trial-card" aria-live="polite"></p>
+      <p id="trial-checkpoint"></p>
+      <label class="field">Checkpoint name <input id="trial-name" maxlength="90"></label>
+      <div class="actions">
+        <button type="button" id="trial-preview-apply" disabled>Preview batch</button>
+        <button type="button" id="trial-preview-undo" class="secondary" disabled>Preview undo</button>
+        <button type="button" id="trial-refresh" class="secondary">Refresh saved card</button>
+      </div>
+      <section id="trial-preview" aria-labelledby="trial-preview-name" hidden>
+        <h3 id="trial-preview-name"></h3>
+        <dl>
+          <dt>Current values</dt><dd id="trial-before"></dd>
+          <dt>Proposed values</dt><dd id="trial-after"></dd>
+        </dl>
+        <div class="actions">
+          <button type="button" id="trial-commit">Commit batch</button>
+          <button type="button" id="trial-cancel" class="secondary">Cancel preview</button>
+        </div>
+      </section>
+      <p id="trial-status" role="status"></p>
     </section>
   </div>
 </main>
