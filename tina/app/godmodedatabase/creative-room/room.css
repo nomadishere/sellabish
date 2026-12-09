@@ -38,6 +38,8 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none}
 [data-pointed-summary] .round-summary{outline:2px solid var(--teal);outline-offset:4px}
 #selectionPreview{border-inline-start:2px solid var(--teal);padding:.5rem;overflow-wrap:anywhere}
 #selectionPreview p,#selectionPreview blockquote{margin:.25rem 0;white-space:pre-wrap}
+#selectionPreview [hidden]{display:none}
+#selectionPreview .row{display:flex;flex-wrap:wrap;gap:.45rem;margin:.45rem 0}
 #selectionPreview p:empty,#selectionPreview blockquote:empty{display:none}
 .card p{margin:.2rem 0;font-size:.9rem;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .board-version:not([hidden]){display:block;margin-top:.45rem;overflow-wrap:anywhere}

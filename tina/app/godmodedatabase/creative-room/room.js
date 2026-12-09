@@ -1,6 +1,7 @@
 import { connectRehearsal } from './rehearsal.mjs?v=2';
 import { connectWorkerBoard } from './worker-board.js?v=1';
 import { formatModeReceipt } from '../simli-test/mode-receipt.mjs?v=1';
+import { pointEditPin, requestPointEdit } from '../point-edit.mjs';
 import { selectRoundSummary, matchesRoundSelection, previewRoundSelection } from './round-selection.mjs?v=1';
 // Creative Room: Alex and Woz, Tina at the top, the board below. Source of truth is the God brain.
 const origin = 'https://cstozxwrwbaufyzbetba.supabase.co';
@@ -142,6 +143,7 @@ function renderNotes(box, roundNo) {
 /* ---------- exact round-summary preview (owner only) ---------- */
 let pinnedSummary;
 let pointedRound;
+let handoff;
 let previewAttempt = 0;
 
 function renderSelectedSummary(message = '', preview) {
@@ -155,12 +157,18 @@ function renderSelectedSummary(message = '', preview) {
   $('selectionDiff').hidden = !preview;
   $('selectionReplacement').textContent = preview?.replacement || '';
   $('selectionDigest').textContent = preview?.sha256 || '';
+  $('handoffPin').hidden = !pinnedSummary || Boolean(handoff?.url);
+  $('handoffPin').disabled = Boolean(handoff?.sending);
+  $('handoffLink').hidden = !handoff?.url;
+  if (handoff?.url) $('handoffLink').href = handoff.url;
+  else $('handoffLink').removeAttribute('href');
   $('selectionClear').hidden = !pinnedSummary && !message;
 }
 
 function clearSummarySelection(message = '') {
   ++previewAttempt;
   pinnedSummary = undefined;
+  handoff = undefined;
   renderSelectedSummary(message);
 }
 
@@ -185,6 +193,7 @@ function pinSummary(roundNo, summary) {
   }
   ++previewAttempt;
   pinnedSummary = target;
+  handoff = undefined;
   renderSelectedSummary();
   $('log').scrollTop = $('log').scrollHeight;
 }
@@ -250,6 +259,41 @@ async function handleSummaryAction(action, selection, ownerSession) {
     if (current()) renderSelectedSummary('Could not verify the current revision. Try again.');
   }
 }
+
+$('handoffPin').addEventListener('click', async () => {
+  const selection = pinnedSummary;
+  const mode = S.modeSession;
+  if (!selection || !mode || S.me !== 'Woz' || handoff?.sending || !$('gate').hidden) return;
+  const active = handoff = { id: handoff?.id ?? crypto.randomUUID(), sending: true };
+  let token;
+  const current = () => handoff === active && pinnedSummary === selection && S.modeSession === mode &&
+    S.me === 'Woz' && (!token || session()?.a === token);
+  renderSelectedSummary('Checking the selection for Talk to Tina…');
+  try {
+    token = await accessToken();
+    if (!token || !current()) return;
+    const pin = await pointEditPin(selection);
+    if (!current()) return;
+    const result = await requestPointEdit((path, opts) => signedRequest(token, path, opts), active.id,
+      { p_action: 'pin', p_pin: pin }, { signal: AbortSignal.timeout(10000) });
+    if (!current()) return;
+    if (result.state !== 'ready' || result.source_sha !== pin.source_sha || result.row !== pin.row ||
+        result.round !== pin.round || result.version !== pin.version || result.board_version !== pin.board_version ||
+        result.start !== pin.start || result.span !== pin.span || result.excerpt !== selection.excerpt) {
+      clearSummarySelection('The source changed. Pin the current summary.');
+      return;
+    }
+    active.url = '../simli-test/?turns=hands-free&motion=head&v=point-edit1#point-edit=' + active.id;
+    renderSelectedSummary('Selection verified for your signed Talk to Tina room.');
+  } catch {
+    if (current()) renderSelectedSummary('Could not confirm the handoff. Retry this selection.');
+  } finally {
+    if (current()) {
+      active.sending = false;
+      $('handoffPin').disabled = false;
+    }
+  }
+});
 
 $('selectionClear').onclick = () => clearSummarySelection();
 

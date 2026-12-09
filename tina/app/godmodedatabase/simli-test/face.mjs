@@ -13,6 +13,7 @@ import { comparisonTask, readTaskmasterComparisons } from './taskmaster-comparis
 import { isUndoBatchIntent, isUndoPreviewMessage, undoBatchSource, undoPreviewReady, undoPreviewRequest } from '../teach-by-doing/undo-intent.mjs?v=2';
 import { connectRoomCamera } from './room-camera.mjs';
 import { connectRoomScreenSnapshot } from './room-screen-snapshot.mjs';
+import { connectPointWorkbench } from './point-workbench.mjs';
 import { connectRoomWalk } from './room-walk.mjs';
 import { guestCallRpc } from './guest-call.mjs?v=guest-audio1';
 import { bindOwnerGuestCall } from './guest-call-owner.mjs?v=guest-audio1';
@@ -297,6 +298,18 @@ const roomWalk = connectRoomWalk(document, {
     return Boolean(output && session?.e > Date.now() / 1000 && workDraftSessionMatches(session.a));
   },
   reducedMotion,
+});
+const pointWorkbench = connectPointWorkbench(byId('point-workbench'), {
+  readHash: () => location.hash,
+  clearHash: () => window.history.replaceState(window.history.state, '', location.pathname + location.search),
+  room() {
+    const session = readSession();
+    return output && session?.e > Date.now() / 1000 && workDraftSessionMatches(session.a) ? modeSession : undefined;
+  },
+  async request(path, opts) {
+    const headers = await signedHeaders();
+    return fetch(api + path, { ...opts, headers: { ...headers, 'Content-Type': 'application/json' } });
+  },
 });
 const history = [];
 const wakeGate = window.createNamedWakeGate();
@@ -970,6 +983,7 @@ function interrupt() {
 
 async function stopSession(message = 'Session stopped.') {
   const old = output;
+  pointWorkbench.clear();
   roomWalk.closeRoom();
   roomGuest.closeRoom();
   roomCamera.closeRoom();
@@ -1140,6 +1154,7 @@ ui.start.addEventListener('click', async () => {
     roomScreenSnapshot.openRoom();
     roomWalk.openRoom();
     roomGuest.openRoom();
+    void pointWorkbench.load();
     status(wakeGate.isQuiet(wakeRoute) ? quietStatus : `Tina is ready · ${readyLabel}`);
   } catch (error) {
     if (local) await local.stop().catch(() => {});
@@ -1389,9 +1404,11 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
   const request = new AbortController();
   turn = request;
   updatePortraitListening();
-  const recent = history.slice(-8).map(({ role, content, speaker }) => ({
+  const point = pointWorkbench.context();
+  const recent = history.slice(point ? -6 : -8).map(({ role, content, speaker }) => ({
     role, content: speaker === 'Codex' ? 'Codex (room participant): ' + content : content,
   }));
+  if (point) recent.unshift({ role: 'user', content: point.text }, { role: 'assistant', content: 'I have the pinned text.' });
   addLine('You', displayText || message);
   saveLine('user', displayText || message);
   const caption = addLine('Tina', '…');
@@ -1474,7 +1491,10 @@ async function sendMessage(value, { waitForPlayback = false, fromComposer = fals
       } else if (event.t === 'done') {
         reply = event.reply || reply;
         caption.textContent = reply || '…';
-        if (reply) saveLine('assistant', reply);
+        if (reply) {
+          saveLine('assistant', reply);
+          point?.remember(reply);
+        }
       } else if (event.t === 'quiet') {
         caption.textContent = 'Tina is listening.';
         break;
@@ -1524,6 +1544,7 @@ window.addEventListener('storage', event => {
   roomScreenSnapshot.signInChanged();
   roomWalk.signInChanged();
   if (!guestRoomCurrent()) roomGuest.closeRoom();
+  void pointWorkbench.load();
   const session = readSession();
   clearPortraitImpact();
   if (session?.a) {
@@ -1542,6 +1563,7 @@ window.addEventListener('storage', event => {
   if (output) void stopSession();
   showRoomSignIn(true);
 });
+window.addEventListener('hashchange', () => { void pointWorkbench.load(); });
 window.addEventListener('pageshow', event => {
   if (event.persisted && !output) showRoomSignIn(!readSession()?.a);
 });

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Talk to Tina</title>
-  <link rel="stylesheet" href="./face.css?v=portrait-impact1">
+  <link rel="stylesheet" href="./face.css?v=point-edit1">
   <link rel="stylesheet" href="./approach-comparison.css">
   <link rel="stylesheet" href="./room-camera.css">
   <link rel="stylesheet" href="./room-screen-snapshot.css">
   <link rel="stylesheet" href="./room-walk.css">
   <script defer src="./portrait.js?v=codex-avatar-v2"></script>
-  <script type="module" src="./face.mjs?v=room-walk-guest1"></script>
+  <script type="module" src="./face.mjs?v=room-point-guest1"></script>
 </head>
 <body>
   <main>
@@ -122,6 +122,32 @@
       </div>
       <input id="guest-invite-link" type="text" aria-label="Private invitation link" readonly hidden>
       <audio id="alexandra-audio" controls playsinline hidden></audio>
+    </details>
+    <details id="point-workbench" hidden>
+      <summary>Point and edit</summary>
+      <p data-point-edit="status" role="status"></p>
+      <div data-point-edit="edit" hidden>
+        <p data-point-edit="source"></p>
+        <blockquote data-point-edit="selected"></blockquote>
+        <label for="point-replacement">Replacement text</label>
+        <textarea id="point-replacement" data-point-edit="replacement" maxlength="1200" rows="3"></textarea>
+        <div class="actions">
+          <button class="secondary" type="button" data-point-edit="use-reply" hidden>Use Tina’s wording</button>
+          <button class="secondary" type="button" data-point-edit="preview">Preview edit</button>
+          <button class="secondary" type="button" data-point-edit="undo" hidden>Preview undo</button>
+        </div>
+        <section data-point-edit="difference" aria-label="Exact edit preview" hidden>
+          <dl>
+            <dt>Before</dt><dd data-point-edit="before"></dd>
+            <dt>After</dt><dd data-point-edit="after"></dd>
+          </dl>
+          <div class="actions">
+            <button type="button" data-point-edit="apply">Apply to private draft</button>
+            <button class="secondary" type="button" data-point-edit="cancel">Cancel preview</button>
+          </div>
+        </section>
+      </div>
+      <button class="secondary" type="button" data-point-edit="clear">Clear selection</button>
     </details>
     <section id="conversation" aria-label="Conversation" aria-live="polite"></section>
     <p id="codex-wake-status" class="listening-help" role="status" hidden></p>

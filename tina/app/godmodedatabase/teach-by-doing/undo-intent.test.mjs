@@ -38,7 +38,7 @@ function room({ failArchiveCount = 0 } = {}) {
     handsFree: false, earMode: 'off', options: new URLSearchParams(), location: {search: ''},
     reducedMotion: {matches: true}, wakeGate, wakeRoute: 'Tina', quietStatus: 'Quiet',
     microphone: {cancel() {}}, codexRoom: null, history: [], queuedUndoPreview: null, undoArchiveTurn: undefined,
-    functions: origin, motion: 'head', isUndoBatchIntent, undoBatchSource,
+    pointWorkbench: { context() {} }, functions: origin, motion: 'head', isUndoBatchIntent, undoBatchSource,
     async openRecipeUndoPreview(target) { opened.push(target); },
     status() {}, clearWake() {}, interrupt() {}, updatePortraitListening() {}, resampleForSimli() {},
     addLine(speaker, text) { rendered.push([speaker, text]); return {}; },

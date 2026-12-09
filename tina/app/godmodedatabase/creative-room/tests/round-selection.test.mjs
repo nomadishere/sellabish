@@ -45,7 +45,7 @@ test('actual room preview rechecks version and owner and never applies a source 
   const nodes = new Map();
   const $ = id => {
     assert.ok(html.includes('id="' + id + '"'), 'fixture uses actual room markup for ' + id);
-    if (!nodes.has(id)) nodes.set(id, { textContent: '', hidden: false });
+    if (!nodes.has(id)) nodes.set(id, { textContent: '', hidden: id === 'gate', addEventListener() {}, removeAttribute() {} });
     return nodes.get(id);
   };
   const roundColumns = 'id,round_no,version_no,title,summary,status,board_version,saved_at';
