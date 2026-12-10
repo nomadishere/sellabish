@@ -384,7 +384,7 @@ function stickBottom(){document.querySelectorAll('[id^=sb_]').forEach(function(b
 
 $('whipBtn').onclick=function(){var t=WHIPS[Math.floor(Math.random()*WHIPS.length)];$('cap').textContent=t;
 if(!soundOn){soundOn=true;$('snd').textContent='Sound is on'}ac();crack();shake();emit('whip',t)};
-$('goBtn').onclick=function(){if(!me){toast('Pick Alé or Woz first');return}ac();var t=Date.now();goBy[me]=t;goStat();emit('go','');toast('Go. Day started.',true);var f=document.querySelector('.next');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})};
+$('goBtn').onclick=function(){if(!me){toast('Pick Alé or Woz first');return}ac();var t=Date.now();goBy[me]=t;goStat();emit('go','');try{rpc('gm_web_go',{}).catch(function(){})}catch(e){}toast('Go. Day started.',true);var f=document.querySelector('.next');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})};
 $('chk').onclick=function(){emit('checkin','');toast('Check-in sent')};
 $('brt').onclick=function(){emit('breathe','');toast('Breath sent')};
 $('cheer').onclick=function(){emit('cheer','');toast('Cheer sent')};
