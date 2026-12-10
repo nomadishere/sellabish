@@ -7,8 +7,8 @@ h1{margin:6px 0 2px;font:800 clamp(26px,6vw,38px)/1.05 var(--font-d);color:var(-
 .sub{color:var(--mut);font-size:.85rem;margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 button,.chip{font:inherit;background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:transform .15s,border-color .15s}
 button:hover{transform:translateY(-2px);border-color:var(--pink)}button.on{border-color:var(--gold);color:var(--gold)}
-.big{width:100%;padding:16px;font-size:1.3rem;font-weight:800;border-radius:16px;border:0;color:#fff;background:linear-gradient(135deg,var(--pink),#8a2be2,var(--pink));background-size:200% 100%;animation:slide 6s linear infinite;font-family:var(--font-d)}
-@keyframes slide{to{background-position:200% 0}}
+.big{width:100%;padding:16px;font-size:1.3rem;font-weight:800;border-radius:16px;border:0;color:#fff;background:linear-gradient(90deg,#d8336f,#ff7aa8,#2ec4c0,#0e9693,#2ec4c0,#ff7aa8,#d8336f);background-size:200% 100%;animation:slide 7s linear infinite,pulse 2.6s ease-in-out infinite;box-shadow:0 6px 22px #d8336f55;font-family:var(--font-d)}
+@keyframes slide{to{background-position:200% 0}}@keyframes pulse{50%{box-shadow:0 8px 30px #2ec4c066;transform:scale(1.012)}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
 .next{border-color:var(--gold);box-shadow:0 0 0 0 #e8c46a55;animation:glow 3s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 22px 2px #e8c46a44}}
 .next small{color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
