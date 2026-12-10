@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tina God Brain: saved turn</title>
+<style>
+:root{--pink:#ff6fb5;--blue:#5cc8ff;--bg:#0b0a14;--txt:#f3eefc;--mut:#a79fc4}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.2rem;margin:.2rem 0 .3rem;color:var(--pink)}.meta{color:var(--mut);font-size:.85rem;margin:0 0 12px;overflow-wrap:anywhere}
+.t{border-radius:14px;padding:10px 13px;margin:0 0 10px;max-width:92%;line-height:1.45;font-size:.97rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.woz{background:#16213d;border:1px solid #2e5a8f;margin-right:auto}.other{background:#2a1530;border:1px solid #8f2e66;margin-left:auto}
+.t small{display:block;color:var(--mut);font-size:.72rem;margin-bottom:3px}
+.t.key{box-shadow:0 0 0 2px var(--pink),0 0 24px rgba(255,111,181,.35)}
+a{color:var(--blue)}#st{color:var(--blue)}
+</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><main id="m"><p id="st" role="status">Checking your God Mode session…</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main>
+<script>
+// Link format: ?chat=<chat_ref>&id=<mini.turns id>   or   ?chat=<chat_ref>&turn=<turn_no>
+const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q=new URLSearchParams(location.search),chat=q.get('chat'),wantId=q.get('id'),wantTurn=q.get('turn');
+async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;
+ const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
+ localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+// claude.ai chat id from a saved chat_ref like claudeai-<uuid>
+function webLink(ref){const m=/^claudeai-([0-9a-f-]{36})$/.exec(ref||'');return m?'https://claude.ai/chat/'+m[1]:(/^session_/.test(ref||'')?'https://claude.ai/code/'+ref:null)}
+async function go(){
+ const st=document.getElementById('st'),main=document.getElementById('m');
+ if(!chat){st.textContent='Add ?chat=<chat_ref>&id=<turn id> to the link.';return}
+ let rows;try{rows=await rpc('gm_web_turns',{p_ref:chat,p_limit:400})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read turns ('+esc(e.message)+').';return}
+ if(!rows.length){st.textContent='No saved turns found for that chat (or not signed in).';return}
+ const idx=rows.findIndex(r=>wantId?String(r.id)===String(wantId):false);
+ const wl=webLink(chat);
+ let html='<h1>Saved turns</h1><p class="meta">chat_ref: '+esc(chat)+(wl?' · <a href="'+wl+'">open the chat</a>':'')+(idx<0&&(wantId||wantTurn)?' · <b>that turn is older than the 400 most recent</b>':'')+'</p>';
+ const from=idx>=0?Math.max(0,idx-2):0,to=idx>=0?Math.min(rows.length,idx+4):Math.min(rows.length,8);
+ for(let i=from;i<to;i++){const r=rows[i];html+='<div class="t '+(/woz/i.test(r.speaker)?'woz':'other')+(i===idx?' key':'')+'" id="k'+r.id+'"><small>'+esc(r.speaker)+' · id '+esc(r.id)+' · '+esc(r.said_at)+'</small>'+esc(r.words)+'</div>'}
+ main.innerHTML=html;const k=document.querySelector('.key');if(k)k.scrollIntoView({block:'center'});
+}
+go();
+</script></body></html>
