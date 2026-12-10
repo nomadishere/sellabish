@@ -330,8 +330,14 @@ out+='<div class="task'+(s==1?' done':'')+(s==2?' blocked':'')+'"><span class="p
 out+='</div></details>'});
 var _h=out||'<p class="status">No tasks in this view.</p>';if(window._lastH===_h)return;window._lastH=_h;$('board').innerHTML=_h;[].forEach.call(document.querySelectorAll('#board details.tn[open] iframe[data-src]'),function(f){if(!f.src)f.src=f.dataset.src})}
 function notesFor(id){var n=NOTES[id]||[],L=LIVE[id];if(!L||!L.length)return n;var seenT={};L.forEach(function(x){seenT[x.tid]=1});var m=n.filter(function(x){return !(x.tid&&seenT[x.tid])}).concat(L);m.sort(function(a,b){return a.ts-b.ts});return m}
+function linkify(w){var x=esc(w);
+x=x.replace(/https?:\/\/[^\s<)]+/g,function(m){return '<a href="'+m+'" target="_blank" rel="noopener">'+m+'</a>'});
+x=x.replace(/\b(ability|rule|doc) (\d{1,6})\b/gi,function(m,k,n){return '<a href="/tina/app/godmodedatabase/thing/?kind='+k.toLowerCase()+'&id='+n+'" target="_blank" rel="noopener">'+m+'</a>'});
+x=x.replace(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/g,function(m){return '<a href="https://github.com/nomadishere/sellabish/commit/'+m+'" target="_blank" rel="noopener">'+m+'</a>'});
+x=x.replace(/\bsession_[0-9A-Za-z]{20,}\b/g,function(m){return '<a href="/tina/app/godmodedatabase/task-window/?chat='+m+'" target="_blank" rel="noopener">'+m+'</a>'});
+return x}
 function notesHtml(t){var n=notesFor(t.id);var op=((openT[t.id]!==undefined?openT[t.id]:false)||focusT==t.id)?' open':'';var h='<details class="tn" data-t="'+t.id+'"'+op+'><summary>Turns, lessons, rules ('+n.length+')</summary><div class="tnb">'+'<div id="sb_'+t.id+'" style="max-height:280px;overflow:auto" tabindex="0">';
-n.forEach(function(x){h+='<div class="ni"><span class="k '+x.kind+'">'+x.kind+'</span>'+'<b>'+nm(x.by)+'</b> '+esc(x.text)+' <span class="status">'+tm(x.ts)+(x.tid?' · God brain turn #'+x.tid+(x.tn?' (turn '+x.tn+')':''):'')+'</span></div>'});h+='</div>';
+n.forEach(function(x){h+='<div class="ni"><span class="k '+x.kind+'">'+x.kind+'</span>'+'<b>'+nm(x.by)+'</b> '+linkify(x.text)+' <span class="status">'+tm(x.ts)+(x.tid?' · <a target="_blank" rel="noopener" href="/tina/app/godmodedatabase/agent-chats/turn/?chat='+encodeURIComponent(CHAT)+'&id='+x.tid+'">God brain turn #'+x.tid+(x.tn?' (turn '+x.tn+')':'')+'</a>':'')+'</span></div>'});h+='</div>';
 if(!n.length)h+='<div class="status">Nothing saved on this task yet.</div>';
 h+='<select id="nk_'+t.id+'"><option value="turn">Turn</option><option value="lesson">Lesson</option><option value="rule">Rule</option></select><textarea id="nt_'+t.id+'" rows="2" placeholder="What did we say, learn or decide here?" data-nt="'+t.id+'">'+esc(drafts[t.id]||'')+'</textarea><button class="chip" data-na="'+t.id+'">Save to this task</button>';
 h+='<div class="tlink">Own page link: '+esc(location.href.split('#')[0]+'#'+(me=='woz'?'woz':'alex')+'&task='+t.id)+'</div></div></details>';return h}

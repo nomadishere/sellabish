@@ -69,7 +69,10 @@ function renderLinks(){const el=document.getElementById('links');const base=[['B
  el.innerHTML=base.concat([...found].map(([h,l])=>[l,h])).map(([l,h])=>'<a class="btn" href="'+esc(h)+'">'+esc(l)+'</a>').join('')}
 function linkW(w){let x=esc(w);
  x=x.replace(/https?:\/\/[^\s<)]+/g,m=>{const u=m.replace(/&amp;/g,'&');const l=short(u);addFound(l,u);return '<a href="'+esc(u)+'">'+esc(l)+'</a>'});
- x=x.replace(/\b(ability|rule|doc) (\d{1,6})\b/gi,(m,k,n)=>{const h=T+'?kind='+k.toLowerCase()+'&id='+n;addFound(k+' '+n,h);return '<a href="'+h+'">'+m+'</a>'});return x}
+ x=x.replace(/\b(ability|rule|doc) (\d{1,6})\b/gi,(m,k,n)=>{const h=T+'?kind='+k.toLowerCase()+'&id='+n;addFound(k+' '+n,h);return '<a href="'+h+'">'+m+'</a>'});
+ x=x.replace(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/g,m=>{const h='https://github.com/nomadishere/sellabish/commit/'+m;return '<a href="'+h+'">'+m+'</a>'});
+ x=x.replace(/\bsession_[0-9A-Za-z]{20,}\b/g,m=>'<a href="/tina/app/godmodedatabase/task-window/?chat='+m+'">'+m+'</a>');
+ return x}
 const mt=s=>new Date(s).toLocaleString('en-US',{timeZone:'America/Denver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 let sc,list,topEl,all=[],oldest=null,newest=null,seen=new Set(),loaded=0,total=null,atStart=false,pre=null,loadingOld=false,updated=null,pinned=true;
 const BATCH=100,POLL=5000;
