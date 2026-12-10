@@ -33,7 +33,7 @@ async function go(){
  if(!kind||!id){st.textContent='Add ?kind=doc&id=682 to the link.';return}
  let d;try{d=await rpc('gm_web_thing',{p_kind:kind,p_id:+id})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
  if(!d){st.textContent='Nothing found for '+esc(kind)+' '+esc(id)+' (or not signed in).';return}
- main.innerHTML='<h1>'+esc(d.title)+'</h1><p class="meta">'+esc(d.kind)+' '+esc(d.id)+(d.version!=null?' · version '+esc(d.version):'')+(d.status?' · '+esc(d.status):'')+(d.made_by?' · made by '+esc(d.made_by):'')+(d.made_at?' · '+esc(new Date(d.made_at).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'}))+' MT':'')+'</p><pre>'+linkify(d.body)+'</pre>';
+ main.innerHTML='<h1>'+esc(d.title)+'</h1><p class="meta">'+esc(d.kind)+' '+esc(d.id)+(d.version!=null?' · version '+esc(d.version):'')+(d.status?' · '+esc(d.status):'')+(d.made_by?' · made by '+esc(d.made_by):'')+(d.made_at?' · '+esc(new Date(d.made_at).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'}))+' MT':'')+'</p><pre>'+(/^\s*<!doctype|<script/i.test(d.body)?esc(d.body):linkify(d.body))+'</pre>';
 }
 go();
 </script></body></html>
