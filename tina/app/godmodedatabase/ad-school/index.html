@@ -12,7 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 a{color:var(--teal)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+.wrap{max-width:880px;margin:0 auto;padding:16px 16px 60px}
 .hero{padding:28px 0 8px}
 .hero h1{font-size:34px;line-height:1.1;margin:0 0 8px;color:var(--pink)}
 .hero p{margin:4px 0;color:var(--mut)}
@@ -24,7 +24,7 @@ nav.tabs a{padding:7px 12px;border:1px solid var(--line);border-radius:20px;text
 h2{margin:34px 0 8px;font-size:24px;border-bottom:2px solid var(--teal);padding-bottom:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
 .note{color:var(--mut);font-size:13px}
-.btn{display:inline-block;background:var(--pink);color:#fff;padding:8px 14px;border-radius:20px;text-decoration:none;font-weight:700;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn{display:inline-block;background:var(--pink);color:#fff;padding:8px 14px;border-radius:20px;text-decoration:none;font-weight:700;border:0;font:inherit;font-weight:700;cursor:pointer}.topl{padding:8px 18px;line-height:1.5}
 .topbtns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .lab summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}.lab summary::-webkit-details-marker{display:none}
 .lab dl{margin:8px 0 0}.lab dt{font-weight:700;color:var(--teal);margin-top:8px}.lab dd{margin:2px 0}.lab ul{margin:4px 0 4px 18px;padding:0}
@@ -65,7 +65,7 @@ h2{margin:34px 0 8px;font-size:24px;border-bottom:2px solid var(--teal);padding-
 </head>
 <body>
 <div class="wrap">
-<div class="topbtns"><a class="btn" href="/tina/app/godmodedatabase/daily-board/">Daily board</a><a class="btn" href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN">All turns</a></div>
+<div class="toprow" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 6px"><a class="btn topl" href="/tina/app/godmodedatabase/daily-board/">Daily board</a><a class="btn topl" href="/tina/app/godmodedatabase/ad-school/" style="opacity:.55;pointer-events:none">Ad School</a><a class="btn topl" href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN">All turns</a></div>
 <div class="hero">
 <h1>Alex Buys the Internet</h1>
 <p><b>Ad School for HEAL B♥TCH</b> · version 8 · Ad Lab: real ads, one lesson at a time · a careful growth plan, $5 a day to $5,000 a day</p>
@@ -282,5 +282,10 @@ t.links.forEach(function(v){var a=document.createElement('a');a.className='vid';
 var g=document.createElement('p');g.className='note';g.textContent='Gemini also suggested Solutions 8 (YouTube) for Google Performance Max. I have not verified it.';tc.appendChild(g);
 (function(){var u=location.origin+location.pathname;$('selfurl').textContent=u;$('selfcopy').onclick=function(){try{navigator.clipboard.writeText(u);this.textContent='Copied'}catch(x){}}})();
 </script>
+<script>window.addEventListener("load",function(){(function(){var S=[["adlab","ads-sec-adlab","Ad Lab"],["proposed-h","ads-sec-proposed","Ads round 1"],["ladder","ads-sec-ladder","Spend ladder"],["math","ads-sec-math","Money math"],["teachers","ads-sec-teachers","Teachers"],["gallery","ads-sec-gallery","Winning ads"],["mistakes","ads-sec-mistakes","Mistakes at scale"]];
+function fin(sec){var d=document.createElement('div');d.className='card';d.style.textAlign='center';d.innerHTML='<b>Done with '+sec[2]+'?</b><p class="note">Finish saves a note. Then you and Claude have a quick finishing chat (here or on a call), and it is stored like the task chats.</p><button class="btn">Finish this section</button> <button class="btn" style="background:var(--teal)">Discuss first</button>';var b=d.querySelectorAll('button');
+b[0].onclick=async function(){b[0].disabled=true;try{await rpc('gm_web_pm_event',{p_task:sec[1],p_status:'done'});await rpc('gm_web_pm_note',{p_text:'Finished Ad School section: '+sec[2]+'. Finishing chat next.'});confetti();toast('Section finished. Time for a quick chat.');b[0].textContent='Finished'}catch(e){b[0].disabled=false;toast(e.message)}};
+b[1].onclick=async function(){try{await rpc('gm_web_pm_note',{p_text:'Wants to discuss Ad School section: '+sec[2]});toast('Noted. Say it out loud or in chat.')}catch(e){toast(e.message)}};return d}
+S.forEach(function(sec,i){var h=document.getElementById(sec[0]);if(!h)return;var nx=null;for(var k=i+1;k<S.length;k++){nx=document.getElementById(S[k][0]);if(nx)break}if(!nx)nx=document.getElementById('turns');if(nx)nx.parentNode.insertBefore(fin(sec),nx)});})()});</script>
 </body>
 </html>
