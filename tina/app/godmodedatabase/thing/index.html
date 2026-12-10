@@ -5,7 +5,7 @@
 main{max-width:820px;margin:0 auto;padding:16px 14px 90px}
 h1{font-size:1.2rem;margin:.2rem 0 .3rem;color:var(--pink)}.meta{color:var(--mut);font-size:.85rem;margin:0 0 14px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.5;background:#14122a;border:1px solid #3a2f63;border-radius:14px;padding:14px;margin:0}
-a{color:var(--blue)}#st{color:var(--blue)}
+a{color:var(--blue)}.tg{display:flex;gap:0;margin:0 0 12px;position:sticky;top:0;z-index:5}.tg button{flex:1;padding:12px 10px;font:inherit;font-weight:600;color:var(--mut);background:#14122a;border:1px solid #3a2f63;cursor:pointer}.tg button:first-child{border-radius:12px 0 0 12px}.tg button:last-child{border-radius:0 12px 12px 0;border-left:0}.tg button.on{color:#0b0a14;background:var(--pink);border-color:var(--pink)}#fr{width:100%;height:78vh;border:1px solid #3a2f63;border-radius:14px;background:#fff}#st{color:var(--blue)}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><main id="m"><p id="st" role="status">Checking your God Mode session…</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main>
 <script>
 // Link format: ?kind=doc|ability|rule&id=<number>. Reads public.gm_web_thing(p_kind,p_id) with the godmode_session_v1 token.
@@ -33,7 +33,17 @@ async function go(){
  if(!kind||!id){st.textContent='Add ?kind=doc&id=682 to the link.';return}
  let d;try{d=await rpc('gm_web_thing',{p_kind:kind,p_id:+id})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
  if(!d){st.textContent='Nothing found for '+esc(kind)+' '+esc(id)+' (or not signed in).';return}
- main.innerHTML='<h1>'+esc(d.title)+'</h1><p class="meta">'+esc(d.kind)+' '+esc(d.id)+(d.version!=null?' · version '+esc(d.version):'')+(d.status?' · '+esc(d.status):'')+(d.made_by?' · made by '+esc(d.made_by):'')+(d.made_at?' · '+esc(new Date(d.made_at).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'}))+' MT':'')+'</p><pre>'+(/^\s*<!doctype|<script/i.test(d.body)?esc(d.body):linkify(d.body))+'</pre>';
+ const body=String(d.body??''),isCode=/^\s*<!doctype|<script/i.test(body);
+ main.innerHTML='<h1>'+esc(d.title)+'</h1><p class="meta">'+esc(d.kind)+' '+esc(d.id)+(d.version!=null?' \u00b7 version '+esc(d.version):'')+(d.status?' \u00b7 '+esc(d.status):'')+(d.made_by?' \u00b7 made by '+esc(d.made_by):'')+(d.made_at?' \u00b7 '+esc(new Date(d.made_at).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'}))+' MT':'')+'</p>'
+  +'<div class="tg" role="group" aria-label="View"><button id="bD" type="button">'+(isCode?'Page':'Words')+'</button><button id="bS" type="button">Source</button></div><div id="v"></div>';
+ const v=document.getElementById('v'),bD=document.getElementById('bD'),bS=document.getElementById('bS');
+ function show(mode){
+  bD.classList.toggle('on',mode==='d');bS.classList.toggle('on',mode==='s');
+  if(mode==='s'){v.innerHTML='<pre>'+esc(body)+'</pre>';return}
+  if(isCode){v.innerHTML='<iframe id="fr" sandbox="allow-scripts" title="page"></iframe>';document.getElementById('fr').srcdoc=body;return}
+  v.innerHTML='<pre>'+linkify(body)+'</pre>'}
+ bD.onclick=()=>show('d');bS.onclick=()=>show('s');
+ show('d');
 }
 go();
 </script></body></html>
