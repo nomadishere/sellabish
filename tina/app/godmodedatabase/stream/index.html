@@ -25,7 +25,7 @@ async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');cons
 const chat=q.get('chat'),source=q.get('source');
 const BATCH=100,POLL=30000;
 const mt=s=>new Date(s).toLocaleString('en-US',{timeZone:'America/Denver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-let list,top,oldest=null,newest=null,seen=new Set(),loaded=0,total=null,atStart=false,pre=null,loadingOld=false,updated=null;
+let list,topEl,oldest=null,newest=null,seen=new Set(),loaded=0,total=null,atStart=false,pre=null,loadingOld=false,updated=null;
 const key=r=>r.chat_ref+'|'+r.turn_no+'|'+r.said_at+'|'+r.speaker+'|'+String(r.words).slice(0,80);
 const cur=r=>({p_at:r.said_at,p_ref:r.chat_ref,p_turn:r.turn_no});
 function node(r){const d=document.createElement('div');d.className='m '+(r.speaker==='Woz'?'woz':'other');
@@ -36,12 +36,12 @@ function fetchOld(){return rpc('gm_web_stream',Object.assign({p_dir:'before',p_l
 async function older(){ // newest-first batch from the server; prepend oldest-to-newest, keeping the screen where it is
  if(loadingOld||atStart)return;loadingOld=true;
  try{const d=await(pre||fetchOld());pre=null;if(total==null)total=d.total;
-  if(!d.rows.length){atStart=true;top.textContent='Beginning of the record.';loadingOld=false;bar();return}
+  if(!d.rows.length){atStart=true;topEl.textContent='Beginning of the record.';loadingOld=false;bar();return}
   oldest=d.rows[d.rows.length-1];const rows=fresh(d.rows).reverse();
   const h0=document.documentElement.scrollHeight,y0=window.scrollY;const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r)));list.insertBefore(f,list.firstChild);
   window.scrollTo(0,y0+(document.documentElement.scrollHeight-h0));loaded+=rows.length;bar();
   pre=fetchOld().catch(()=>null)}  // fetch the next batch now so the next scroll up is instant
- catch(e){top.textContent='Could not load older ('+esc(e.message)+'). Scroll up to retry.'}
+ catch(e){topEl.textContent='Could not load older ('+esc(e.message)+'). Scroll up to retry.'}
  loadingOld=false}
 function nearBottom(){return window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-220}
 async function poll(){if(document.hidden||!newest)return;
@@ -51,11 +51,11 @@ async function poll(){if(document.hidden||!newest)return;
   bar()}catch(e){}}
 async function go(){const st=document.getElementById('st'),main=document.getElementById('m');
  let d;try{d=await rpc('gm_web_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:source}))}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
- main.innerHTML='<div id="top"></div><div id="list"></div>';list=document.getElementById('list');top=document.getElementById('top');
- total=d.total;if(!d.rows.length){top.textContent='Nothing saved here yet.';return}
+ main.innerHTML='<div id="top"></div><div id="list"></div>';list=document.getElementById('list');topEl=document.getElementById('top');
+ total=d.total;if(!d.rows.length){topEl.textContent='Nothing saved here yet.';return}
  oldest=d.rows[d.rows.length-1];newest=d.rows[0];const rows=fresh(d.rows).reverse();rows.forEach(r=>list.appendChild(node(r)));loaded=rows.length;updated=new Date();bar();
  window.scrollTo(0,document.documentElement.scrollHeight);pre=fetchOld().catch(()=>null);
- new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))older()},{rootMargin:'3000px 0px 0px 0px'}).observe(top);
+ new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))older()},{rootMargin:'3000px 0px 0px 0px'}).observe(topEl);
  window.addEventListener('scroll',()=>{if(window.scrollY<2500)older();if(nearBottom())document.getElementById('pill').style.display='none'},{passive:true});
  document.getElementById('pill').onclick=()=>{window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})};
  setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
