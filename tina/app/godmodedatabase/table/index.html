@@ -19,7 +19,7 @@ async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.
  localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const q=new URLSearchParams(location.search),name=q.get('name')||'',off=Math.max(0,+q.get('offset')||0),LIM=25;
+const name=q.get('name')||'',off=Math.max(0,+q.get('offset')||0),LIM=25;
 const T='/tina/app/godmodedatabase/thing/',Y='/tina/app/godmodedatabase/agent-chats/turn/';
 function cell(col,v,row){
  if(v===null||v===undefined)return '<span style="color:var(--mut)">empty</span>';
