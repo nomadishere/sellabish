@@ -10,8 +10,12 @@ main{max-width:760px;margin:0 auto;padding:54px 12px 70px}
 .woz{background:#16213d;border:1px solid #2e5a8f;margin-left:auto}.other{background:#2a1530;border:1px solid #8f2e66;margin-right:auto}
 #top{color:var(--mut);text-align:center;font-size:.8rem;padding:8px}
 #pill{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--pink);color:#0b0a14;font-weight:700;border:0;border-radius:20px;padding:10px 18px;display:none;z-index:9}
+#b3 button{font:inherit;color:var(--mut);background:#14122a;border:1px solid #3a2f63;border-radius:8px;padding:3px 9px;margin-left:4px}#b3 button.on{background:var(--pink);color:#0b0a14;border-color:var(--pink)}
+.t{white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.45 ui-monospace,Menlo,monospace;color:#d8d0ee;margin:0 0 10px;content-visibility:auto;contain-intrinsic-size:auto 80px}
+.s{white-space:pre-wrap;overflow-wrap:anywhere;background:#000;border:1px solid #333;border-radius:8px;padding:8px;color:#d8d8d8;font:.78rem/1.4 ui-monospace,Menlo,monospace;margin:0 0 8px;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.vc{color:#5fd7ff}.vs{color:#ff5f5f}.vt{color:#ffd75f}.vk{color:#5fff5f}.vn{color:#ff87ff}
 a{color:var(--blue)}#st{color:var(--blue)}
-</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="bar"><span id="b1">Stream</span><span id="b2"></span></div><main id="m"><p id="st" role="status">Checking your God Mode session\u2026</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main><button id="pill" type="button">New messages \u2193</button>
+</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="bar"><span id="b1">Stream</span><span id="b3"><button id="mC" class="on" type="button">Colors</button><button id="mT" type="button">Text</button><button id="mS" type="button">Source</button></span><span id="b2"></span></div><main id="m"><p id="st" role="status">Checking your God Mode session\u2026</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main><button id="pill" type="button">New messages \u2193</button>
 <script>
 // Live chat-style stream of saved turns (mini.turns, duplicates hidden): newest at the bottom, grows by itself every 30 seconds,
 // and scrolls back forever: older batches are fetched ahead of time so scrolling up never waits. Options: ?chat=<chat_ref> and ?source=claude-export-upload
@@ -22,14 +26,26 @@ async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.
  const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
  localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
-const chat=q.get('chat'),source=q.get('source');
+function vim(code){const s=String(code);if(s.length>400000)return esc(s);
+ const re=/(<!--[\s\S]*?-->)|(\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*|(?<![\w-])--[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(<\/?[a-zA-Z][\w-]*|\/?>)|\b(const|let|var|function|return|if|else|for|while|await|async|new|try|catch|throw|class|true|false|null|undefined|select|insert|into|from|where|create|replace|returns|language|begin|end|declare|union|all|order|by|limit|as|on|join|and|not|in|is|or)\b|(\b\d+(?:\.\d+)?\b)/g;
+ let o='',i=0,m;while((m=re.exec(s))){o+=esc(s.slice(i,m.index));const c=m[1]||m[2]?'vc':m[3]?'vs':m[4]?'vt':m[5]?'vk':'vn';o+='<span class="'+c+'">'+esc(m[0])+'</span>';i=m.index+m[0].length}
+ return o+esc(s.slice(i))}
+function short(u){try{const x=new URL(u),h=x.hostname.replace(/^www\./,'');if(h==='claude.ai')return x.pathname.startsWith('/chat/')?'Claude chat':x.pathname.startsWith('/code/')?'Claude Code session':'claude.ai';if(h==='github.com'){const p=x.pathname.split('/').filter(Boolean);return 'GitHub '+(p[1]||p[0]||'')}return h}catch(e){return 'link'}}
+const T='/tina/app/godmodedatabase/thing/';
+function linkW(w){let x=esc(w);x=x.replace(/https?:\/\/[^\s<)]+/g,m=>'<a href="'+m+'">'+esc(short(m.replace(/&amp;/g,'&')))+'</a>');
+ x=x.replace(/\b(ability|rule|doc) (\d{1,6})\b/gi,(m,k,n)=>'<a href="'+T+'?kind='+k.toLowerCase()+'&id='+n+'">'+m+'</a>');return x}
+let mode='c',all=[];const chat=q.get('chat'),source=q.get('source');
 const BATCH=100,POLL=30000;
 const mt=s=>new Date(s).toLocaleString('en-US',{timeZone:'America/Denver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 let list,topEl,oldest=null,newest=null,seen=new Set(),loaded=0,total=null,atStart=false,pre=null,loadingOld=false,updated=null;
 const key=r=>r.chat_ref+'|'+r.turn_no+'|'+r.said_at+'|'+r.speaker+'|'+String(r.words).slice(0,80);
 const cur=r=>({p_at:r.said_at,p_ref:r.chat_ref,p_turn:r.turn_no});
-function node(r){const d=document.createElement('div');d.className='m '+(r.speaker==='Woz'?'woz':'other');
- d.innerHTML='<small>'+esc(mt(r.said_at))+' MT \u00b7 '+esc(r.speaker)+' \u00b7 <a href="?chat='+encodeURIComponent(r.chat_ref)+(source?'&source='+encodeURIComponent(source):'')+'">'+esc(r.chat_title||r.chat_ref)+'</a></small>'+esc(r.words);return d}
+function node(r){const d=document.createElement('div');
+ if(mode==='t'){d.className='t';d.textContent=mt(r.said_at)+' MT | '+r.speaker+' | '+(r.chat_title||'')+' ('+r.chat_ref+' turn '+r.turn_no+')\n'+r.words+'\n';return d}
+ if(mode==='s'){d.className='s';d.innerHTML=vim(JSON.stringify(r,null,1));return d}
+ d.className='m '+(r.speaker==='Woz'?'woz':'other');
+ d.innerHTML='<small>'+esc(mt(r.said_at))+' MT \u00b7 '+esc(r.speaker)+' \u00b7 <a href="?chat='+encodeURIComponent(r.chat_ref)+(source?'&source='+encodeURIComponent(source):'')+'">'+esc(r.chat_title||r.chat_ref)+'</a></small>'+linkW(r.words);return d}
+function setMode(m){mode=m;for(const [id,k] of [['mC','c'],['mT','t'],['mS','s']])document.getElementById(id).classList.toggle('on',k===m);if(!list)return;list.innerHTML='';const f=document.createDocumentFragment();all.forEach(r=>f.appendChild(node(r)));list.appendChild(f);window.scrollTo(0,document.documentElement.scrollHeight)}
 function fresh(rows){return rows.filter(r=>{const k=key(r);if(seen.has(k))return false;seen.add(k);return true})}
 function bar(){document.getElementById('b1').innerHTML='<b>Live</b> \u00b7 '+loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' loaded';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
 function fetchOld(){return rpc('gm_web_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:source},oldest?cur(oldest):{}))}
@@ -37,7 +53,7 @@ async function older(){ // newest-first batch from the server; prepend oldest-to
  if(loadingOld||atStart)return;loadingOld=true;
  try{const d=await(pre||fetchOld());pre=null;if(total==null)total=d.total;
   if(!d.rows.length){atStart=true;topEl.textContent='Beginning of the record.';loadingOld=false;bar();return}
-  oldest=d.rows[d.rows.length-1];const rows=fresh(d.rows).reverse();
+  oldest=d.rows[d.rows.length-1];const rows=fresh(d.rows).reverse();all.unshift(...rows);
   const h0=document.documentElement.scrollHeight,y0=window.scrollY;const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r)));list.insertBefore(f,list.firstChild);
   window.scrollTo(0,y0+(document.documentElement.scrollHeight-h0));loaded+=rows.length;bar();
   pre=fetchOld().catch(()=>null)}  // fetch the next batch now so the next scroll up is instant
@@ -46,14 +62,14 @@ async function older(){ // newest-first batch from the server; prepend oldest-to
 function nearBottom(){return window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-220}
 async function poll(){if(document.hidden||!newest)return;
  try{const d=await rpc('gm_web_stream',Object.assign({p_dir:'after',p_limit:BATCH,p_chat:chat,p_source:source},cur(newest)));updated=new Date();
-  if(d.rows.length){newest=d.rows[d.rows.length-1];const stick=nearBottom();const rows=fresh(d.rows);const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r)));list.appendChild(f);loaded+=rows.length;
+  if(d.rows.length){newest=d.rows[d.rows.length-1];const stick=nearBottom();const rows=fresh(d.rows);all.push(...rows);const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r)));list.appendChild(f);loaded+=rows.length;
    if(total!=null)total+=rows.length;if(stick)window.scrollTo(0,document.documentElement.scrollHeight);else document.getElementById('pill').style.display='block'}
   bar()}catch(e){}}
 async function go(){const st=document.getElementById('st'),main=document.getElementById('m');
  let d;try{d=await rpc('gm_web_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:source}))}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
  main.innerHTML='<div id="top"></div><div id="list"></div>';list=document.getElementById('list');topEl=document.getElementById('top');
  total=d.total;if(!d.rows.length){topEl.textContent='Nothing saved here yet.';return}
- oldest=d.rows[d.rows.length-1];newest=d.rows[0];const rows=fresh(d.rows).reverse();rows.forEach(r=>list.appendChild(node(r)));loaded=rows.length;updated=new Date();bar();
+ oldest=d.rows[d.rows.length-1];newest=d.rows[0];const rows=fresh(d.rows).reverse();all=rows.slice();rows.forEach(r=>list.appendChild(node(r)));loaded=rows.length;document.getElementById('mC').onclick=()=>setMode('c');document.getElementById('mT').onclick=()=>setMode('t');document.getElementById('mS').onclick=()=>setMode('s');updated=new Date();bar();
  window.scrollTo(0,document.documentElement.scrollHeight);pre=fetchOld().catch(()=>null);
  new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))older()},{rootMargin:'3000px 0px 0px 0px'}).observe(topEl);
  window.addEventListener('scroll',()=>{if(window.scrollY<2500)older();if(nearBottom())document.getElementById('pill').style.display='none'},{passive:true});

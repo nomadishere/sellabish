@@ -5,7 +5,8 @@
 main{max-width:820px;margin:0 auto;padding:16px 14px 90px}
 h1{font-size:1.2rem;margin:.2rem 0 .3rem;color:var(--pink)}.meta{color:var(--mut);font-size:.85rem;margin:0 0 14px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.5;background:#14122a;border:1px solid #3a2f63;border-radius:14px;padding:14px;margin:0}
-a{color:var(--blue)}.tg{display:flex;gap:0;margin:0 0 12px;position:sticky;top:0;z-index:5}.tg button{flex:1;padding:12px 10px;font:inherit;font-weight:600;color:var(--mut);background:#14122a;border:1px solid #3a2f63;cursor:pointer}.tg button:first-child{border-radius:12px 0 0 12px}.tg button:last-child{border-radius:0 12px 12px 0;border-left:0}.tg button.on{color:#0b0a14;background:var(--pink);border-color:var(--pink)}#fr{width:100%;height:78vh;border:1px solid #3a2f63;border-radius:14px;background:#fff}#st{color:var(--blue)}
+.vim{background:#000!important;color:#d8d8d8;border-color:#333!important;font-family:ui-monospace,Menlo,monospace;font-size:.82rem;line-height:1.45}.vc{color:#5fd7ff}.vs{color:#ff5f5f}.vt{color:#ffd75f}.vk{color:#5fff5f}.vn{color:#ff87ff}.plain{background:#0b0a14!important;color:#d8d0ee;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
+a{color:var(--blue)}.tg{display:flex;gap:0;margin:0 0 12px;position:sticky;top:0;z-index:5}.tg button{flex:1;padding:12px 10px;font:inherit;font-weight:600;color:var(--mut);background:#14122a;border:1px solid #3a2f63;cursor:pointer}.tg button:first-child{border-radius:12px 0 0 12px}.tg button:last-child{border-radius:0 12px 12px 0}.tg button+button{border-left:0}.tg button.on{color:#0b0a14;background:var(--pink);border-color:var(--pink)}#fr{width:100%;height:78vh;border:1px solid #3a2f63;border-radius:14px;background:#fff}#st{color:var(--blue)}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><main id="m"><p id="st" role="status">Checking your God Mode session…</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main>
 <script>
 // Link format: ?kind=doc|ability|rule&id=<number>. Reads public.gm_web_thing(p_kind,p_id) with the godmode_session_v1 token.
@@ -18,10 +19,15 @@ async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.
  localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
 const T='/tina/app/godmodedatabase/thing/';
+function vim(code){const s=String(code);if(s.length>400000)return esc(s);
+ const re=/(<!--[\s\S]*?-->)|(\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*|(?<![\w-])--[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(<\/?[a-zA-Z][\w-]*|\/?>)|\b(const|let|var|function|return|if|else|for|while|await|async|new|try|catch|throw|class|true|false|null|undefined|select|insert|into|from|where|create|replace|returns|language|begin|end|declare|union|all|order|by|limit|as|on|join|and|not|in|is|or)\b|(\b\d+(?:\.\d+)?\b)/g;
+ let o='',i=0,m;while((m=re.exec(s))){o+=esc(s.slice(i,m.index));const c=m[1]||m[2]?'vc':m[3]?'vs':m[4]?'vt':m[5]?'vk':'vn';o+='<span class="'+c+'">'+esc(m[0])+'</span>';i=m.index+m[0].length}
+ return o+esc(s.slice(i))}
+function short(u){try{const x=new URL(u),h=x.hostname.replace(/^www\./,'');if(h==='claude.ai')return x.pathname.startsWith('/chat/')?'Claude chat':x.pathname.startsWith('/code/')?'Claude Code session':'claude.ai';if(h==='github.com'){const p=x.pathname.split('/').filter(Boolean);return 'GitHub '+(p[1]||p[0]||'')}return h}catch(e){return 'link'}}
 function link(t,h){return '<a href="'+h+'">'+t+'</a>'}
 function linkify(raw){
  let s=esc(raw);
- s=s.replace(/https?:\/\/[^\s<)]+/g,m=>link(/claude\.ai\/chat\//.test(m)?'open the chat':'open link',m));
+ s=s.replace(/https?:\/\/[^\s<)]+/g,m=>link(esc(short(m.replace(/&amp;/g,'&'))),m));
  s=s.replace(/\b(abilit(?:y|ies)) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=ability&id='+n));
  s=s.replace(/\b(rule) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=rule&id='+n));
  s=s.replace(/\b(doc|mini\.docs) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=doc&id='+n));
@@ -52,14 +58,15 @@ async function go(){
  if(!d){st.textContent='Nothing found for '+esc(kind)+' '+esc(id)+' (or not signed in).';return}
  const body=String(d.body??''),isCode=/^\s*<!doctype|<script/i.test(body);
  main.innerHTML='<h1>'+esc(d.title)+'</h1><p class="meta">'+esc(d.kind)+' '+esc(d.id)+(d.version!=null?' \u00b7 version '+esc(d.version):'')+(d.status?' \u00b7 '+esc(d.status):'')+(d.made_by?' \u00b7 made by '+esc(d.made_by):'')+(d.made_at?' \u00b7 '+esc(new Date(d.made_at).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'}))+' MT':'')+'</p>'
-  +'<div class="tg" role="group" aria-label="View"><button id="bD" type="button">'+(isCode?'Page':'Words')+'</button><button id="bS" type="button">Source</button></div><div id="v"></div>';
- const v=document.getElementById('v'),bD=document.getElementById('bD'),bS=document.getElementById('bS');
+  +'<div class="tg" role="group" aria-label="View"><button id="bD" type="button">'+(isCode?'Page':'Links')+'</button><button id="bT" type="button">Text</button><button id="bS" type="button">Source</button></div><div id="v"></div>';
+ const v=document.getElementById('v'),bD=document.getElementById('bD'),bS=document.getElementById('bS'),bT=document.getElementById('bT');
  function show(mode){
-  bD.classList.toggle('on',mode==='d');bS.classList.toggle('on',mode==='s');
-  if(mode==='s'){v.innerHTML='<pre>'+esc(body)+'</pre>';return}
+  bD.classList.toggle('on',mode==='d');bT.classList.toggle('on',mode==='t');bS.classList.toggle('on',mode==='s');
+  if(mode==='t'){v.innerHTML='<pre class="plain">'+esc(body)+'</pre>';return}
+  if(mode==='s'){v.innerHTML='<pre class="vim">'+vim(body)+'</pre>';return}
   if(isCode){v.innerHTML='<iframe id="fr" sandbox="allow-scripts" title="page"></iframe>';document.getElementById('fr').srcdoc=body;return}
   v.innerHTML='<pre>'+linkify(body)+'</pre>'}
- bD.onclick=()=>show('d');bS.onclick=()=>show('s');
+ bD.onclick=()=>show('d');bT.onclick=()=>show('t');bS.onclick=()=>show('s');
  show('d');
 }
 go();
