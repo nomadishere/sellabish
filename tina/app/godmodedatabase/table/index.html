@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tina God Brain: table</title>
+<style>
+:root{--pink:#ff6fb5;--blue:#5cc8ff;--bg:#0b0a14;--txt:#f3eefc;--mut:#a79fc4}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.2rem;margin:.2rem 0 .3rem;color:var(--pink)}.meta{color:var(--mut);font-size:.85rem;margin:0 0 14px;overflow-wrap:anywhere}
+.r{background:#14122a;border:1px solid #3a2f63;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:.9rem;line-height:1.4}
+.r div{overflow-wrap:anywhere;white-space:pre-wrap;margin:2px 0}.r b{color:var(--mut);font-weight:600}
+.nav{display:flex;gap:8px;margin:12px 0}.nav a{flex:1;text-align:center;padding:12px;border:1px solid #3a2f63;border-radius:12px;background:#14122a;text-decoration:none}
+a{color:var(--blue)}#st{color:var(--blue)}
+</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><main id="m"><p id="st" role="status">Checking your God Mode session\u2026</p><p><a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></main>
+<script>
+// Link format: ?name=<table or view in mini>&offset=N. Read-only. Reads public.gm_web_table(p_name,p_limit,p_offset).
+// Secret-looking tables are refused and secret-looking columns are hidden on the server.
+const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+const q=new URLSearchParams(location.search),kind=q.get('kind'),id=q.get('id');
+async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;
+ const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
+ localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q=new URLSearchParams(location.search),name=q.get('name')||'',off=Math.max(0,+q.get('offset')||0),LIM=25;
+const T='/tina/app/godmodedatabase/thing/',Y='/tina/app/godmodedatabase/agent-chats/turn/';
+function cell(col,v,row){
+ if(v===null||v===undefined)return '<span style="color:var(--mut)">empty</span>';
+ let t=typeof v==='object'?JSON.stringify(v):String(v);const long=t.length>400;const shown=esc(long?t.slice(0,400)+'\u2026 ('+t.length+' characters)':t);
+ if(col==='id'&&/^\d+$/.test(t)){
+  if(name==='docs')return '<a href="'+T+'?kind=doc&id='+t+'">doc '+t+'</a>';
+  if(name==='abilities')return '<a href="'+T+'?kind=ability&id='+t+'">ability '+t+'</a>';
+  if(name==='rules')return '<a href="'+T+'?kind=rule&id='+t+'">rule '+t+'</a>';
+  if((name==='turns'||name==='turns_unique')&&row.chat_ref)return '<a href="'+Y+'?chat='+encodeURIComponent(row.chat_ref)+'&id='+t+'">turn '+t+'</a>';}
+ if(col==='rule_no'&&/^\d+$/.test(t))return '<a href="'+T+'?kind=rule&id='+t+'">rule '+t+'</a>';
+ return shown}
+async function go(){
+ const st=document.getElementById('st'),main=document.getElementById('m');
+ if(!name){st.textContent='Add ?name=turns_unique to the link.';return}
+ let d;try{d=await rpc('gm_web_table',{p_name:name,p_limit:LIM,p_offset:off})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
+ if(!d){st.textContent='No table or view called mini.'+esc(name)+' (or not signed in).';return}
+ if(d.blocked){main.innerHTML='<h1>mini.'+esc(name)+'</h1><p class="meta">This table holds keys or secrets, so it is not shown on pages.</p>';return}
+ const base='?name='+encodeURIComponent(name)+'&offset=';
+ const nav='<div class="nav">'+(off>0?'<a href="'+base+Math.max(0,off-LIM)+'">Newer</a>':'')+(off+LIM<d.total?'<a href="'+base+(off+LIM)+'">Older</a>':'')+'</div>';
+ main.innerHTML='<h1>mini.'+esc(d.name)+'</h1><p class="meta">'+esc(d.kind)+' \u00b7 '+d.total.toLocaleString()+' rows \u00b7 showing '+(d.rows.length?off+1:0)+' to '+(off+d.rows.length)+', newest first'+(d.masked&&d.masked.length?' \u00b7 hidden columns: '+esc(d.masked.join(', ')):'')+'</p>'+nav
+  +d.rows.map(r=>'<div class="r">'+d.columns.map(c=>'<div><b>'+esc(c)+'</b> '+cell(c,r[c],r)+'</div>').join('')+'</div>').join('')+nav;
+}
+go();
+</script></body></html>
