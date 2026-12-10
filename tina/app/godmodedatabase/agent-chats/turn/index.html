@@ -21,6 +21,8 @@ async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
 // claude.ai chat id from a saved chat_ref like claudeai-<uuid>
 function webLink(ref){const m=/^claudeai-([0-9a-f-]{36})$/.exec(ref||'');return m?'https://claude.ai/chat/'+m[1]:(/^session_/.test(ref||'')?'https://claude.ai/code/'+ref:null)}
+function mt(s){try{return new Date(s).toLocaleString('en-US',{timeZone:'America/Denver',dateStyle:'medium',timeStyle:'short'})+' MT'}catch(e){return s}}
+function findPhrase(w){return String(w||'').replace(/\s+/g,' ').trim().split(' ').slice(0,6).join(' ')}
 async function go(){
  const st=document.getElementById('st'),main=document.getElementById('m');
  if(!chat){st.textContent='Add ?chat=<chat_ref>&id=<turn id> to the link.';return}
@@ -30,7 +32,7 @@ async function go(){
  const wl=webLink(chat);
  let html='<h1>Saved turns</h1><p class="meta">chat_ref: '+esc(chat)+(wl?' · <a href="'+wl+'">open the chat</a>':'')+(idx<0&&(wantId||wantTurn)?' · <b>that turn is older than the 400 most recent</b>':'')+'</p>';
  const from=idx>=0?Math.max(0,idx-2):0,to=idx>=0?Math.min(rows.length,idx+4):Math.min(rows.length,8);
- for(let i=from;i<to;i++){const r=rows[i];html+='<div class="t '+(/woz/i.test(r.speaker)?'woz':'other')+(i===idx?' key':'')+'" id="k'+r.id+'"><small>'+esc(r.speaker)+' · id '+esc(r.id)+' · '+esc(r.said_at)+'</small>'+esc(r.words)+'</div>'}
+ for(let i=from;i<to;i++){const r=rows[i];html+='<div class="t '+(/woz/i.test(r.speaker)?'woz':'other')+(i===idx?' key':'')+'" id="k'+r.id+'"><small>'+esc(r.speaker)+' · id '+esc(r.id)+' · '+mt(r.said_at)+'</small>'+esc(r.words)+(i===idx&&wl?'<small style="margin-top:8px">Check it in the app: <a href="'+wl+'">open the chat</a>, then use the browser find box for: <b>'+esc(findPhrase(r.words))+'</b></small>':'')+'</div>'}
  main.innerHTML=html;const k=document.querySelector('.key');if(k)k.scrollIntoView({block:'center'});
 }
 go();
