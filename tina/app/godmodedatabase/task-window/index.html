@@ -76,7 +76,7 @@ const key=r=>r.chat_ref+'|'+r.turn_no+'|'+r.said_at+'|'+r.speaker+'|'+String(r.w
 const cur=r=>({p_at:r.said_at,p_ref:r.chat_ref,p_turn:r.turn_no});
 function node(r,isNew){const d=document.createElement('div');const sp=String(r.speaker||'');const cl=/^alex$/i.test(sp)?'alex':/^woz$/i.test(sp)?'woz':/^claude$/i.test(sp)?'claude':'other';
  d.className='m '+cl+(isNew?' new':'');
- d.innerHTML='<small>'+esc(mt(r.said_at))+' MT · <b>'+esc(sp)+'</b> · God brain turn '+esc(r.turn_no)+(r.id?' #'+esc(r.id):'')+'</small>'+linkW(r.words);return d}
+ d.innerHTML='<small>'+esc(mt(r.said_at))+' MT · <b>'+esc(sp)+'</b> · <span class="ch '+esc(String(r.channel||'text').toLowerCase())+'">'+esc(String(r.channel||'text').toUpperCase())+'</span> · God brain turn '+esc(r.turn_no)+(r.id?' #'+esc(r.id):'')+'</small>'+linkW(r.words);return d}
 function fresh(rows){return rows.filter(r=>{const k=key(r);if(seen.has(k))return false;seen.add(k);return true})}
 function bar(){document.getElementById('wc').textContent=loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' turns';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
 function toBottom(){sc.scrollTop=sc.scrollHeight}
