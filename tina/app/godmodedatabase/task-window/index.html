@@ -21,6 +21,11 @@ body{display:flex;flex-direction:column}
 .m.new{animation:land .7s cubic-bezier(.2,.9,.2,1) both}
 @keyframes land{0%{opacity:0;transform:translateY(22px) scale(.97);box-shadow:0 0 0 0 #e8c46a}60%{box-shadow:0 0 22px 2px #e8c46a88}100%{opacity:1;transform:none;box-shadow:0 0 0 0 #e8c46a00}}
 a{color:var(--blue)}
+.ch{font-weight:700;font-size:.62rem;letter-spacing:.08em;padding:1px 6px;border-radius:6px;border:1px solid var(--line)}
+.ch.voice{color:#ffb86b;border-color:#ffb86b}.ch.text{color:var(--blue);border-color:var(--blue)}.ch.chat{color:#5fff9a;border-color:#5fff9a}
+body.code #scroll{background:#000;font-family:ui-monospace,Menlo,monospace}body.code .m{background:#000;border:0;border-left:2px solid #333;border-radius:0;color:#9ece6a;font-size:.8rem}body.code .m small{color:#7aa2f7}body.code a{color:#f7768e}
+body.plain .m{background:none;border:0;max-width:100%;border-bottom:1px solid var(--line);border-radius:0}body.plain .m small{color:var(--txt)}
+#views{display:flex;gap:6px}#views button{background:#1c1838;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:.75rem}#views button.on{border-color:var(--gold);color:var(--gold)}
 #pill{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pink);color:#0b0a14;font-weight:700;border:0;border-radius:20px;padding:9px 16px;display:none;z-index:5;animation:pulse 1.6s infinite}
 #side{flex:1;min-width:240px;display:flex;flex-direction:column;gap:12px;overflow:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:.88rem;line-height:1.5}
@@ -35,7 +40,7 @@ a{color:var(--blue)}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body>
 <div id="bar"><h1 id="ttl">Task window</h1><span><span id="dot"></span><b id="b1">Live</b> <span id="b2"></span></span></div>
 <div id="wrap">
- <section id="win"><header><b id="wt">Turns, lessons, rules</b><span id="wc"></span></header><div id="scroll" style="position:relative"><p id="st" role="status" class="mut">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></div><button id="pill" type="button">New turn ↓</button></section>
+ <section id="win"><header><b id="wt">Turns, lessons, rules</b><span id="views"><button data-v="" class="on">Story</button><button data-v="plain">Text</button><button data-v="code">Code</button></span><span id="wc"></span></header><div id="scroll" style="position:relative"><p id="st" role="status" class="mut">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></div><button id="pill" type="button">New turn ↓</button></section>
  <aside id="side">
   <div class="card"><h2>The book</h2><div class="lv" id="lv"><span class="on">L0 turns</span><span>L1</span><span>L2</span><span>L3</span><span>L4</span><span>L5</span><span>L6</span></div><p class="mut" style="margin:8px 0 0">L0 is every turn, word for word, in the window. L1 to L6 are story summaries, small to big. They are written when Done is pressed, from real content only, and each links up to the bigger book and down to its turns.</p><p id="l0"></p></div>
   <div class="card"><h2>Lessons learned</h2><p class="mut" style="margin:0">Humans: <span id="lh">written on Done</span><br>Agents: <span id="la">written on Done</span><br>Upgrades and abilities: <span id="lu">written on Done</span></p></div>
@@ -101,5 +106,6 @@ async function go(){const st=document.getElementById('st');renderLinks();
  document.getElementById('pill').onclick=()=>{sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'})};
  setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
 document.getElementById('l0').innerHTML='<a class="btn" style="display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none" href="/tina/app/godmodedatabase/stream/?chat='+encodeURIComponent(chat)+'">L0: every turn, word for word</a>';
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{document.body.classList.remove('plain','code');if(b.dataset.v)document.body.classList.add(b.dataset.v);document.querySelectorAll('#views button').forEach(x=>x.classList.toggle('on',x===b))});
 go();
 </script></body></html>
