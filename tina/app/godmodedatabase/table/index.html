@@ -34,6 +34,9 @@ function cell(col,v,row){
 async function go(){
  const st=document.getElementById('st'),main=document.getElementById('m');
  if(!name){st.textContent='Add ?name=turns_unique to the link.';return}
+ if(q.get('id')){let r;try{r=await rpc('gm_web_row',{p_name:name,p_id:+q.get('id')})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
+  if(!r){st.textContent='No row '+esc(q.get('id'))+' in mini.'+esc(name)+'.';return}
+  main.innerHTML='<h1>mini.'+esc(name)+' '+esc(r.id)+'</h1><p class="meta"><a href="?name='+encodeURIComponent(name)+'">all rows</a></p><div class="r">'+Object.keys(r.row).map(c=>'<div><b>'+esc(c)+'</b> '+cell(c,r.row[c],r.row)+'</div>').join('')+'</div>';return}
  let d;try{d=await rpc('gm_web_table',{p_name:name,p_limit:LIM,p_offset:off})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read it ('+esc(e.message)+').';return}
  if(!d){st.textContent='No table or view called mini.'+esc(name)+' (or not signed in).';return}
  if(d.blocked){main.innerHTML='<h1>mini.'+esc(name)+'</h1><p class="meta">This table holds keys or secrets, so it is not shown on pages.</p>';return}
