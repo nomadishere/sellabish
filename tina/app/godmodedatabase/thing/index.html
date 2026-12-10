@@ -21,8 +21,7 @@ const T='/tina/app/godmodedatabase/thing/';
 function link(t,h){return '<a href="'+h+'">'+t+'</a>'}
 function linkify(raw){
  let s=esc(raw);
- s=s.replace(/https?:\/\/claude\.ai\/chat\/([0-9a-f-]{36})/g,(m,u)=>link('open the chat','https://claude.ai/chat/'+u));
- s=s.replace(/https?:\/\/[^\s<)]+/g,m=>link('open link',m));
+ s=s.replace(/https?:\/\/[^\s<)]+/g,m=>link(/claude\.ai\/chat\//.test(m)?'open the chat':'open link',m));
  s=s.replace(/\b(abilit(?:y|ies)) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=ability&id='+n));
  s=s.replace(/\b(rule) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=rule&id='+n));
  s=s.replace(/\b(doc|mini\.docs) (\d{1,6})\b/gi,(m,w,n)=>link(w+' '+n,T+'?kind=doc&id='+n));
