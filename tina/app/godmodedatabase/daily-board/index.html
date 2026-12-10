@@ -29,7 +29,7 @@ a{color:var(--blue)}#st{color:var(--mut)}@media(prefers-reduced-motion:reduce){*
 <p id="st">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p>
 <div id="app" hidden>
  <button class="big" id="go">GO</button>
- <div class="panel"><div class="row"><b>The whip</b><button id="whip">CRACK</button><button data-e="checkin">Check in</button><button data-e="breath">Send a breath</button><button data-e="cheer">Send a cheer</button><span class="tip" id="timer"></span></div></div>
+ <div class="panel"><div class="row"><b>The whip</b><button id="whip">CRACK</button><button data-e="checkin">Check in</button><button data-e="breath">Send a breath</button><button data-e="cheer">Send a cheer</button><a href="/tina/app/godmodedatabase/ad-school/" style="color:var(--blue);margin-left:8px">Ad School</a><a href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN" style="color:var(--blue);margin-left:8px">All turns</a><span class="tip" id="timer"></span></div></div>
  <div class="panel next" id="next"></div>
  <div id="board"></div>
  <div class="panel"><b>Live feed</b><div class="feed" id="feed"></div></div>
@@ -68,7 +68,7 @@ function feed(){$('feed').innerHTML=D.events.slice(0,12).map(e=>{const t=D.tasks
 function react(){D.events.slice().reverse().forEach(e=>{if(seen.has(e.id))return;seen.add(e.id);if(firstEv)return;if(e.by_whom===me)return;
  const w=nm(e.by_whom);if(e.status==='whip'){crack();toast(w+' cracked the whip')}else if(e.status==='done'){const t=D.tasks.find(x=>x.id===e.task_id);toast(w+' finished: '+(t?t.title:e.task_id));pop(innerWidth/2,innerHeight/2,'✨')}else if(e.status==='go')toast(w+' pressed Go');else toast(w+' sent a '+e.status)});firstEv=false}
 async function load(){try{const d=await rpc('gm_web_pm_board');if(!d)throw new Error('signin');const j=JSON.stringify(d);if(j===LAST){return}LAST=j;D=d;if(!me){me=d.me==='woz'?'woz':'alex';view=me}react();draw();feed();$('st').hidden=true;$('app').hidden=false}catch(e){if(!D)$('st').innerHTML=e.message==='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not load ('+esc(e.message)+').'}}
-async function ev(task,status,x,y){try{await rpc('gm_web_pm_event',{p_task:task,p_status:status});if(x)pop(x,y,status==='done'?'✨':'❤');await load()}catch(e){toast('Could not save: '+e.message)}}
+async function ev(task,status,x,y){try{await rpc('gm_web_pm_event',{p_task:task,p_status:status});if(x)pop(x,y,status==='done'?'✨':'❤');await load();if(status==='done'&&task==='x2'){toast('Plan locked. Opening Ad School…');setTimeout(()=>{location.href='/tina/app/godmodedatabase/ad-school/'},1400)}}catch(e){toast('Could not save: '+e.message)}}
 document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.w){view=t.dataset.w;draw();return}
  if(t.id==='go')return ev('_day','go',e.clientX,e.clientY);if(t.id==='whip'){crack();return ev('_day','whip',e.clientX,e.clientY)}
  if(t.dataset&&t.dataset.e)return ev('_day',t.dataset.e,e.clientX,e.clientY);

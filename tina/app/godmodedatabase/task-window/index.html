@@ -39,7 +39,7 @@ body.plain .m{background:none;border:0;max-width:100%;border-bottom:1px solid va
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 body.embed #bar,body.embed #side{display:none}body.embed #wrap{padding:0;max-width:none}body.embed #win{border-radius:0;border:0}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body>
-<div id="bar"><h1 id="ttl">Task window</h1><span><span id="dot"></span><b id="b1">Live</b> <span id="b2"></span></span></div>
+<div id="bar"><h1 id="ttl">Task window</h1><span id="who" style="font-size:.75rem;opacity:.8"></span><span><span id="dot"></span><b id="b1">Live</b> <span id="b2"></span></span></div>
 <div id="wrap">
  <section id="win"><header><b id="wt">Turns, lessons, rules</b><span id="views"><button data-v="" class="on">Story</button><button data-v="plain">Text</button><button data-v="code">Code</button></span><span id="wc"></span></header><div id="scroll" style="position:relative"><p id="st" role="status" class="mut">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></div><button id="pill" type="button">New turn ↓</button></section>
  <aside id="side">
@@ -77,9 +77,9 @@ const key=r=>r.chat_ref+'|'+r.turn_no+'|'+r.said_at+'|'+r.speaker+'|'+String(r.w
 const cur=r=>({p_at:r.said_at,p_ref:r.chat_ref,p_turn:r.turn_no});
 function node(r,isNew){const d=document.createElement('div');const sp=String(r.speaker||'');const cl=/^alex$/i.test(sp)?'alex':/^woz$/i.test(sp)?'woz':/^claude$/i.test(sp)?'claude':'other';
  d.className='m '+cl+(isNew?' new':'');
- d.innerHTML='<small>'+esc(mt(r.said_at))+' MT · <b>'+esc(sp)+'</b> · <span class="ch '+esc(String(r.channel||'text').toLowerCase())+'">'+esc(String(r.channel||'text').toUpperCase())+'</span> · God brain turn '+esc(r.turn_no)+(r.id?' #'+esc(r.id):'')+'</small>'+linkW(r.words);return d}
+ d.innerHTML='<small>'+esc(mt(r.said_at))+' MT · <b>'+esc(sp)+'</b> · <span class="ch '+esc(String(r.channel||'text').toLowerCase())+'">'+esc(String(r.channel||'text').toUpperCase())+'</span> · <a href="/tina/app/godmodedatabase/agent-chats/turn/?chat='+encodeURIComponent(r.chat_ref||chat)+(r.id?'&id='+encodeURIComponent(r.id):'&turn='+encodeURIComponent(r.turn_no))+'">God brain turn '+esc(r.turn_no)+(r.id?' #'+esc(r.id):'')+'</a></small>'+linkW(r.words);return d}
 function fresh(rows){return rows.filter(r=>{const k=key(r);if(seen.has(k))return false;seen.add(k);return true})}
-function bar(){document.getElementById('wc').textContent=loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' turns';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
+function bar(){try{const names=[...new Set(all.map(r=>String(r.speaker||'')).filter(Boolean))].map(n=>n[0].toUpperCase()+n.slice(1).toLowerCase());const w=document.getElementById('who');if(w&&names.length)w.textContent='A conversation between '+(names.length>1?names.slice(0,-1).join(', ')+' and '+names.slice(-1):names[0]);}catch(e){}document.getElementById('wc').textContent=loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' turns';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
 function toBottom(){sc.scrollTop=sc.scrollHeight}
 function nearBottom(){return sc.scrollHeight-sc.scrollTop-sc.clientHeight<160}
 const fetchOld=()=>rpc('gm_web_task_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat},oldest?cur(oldest):{}));

@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Alex Buys the Internet: Ad School</title>
+<style>
+:root{--pink:#ff6fb5;--blue:#5cc8ff;--gold:#e8c46a;--bg:#0b0a14;--card:#14122a;--line:#3a2f63;--txt:#f3eefc;--mut:#a79fc4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:820px;margin:0 auto;padding:18px 14px 90px}a{color:var(--blue)}
+h1{font-size:2rem;margin:.2em 0;background:linear-gradient(90deg,var(--pink),var(--gold));-webkit-background-clip:text;color:transparent}
+h2{color:var(--gold);margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.note{color:var(--mut);font-size:.85rem}.guru{border-left:3px solid var(--pink);padding:6px 12px;margin:12px 0;font-style:italic;background:#14122a}
+.bar{height:10px;background:#241f45;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),#6bf0a0);transition:width .5s}
+.btn{display:inline-block;border:1px solid var(--line);background:#1c1838;color:var(--txt);padding:7px 13px;border-radius:18px;text-decoration:none;font:inherit;cursor:pointer;margin:2px 3px 2px 0}
+.btn.p{background:var(--pink);color:#0b0a14;font-weight:700;border-color:var(--pink)}
+.les.done{border-color:#6bf0a0}.les.done h3{text-decoration:line-through;opacity:.7}.les.cur{border-color:var(--gold);box-shadow:0 0 18px #e8c46a33}
+.les h3{margin:0;display:flex;gap:10px;align-items:center}.les .j{color:var(--mut);font-style:italic}
+.les input{width:22px;height:22px;accent-color:var(--pink)}
+.tiers{display:flex;gap:6px;flex-wrap:wrap}.tiers button{flex:1;min-width:110px}.tiers button[aria-pressed=true]{background:var(--pink);color:#0b0a14}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px}.calc input{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.out div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}.out b{display:block;font-size:1.3rem;color:var(--pink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#0b0a14;padding:9px 16px;border-radius:20px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+#sp{position:fixed;inset:0;pointer-events:none;overflow:hidden}#sp i{position:absolute;font-style:normal;animation:up 1.6s ease-out forwards}@keyframes up{to{transform:translateY(-120px) rotate(30deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:520px){.out{grid-template-columns:1fr}}
+</style></head><body><div id="sp"></div><main>
+<p class="note"><a href="/tina/app/godmodedatabase/daily-board/">← the daily board</a> · <a href="/tina/app/godmodedatabase/task-window/?title=Ad%20school%3A%20turns%2C%20lessons%2C%20rules">Turns, lessons, rules</a> · <a href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN">All turns</a></p>
+<h1>Alex Buys the Internet</h1>
+<p class="note">Ad School for HEAL B♥TCH · lives in Tina, ticks save in the God brain · nothing here spends, posts or publishes</p>
+<div class="guru">Guru says: the algorithm is smarter than your targeting. Feed it great videos and stay out of its way.</div>
+<div class="bar"><i id="prog"></i></div><p class="note" id="progtxt">loading…</p>
+<div class="card"><b>Where we paused: Dec 9, about 9:30 PM.</b> Done: Ad Lab, 15 video scripts and 4 image ads (drafts), storyboards, three Meta drafts (Willow, Zara, Trinity), spend ladder, money math, curriculum. Locked plan: one sales campaign, three ad sets (mystic, rebel, wild social), $77 holiday then $111, scale only when cost per sale holds, start at $5 a day. Still needed before any ad runs: realshirts.org business, Page and Instagram, pixel, payment card from Woz, Shopify products published, a start date.</div>
+<h2>Still in the Claude artifact (pictures can't move yet)</h2>
+<div class="card"><a class="btn" href="https://claude.ai/artifact/YQNsW5MsgM1QjnNrgVYBFq" target="_blank" rel="noopener">Ad Lab screenshots, 15 ads, saved ads</a><a class="btn" href="https://claude.ai/artifact/Cmj8RhQem9SrUHP41sdrLT" target="_blank" rel="noopener">Storyboards</a><p class="note">Those opened pictures live in the artifact. Moving them here is the next step.</p></div>
+<h2>The 8 lessons</h2><div id="lessons"></div>
+<h2>Money math</h2><div class="tiers" id="pre"></div>
+<div class="card"><div class="calc"><div><label class="note">Selling price $</label><input id="p" type="number" value="77"></div><div><label class="note">Hoodie cost $</label><input id="c" type="number" value="47.97"></div><div><label class="note">Shipping you pay $</label><input id="s" type="number" value="0"></div><div><label class="note">Returns %</label><input id="r" type="number" value="6"></div></div>
+<div class="out"><div><span class="note">Profit before ads</span><b id="m">-</b></div><div><span class="note">Break-even cost per sale</span><b id="be">-</b></div><div><span class="note">Break-even ROAS</span><b id="ro">-</b></div></div>
+<p class="note">$77 cost is confirmed in Printful. The $111 cost is from Shopify only. Fees 2.9% + $0.30.</p></div>
+<h2>Spend ladder</h2><div class="tiers" id="tiers"></div><div class="card" id="tb"></div>
+<h2>Teachers</h2>
+<div class="card"><a class="btn" target="_blank" href="https://www.youtube.com/watch?v=dAJyqo6wnq4">Ben Heath: Facebook Ads tutorial</a><a class="btn" target="_blank" href="https://www.jonloomer.com/meta-andromeda/">Jon Loomer: Andromeda</a><a class="btn" target="_blank" href="https://www.youtube.com/watch?v=KmbEjy0UBT8">Dara Denney: 51 creative types</a><a class="btn" target="_blank" href="https://motionapp.com/library/talk/how-i-make-200-winning-meta-ads-per-week-full-production-process/">Savannah Sanchez: 200 ads a week</a><a class="btn" target="_blank" href="https://www.omgcommerce.com/ecommerce-evolution-podcast">Brett Curry podcast</a><a class="btn" target="_blank" href="https://www.facebook.com/ads/library">Meta Ad Library</a><a class="btn" target="_blank" href="https://ads.tiktok.com/business/creativecenter">TikTok Creative Center</a>
+<p class="note">I did not watch these. Links come from my searches on Dec 9.</p></div>
+</main><div id="toast"></div>
+<script>
+const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+const $=i=>document.getElementById(i);
+async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(n,b){const t=await tok();if(!t)throw new Error('Sign in to Tina first');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok)throw new Error('error '+r.status);return r.json()}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,2200)}
+function spark(){const sp=$('sp');for(let i=0;i<16;i++){const e=document.createElement('i');e.textContent=['✦','♥','✧'][i%3];e.style.left=(20+Math.random()*60)+'%';e.style.top=(55+Math.random()*25)+'%';e.style.color=['#ff6fb5','#e8c46a','#5cc8ff'][i%3];sp.appendChild(e);setTimeout(()=>e.remove(),1700)}}
+const L=[["ads1","The money math","Break-even cost per sale, ROAS versus MER, and why $77 versus $111 decides whether you profit. Use the calculator below with your real costs.","Hoodie cost plus shipping is the whole game. Know it cold.","Your homework: what does one hoodie cost to make and ship?"],
+["ads-l2","Tracking and policy survival","Pixel and Conversions API on the Shopify store, then a test checkout. Write ad copy that keeps the brand name's edgy letter out of text and headlines.","Never spend a dollar before the pixel fires. It is like cooking with the stove off.","Woz installs the pixel; you verify with a test order."],
+["ads-l3","Campaign design 101","Advantage+ budget versus per-ad-set budgets, broad versus Advantage+ Shopping, and why fewer campaigns beat a messy account.","Fewer campaigns, more creative. Marie Kondo your Ads Manager.","Watch Ben Heath's beginner tutorial (Teachers)."],
+["ads-l4","Meta ad types and viral reels to ads","Turn a winning organic reel into an ad using its post, so likes and comments carry over. Never press Boost for views.","Boost is the gift shop of advertising. Cute, pricey, no purpose.","Pick your top 3 reels by shares and saves."],
+["ads-l5","Targeting reality check","Demographic targeting versus 2026 broad targeting. Your video hook is now the targeting. Creative diversity is the new lever.","Different message, different person. Four copies of one ad is one ad.","Read Jon Loomer on creative diversification."],
+["ads-l6","Free offers and email capture","A site pop-up with a 10% welcome offer or free guide, plus welcome and abandoned-cart emails. Day 1, and it is free retargeting.","Collect emails. Rent is for ads; email is owning the building.","Draft the pop-up offer with Woz."],
+["ads-l7","Entertaining and educational retargeting","When there is enough traffic, show warm visitors founder stories, fabric close-ups, fit videos and reviews. Cap at about 10% of Meta budget.","Retarget people, don't stalk them.","Storyboard 3 retargeting videos with our five hoodie girls."],
+["ads-l8","Reading the dashboard and scaling","Thumbstop rate, hold rate, CTR, cost per sale, MER, and the 20 to 30% scaling rule with 3-day and 7-day checks.","The chart is not mad at you. It is just telling the truth.","Run a pretend day at each ladder tier."]];
+let status={};
+function draw(){let n=0,cur=-1;L.forEach((x,i)=>{if(status[x[0]]==='done')n++;else if(cur<0)cur=i});
+ $('prog').style.width=(n/L.length*100)+'%';$('progtxt').textContent=n+' of '+L.length+' lessons done';
+ $('lessons').innerHTML=L.map((x,i)=>{const d=status[x[0]]==='done';return '<div class="card les'+(d?' done':'')+(i===cur?' cur':'')+'"><h3><input type="checkbox" data-t="'+x[0]+'" '+(d?'checked':'')+' aria-label="done"> Lesson '+(i+1)+': '+x[1]+'</h3><p>'+x[2]+'</p><p class="j">'+x[3]+'</p><p><b>Do next:</b> '+x[4]+'</p><a class="btn" href="/tina/app/godmodedatabase/task-window/?title='+encodeURIComponent('Lesson '+(i+1)+': '+x[1])+'">Turns, lessons, rules</a><a class="btn" href="/tina/app/godmodedatabase/daily-board/">On the board</a></div>'}).join('');
+ document.querySelectorAll('#lessons input').forEach(cb=>cb.onchange=async()=>{const t=cb.dataset.t,v=cb.checked?'done':'open';cb.disabled=true;
+  try{await rpc('gm_web_pm_event',{p_task:t,p_status:v});status[t]=v;if(v==='done'){spark();toast('Saved in the God brain');
+   if(L.slice(1).every(x=>status[x[0]]==='done'))await rpc('gm_web_pm_event',{p_task:'ads2',p_status:'done'})}}catch(e){cb.checked=!cb.checked;toast(e.message)}draw()});}
+async function load(){try{const b=await rpc('gm_web_pm_board');(b.tasks||[]).forEach(t=>status[t.id]=t.status);draw()}catch(e){$('progtxt').textContent=e.message;draw()}}
+load();setInterval(load,15000);
+function calc(){const p=+$('p').value||0,c=+$('c').value||0,s=+$('s').value||0,r=+$('r').value||0,m=p-c-s-(p*.029+.3)-p*r/100;$('m').textContent='$'+m.toFixed(2);$('be').textContent='$'+m.toFixed(2);$('ro').textContent=m>0?(p/m).toFixed(2)+'x':'n/a'}
+['p','c','s','r'].forEach(i=>$(i).addEventListener('input',calc));
+[['$77 holiday',77,47.97],['$111 hoodie',111,33.44],['$111 Frankie',111,45.34]].forEach(x=>{const b=document.createElement('button');b.className='btn';b.textContent=x[0];b.onclick=()=>{$('p').value=x[1];$('c').value=x[2];$('s').value=0;calc()};$('pre').appendChild(b)});calc();
+const T=[["1. Signal · $5 to $50 a day","100% Meta; organic TikTok alongside.","Pixel and Conversions API verified; 5+ purchases near break-even; no policy rejections."],["2. Proof · $50 to $500 a day","80% Meta, 20% TikTok Shop.","50+ purchases a week; 7-day MER at least 2.5x at $77 or 2.2x at $111; 14+ days of stock and ad cash."],["3. Scale · $500 to $1,500 a day","60% Meta, 25% TikTok, 15% Google.","300+ purchases a month; 30-day MER at least 2.5x; positive margin after returns."],["4. Machine · about $5,000 a day","50% Meta, 25% TikTok, 15% Google, 10% YouTube.","Stable 30-day MER at least 2.3x; creative studio; 30-day cash buffer."]];
+function tier(i){[].forEach.call($('tiers').children,(b,k)=>b.setAttribute('aria-pressed',k==i));$('tb').innerHTML='<b>'+T[i][0]+'</b><p>Where the money goes: '+T[i][1]+'</p><p>Gate to the next tier: '+T[i][2]+'</p><p class="note">Raise 20 to 30% every 48 to 72 hours, only when 3-day and 7-day cost per sale are on target.</p>'}
+T.forEach((t,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=t[0].split(' · ')[0];b.onclick=()=>tier(i);$('tiers').appendChild(b)});tier(0);
+</script></body></html>
