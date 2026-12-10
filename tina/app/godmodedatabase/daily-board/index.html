@@ -1,88 +1,429 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tina: Alé and Woz, the daily project board</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alé and Woz: the daily project board (Tina)</title>
+<meta name="claude:search" content="A shared live daily project management board for two people: whip-crack button, check-in, breath and cheer pings, projects split into buckets and sub-buckets, Franklin Covey A1 A2 B1 B2 priorities, a next-right-thing card, 22-minute check-in timer, 2:22 PM countdown, stop gate bar, and a playbook with pro tips, teacher links and a phone Q&A sheet. Pink and turquoise. Also called a couples task tracker, accountability board or project planning engine for humans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--pink:#d8336f;--blue:#0e9693;--gold:#0e9693;--bg:#fff6fa;--card:#ffffff;--line:#f1cfdd;--txt:#2a1a22;--mut:#745f69;--ok:#13805a;--chip:#fde3ee;--font-d:"Bricolage Grotesque",system-ui,sans-serif;--font-b:"DM Sans",system-ui,sans-serif}@media (prefers-color-scheme:dark){:root{--pink:#ff6fa0;--blue:#3fd0cc;--gold:#3fd0cc;--bg:#1a1116;--card:#26181f;--line:#4a2d39;--txt:#fbeef3;--mut:#c9afba;--ok:#5ee0ab;--chip:#3b1f2b}}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--font-b)}
-body{padding-bottom:70px}#wrap{max-width:860px;margin:0 auto;padding:14px}
-h1{margin:6px 0 2px;font:800 clamp(26px,6vw,38px)/1.05 var(--font-d);color:var(--pink)}
-.sub{color:var(--mut);font-size:.85rem;margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.chip{font:inherit;background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:transform .15s,border-color .15s}
-button:hover{transform:translateY(-2px);border-color:var(--pink)}button.on{border-color:var(--gold);color:var(--gold)}
-.big{width:100%;padding:16px;font-size:1.3rem;font-weight:800;border-radius:16px;border:0;color:#fff;background:linear-gradient(90deg,#d8336f,#ff7aa8,#2ec4c0,#0e9693,#2ec4c0,#ff7aa8,#d8336f);background-size:200% 100%;animation:slide 7s linear infinite,pulse 2.6s ease-in-out infinite;box-shadow:0 6px 22px #d8336f55;font-family:var(--font-d)}
-@keyframes slide{to{background-position:200% 0}}@keyframes pulse{50%{box-shadow:0 8px 30px #2ec4c066;transform:scale(1.012)}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
-.next{border-color:var(--gold);box-shadow:0 0 0 0 #e8c46a55;animation:glow 3s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 22px 2px #e8c46a44}}
-.next small{color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
-.b h2{margin:0;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center;gap:8px}.b .why{color:var(--mut);font-size:.82rem;margin:2px 0 8px}
-.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--ok));transition:width .6s}
-.t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}.t.done .tt{text-decoration:line-through;color:var(--mut)}
-.pri{font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--pink);color:#fff}.pri.B{background:var(--blue)}.pri.C{background:var(--mut)}
-.own{font-size:.68rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut)}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);margin-top:2px}.tip{color:var(--mut);font-size:.8rem}
-details.tn summary{cursor:pointer;color:var(--blue);font-size:.82rem;margin-top:4px}details.tn iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:12px;margin-top:6px;background:var(--bg)}
-.feed div{padding:3px 0;border-bottom:1px dashed var(--line);font-size:.85rem}.feed span{color:var(--mut);margin-right:8px}
-#gate{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--gold);padding:8px 14px;display:flex;justify-content:space-between;gap:10px;font-size:.85rem;z-index:5}
-#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-80px);background:var(--pink);color:#fff;font-weight:800;padding:10px 18px;border-radius:14px;transition:transform .4s cubic-bezier(.2,1.4,.4,1);z-index:9}#toast.show{transform:translate(-50%,0)}
-.pop{position:fixed;pointer-events:none;font-size:1.4rem;animation:rise 1s ease-out forwards;z-index:8}@keyframes rise{to{transform:translateY(-120px) rotate(40deg);opacity:0}}
-a{color:var(--blue)}#st{color:var(--mut)}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* layout idea: whip and live feed on top, a next-right-thing card, the project board by bucket, then the playbook at the bottom */
+:root{--bg:#fff6fa;--ink:#2a1a22;--mut:#745f69;--pink:#d8336f;--pinkSoft:#fde3ee;--teal:#0e9693;--tealSoft:#d9f3f1;--card:#ffffff;--line:#f1cfdd;--warn:#b25b00;--ok:#13805a;--font-d:"Bricolage Grotesque",system-ui,sans-serif;--font-b:"DM Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1116;--ink:#fbeef3;--mut:#c9afba;--pink:#ff6fa0;--pinkSoft:#3b1f2b;--teal:#3fd0cc;--tealSoft:#10322f;--card:#26181f;--line:#4a2d39;--warn:#ffb866;--ok:#5ee0ab;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1116;--ink:#fbeef3;--mut:#c9afba;--pink:#ff6fa0;--pinkSoft:#3b1f2b;--teal:#3fd0cc;--tealSoft:#10322f;--card:#26181f;--line:#4a2d39;--warn:#ffb866;--ok:#5ee0ab;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-b)}
+a{color:var(--teal)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:880px;margin:0 auto;padding:16px 16px 140px}
+h1{font:800 clamp(28px,7vw,40px)/1.05 var(--font-d);color:var(--pink);margin:4px 0;text-wrap:balance}
+h2{font:800 19px var(--font-d);margin:0 0 6px}
+.sub,.status{color:var(--mut)}
+.sub{margin:0 0 10px}
+.status{font-size:13px}
+.who{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px}
+.pill[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.whip{background:linear-gradient(135deg,var(--pink),#8a2be2);color:#fff;border:0}
+.whip h2{color:#fff}
+.bigbtn{width:100%;border:0;border-radius:14px;background:#fff;color:#2a1a22;font:800 26px var(--font-d);padding:16px;margin:6px 0}
+.bigbtn:active{transform:scale(.97)}
+.cap{min-height:44px;font-style:italic}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 14px;font-weight:700}
+.whip .btn{background:#fff;color:#2a1a22;border-color:#fff}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.feed li:first-child{border-top:0}
+.feed time{color:var(--mut);font-size:12px;margin-right:6px}
+.next{margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(135deg,var(--teal),#2b6fd6);color:#fff}
+.next small{opacity:.9;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.next h2{font:800 22px/1.2 var(--font-d);margin:4px 0 8px;color:#fff}
+.next .row{display:flex;gap:8px;flex-wrap:wrap}
+.nbtn{background:#fff;color:#2a1a22;border:0;border-radius:20px;padding:9px 16px;font-weight:700}
+.nbtn.ghost{background:rgba(255,255,255,.25);color:#fff}
+.nbtn:disabled{opacity:.5}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.tool b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.tool .big{font:800 22px var(--font-d);color:var(--teal);font-variant-numeric:tabular-nums}
+@media(max-width:560px){.tools{grid-template-columns:1fr}}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.legend{font-size:13px;color:var(--mut);margin:4px 0 8px}
+.bkt{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.bkt summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 14px;font:800 17px var(--font-d)}
+.bkt summary::-webkit-details-marker{display:none}
+.bkt .cnt{margin-left:auto;font:500 13px var(--font-b);color:var(--mut)}
+.bkt .in{padding:0 14px 12px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:0 14px 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--teal));transition:width .3s}
+.sb{font:700 12px var(--font-b);letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin:10px 0 2px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}
+.task input{width:22px;height:22px;accent-color:var(--pink);flex:none;margin-top:2px}
+.task .t{flex:1}
+.task.done .t b{text-decoration:line-through;color:var(--mut)}
+.task.blocked .t b{color:var(--warn)}
+.task .tip{font-size:13px;color:var(--mut)}
+.pri{flex:none;font:800 12px var(--font-d);border-radius:8px;padding:2px 7px;margin-top:2px;min-width:30px;text-align:center;color:#fff}
+.pA{background:var(--pink)}.pB{background:var(--teal)}.pC{background:#7a6a73}
+.own{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--mut);margin-left:6px;white-space:nowrap}
+.blkb{border:1px solid var(--line);background:var(--bg);border-radius:12px;font-size:12px;padding:2px 8px;color:var(--ink)}
+.mine-o{outline:2px solid var(--teal);outline-offset:-2px}
+.go{background:linear-gradient(135deg,#d8336f,#0e9693);color:#fff;border:0;text-align:center}
+.go h2{color:#fff}
+.gobtn{width:100%;border:0;border-radius:16px;background:linear-gradient(90deg,#d8336f,#ff7aa8,#2ec4c0,#0e9693,#2ec4c0,#ff7aa8,#d8336f);background-size:200% 100%;animation:slide 7s linear infinite;color:#fff;font:800 30px var(--font-d);padding:18px;margin:6px 0}
+.gobtn:active{transform:scale(.97)}
+.gostat{font-size:14px;margin-top:4px}
+.bdone{margin-left:8px;border:1px solid var(--teal);background:var(--tealSoft);color:var(--ink);border-radius:14px;padding:3px 12px;font:700 13px var(--font-b)}
+.tn{margin:6px 0 0;font-size:13px}
+.tn summary{cursor:pointer;color:var(--teal);font-weight:700}
+.tnb{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:4px}
+.tnb .ni{padding:4px 0;border-top:1px dashed var(--line)}
+.tnb .ni:first-child{border-top:0}
+.tnb .k{display:inline-block;font:700 11px var(--font-b);text-transform:uppercase;border-radius:8px;padding:1px 7px;margin-right:6px;color:#fff;background:var(--teal)}
+.tnb .k.lesson{background:var(--pink)}.tnb .k.rule{background:#7a6a73}
+.tnb textarea{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;margin-top:6px}
+.tnb select{padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tlink{font-size:12px;color:var(--mut);word-break:break-all}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.panel h3{margin:0 0 6px;font:800 18px var(--font-d)}
+.gate{border-left:5px solid var(--teal)}
+.gate ul{margin:6px 0 0 18px;padding:0}
+.pro{background:var(--tealSoft);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+.pro b{color:var(--teal)}
+.refs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.refs a{border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:13px;text-decoration:none;background:var(--bg)}
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.3);animation:pop .25s ease-out}
+.toast.big{background:var(--pink);color:#fff;font:800 28px var(--font-d);text-align:center}
+@keyframes pop{from{transform:translateY(-14px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-14px) rotate(-1deg)}35%{transform:translateX(12px) rotate(1deg)}55%{transform:translateX(-8px)}75%{transform:translateX(5px)}}
+.shake{animation:shake .5s ease-in-out}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--teal);padding:10px 16px;z-index:10}
+#bar>div{max-width:880px;margin:0 auto}
+@keyframes slide{to{background-position:200% 0}}.go .gostat,.go h2{color:#fff}</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<p class="status" style="color:var(--teal);font-weight:700;margin:0">Thursday, Dec 10 · stop gate: no stop time</p>
+<h1 id="title">Alé and Woz: the daily project board</h1>
+<p class="sub">Your tasks, your partner's tasks, one stop gate. Tick something and the other screen pops up. Heal, bitch.</p>
+<div class="who" role="group" aria-label="Who is looking at this screen">
+<span class="status">This screen is:</span>
+<button class="pill" id="whoA" aria-pressed="false">Alé</button>
+<button class="pill" id="whoW" aria-pressed="false">Woz</button>
+<button class="pill" id="snd">Turn sound on</button>
+<span class="status" id="link">Connecting the live link</span>
+</div>
+<div class="who"><span class="status" id="sync">Auto-refresh every 30 seconds</span>
+<button class="chip" id="cpA">Copy Alé's link</button><button class="chip" id="cpW">Copy Woz's link</button><span class="status" id="cpd" style="color:var(--ok)"></span></div>
 
-.panel:has(#whip){background:linear-gradient(135deg,var(--pink),#8a2be2);border:0;color:#fff}.panel:has(#whip) a{color:#fff!important;text-decoration:underline}
-.panel:has(#whip) button{background:#fff;color:#2a1a22;border-color:#fff;font-weight:700}
-.panel.next{background:linear-gradient(135deg,#0e9693,#2b6fd6);border:0;color:#fff;box-shadow:none;animation:none}.panel.next small{color:#fff;opacity:.9}
-.panel.next button{background:#fff;color:#2a1a22;border:0;font-weight:700}.panel.next *{color:inherit}.panel.next button{color:#2a1a22}
-.b h2,.panel h2{font-family:var(--font-d)}.panel b{font-family:var(--font-d)}
-.pri{color:#fff}.pri.B{background:var(--blue)}#toast{color:#fff}
-button.on{border-color:var(--pink);background:var(--pink);color:#fff}
-</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="wrap">
-<div class="row" style="justify-content:space-between"><div><h1>Alé and Woz: the daily project board</h1><div class="sub" id="date"></div></div><div class="row" id="views"><button data-w="alex">Alé</button><button data-w="woz">Woz</button><button data-w="all">Everyone</button><button id="snd">Sound off</button></div></div>
-<p id="st">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p>
-<div id="app" hidden>
- <button class="big" id="go">GO</button>
- <div class="panel"><div class="row"><b>The whip</b><button data-e="checkin">Check in</button><button data-e="breath">Send a breath</button><button data-e="cheer">Send a cheer</button><a href="/tina/app/godmodedatabase/ad-school/" style="color:var(--blue);margin-left:8px">Ad School</a><a href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN" style="color:var(--blue);margin-left:8px">All turns</a><span class="tip" id="timer"></span></div><div class="row" style="margin-top:8px"><input id="note" placeholder="Send a note…" maxlength="500" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:0;font:inherit;color:#2a1a22;background:#fff"><button id="notego">Send</button></div></div>
- <div class="panel next" id="next"></div>
- <div id="board"></div>
- <div class="panel"><b>Live feed</b><div class="feed" id="feed"></div></div>
- <div class="tip">Everything here is saved in the God brain (mini.pm_tasks, mini.pm_task_events). Ticks are add-only events, nothing is overwritten. Task turns come from the saved turns, tagged voice, text or chat. <a href="https://claude.ai/artifact/NgZ48nEyN1uUPAPQLhDH2X">The older Claude board</a> is a separate copy and does not share ticks.</div>
+<section class="card go">
+<h2 id="goH">Start the day</h2>
+<button class="gobtn" id="goBtn">GO</button>
+<div class="gostat" id="goStat">Nobody has pressed Go yet.</div>
+</section>
+
+<section class="card whip">
+<h2 id="whipH">The whip</h2>
+<div class="cap" id="cap">CRACK is in the next right thing below. It plays on both screens.</div>
+<div class="act">
+<button class="btn" id="chk">Check in</button>
+<button class="btn" id="brt">Send a breath</button>
+<button class="btn" id="cheer">Send a cheer</button>
+</div>
+<div class="act"><input id="noteTx" placeholder="Send a note…" maxlength="500" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:0;font:inherit;color:#2a1a22;background:#fff"><button class="btn" id="noteGo">Send</button></div>
+<div class="act" style="margin-top:10px"><a href="/tina/app/godmodedatabase/ad-school/" style="color:#fff;font-weight:700">Ad School</a><a href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN" style="color:#fff;font-weight:700">All turns</a></div>
+</section>
+
+<section class="card">
+<h2>Live feed</h2>
+<ul class="feed" id="feed"><li class="status">Nothing yet today.</li></ul>
+</section>
+
+<section class="next" aria-live="polite">
+<small id="nextWho">The next right thing</small>
+<h2 id="nextTitle">Pick Alé or Woz above</h2>
+<p id="nextTip" style="margin:0 0 10px;opacity:.95"></p>
+<div class="row"><button class="nbtn" id="whipBtn">CRACK the whip</button><button class="nbtn" id="doneBtn">Done</button><button class="nbtn ghost" id="blockBtn">I'm blocked</button><button class="nbtn ghost" id="breathNow">Breathe first</button></div>
+</section>
+
+<section class="tools" aria-label="Check-ins">
+<div class="tool"><b id="t22l">Check-in timer</b><div class="big" id="t22">22:00</div><button class="chip" id="r22">All good, restart</button></div>
+<div class="tool"><b>2:22 PM power couple in</b><div class="big" id="t222">--:--</div><span style="font-size:12px;color:var(--mut)">your local time</span></div>
+<div class="tool"><b>Joke machine</b><div class="big" style="font-size:15px;min-height:44px" id="joke">Tap for one</div><button class="chip" id="jokeBtn">Make me laugh</button></div>
+</section>
+
+<section class="panel" id="breathPanel" hidden>
+<h3>Breathe</h3>
+<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+<div id="orb" style="width:96px;height:96px;border-radius:50%;background:var(--tealSoft);border:3px solid var(--teal);display:grid;place-items:center;transition:transform 4s ease-in-out;font-weight:700"><span id="orbTxt">Ready</span></div>
+<div><p style="margin:0 0 8px">In for 4, hold for 4, out for 6. Three rounds.</p><button class="chip" id="breathGo">Start</button> <button class="chip" id="breathClose">Close</button></div>
+</div>
+</section>
+
+<section class="card" id="boardCard">
+<h2>The board</h2>
+<div class="chips" id="flt" role="group" aria-label="Whose tasks"></div>
+<p class="legend"><b>A</b> must, <b>B</b> should, <b>C</b> nice. The number is the order inside the letter: A1 first, then A2. Projects (buckets) split into sub-buckets.</p>
+<div id="board"></div>
+</section>
+
+<h2 style="margin-top:26px;font-size:24px;color:var(--pink)">The playbook: Alé's day plan</h2>
+<p class="sub">Pro tips, teachers, the stop gate and the phone Q&amp;A. Everything here supports the board above.</p>
+
+<section class="panel gate">
+<h3>The stop gate</h3>
+<ul>
+<li>After you say go, we stop only when it is done or blocked on something only you or Woz can give.</li>
+<li>Nothing spends, publishes or posts until you say go. All ads stay drafts.</li>
+<li>Blocked items show in the list below with the exact thing needed. They never silently disappear.</li>
+<li>Every turn is saved under your name, so it joins your Tina account.</li>
+</ul>
+</section>
+
+<div id="play"></div>
+
+<section class="panel" id="blockedPanel">
+<h3>Blocked: only you or Woz can unblock</h3>
+<ul id="blockedList" style="margin:6px 0 0 18px;padding:0"></ul>
+<p id="blockedEmpty" style="color:var(--mut);margin:6px 0 0">Nothing blocked yet.</p>
+<h4 style="margin:14px 0 4px;font:700 14px var(--font-b)">Known blockers from last night</h4>
+<ul style="margin:0 0 0 18px;padding:0;color:var(--mut);font-size:14px">
+<li>Meta pixel and Conversions API on the store (Woz)</li>
+<li>Payment card on the ad account (Woz or you)</li>
+<li>Instagram connected to the Page</li>
+<li>Shopify products still in draft</li>
+<li>Trinity's canon hoodie, and the profanity-looking lettering in one image</li>
+<li>Your real hoodie cost and shipping, for the money math</li>
+</ul>
+</section>
+
+<section class="panel" id="qa">
+<h3>Phone Q&amp;A sheet</h3>
+<p style="color:var(--mut);margin:0 0 8px">We go through these on the call. Type short answers here, then tap Copy and paste them to Claude. Answers stay on this device only.</p>
+<div id="qaList"></div>
+<button class="chip" id="copyQa">Copy my answers</button> <span id="copied" style="color:var(--ok)"></span>
+</section>
+
+<section class="panel">
+<h3>Name this experience</h3>
+<div class="chips" id="names" role="group" aria-label="Pick a name for today"></div>
+</section>
+
+<p class="status">Sound note: a browser plays sound only after someone taps "Turn sound on" once on that device. A cloud assistant has no speaker of its own, so the crack plays on whichever screens have this page open. Teacher links marked "search" open a YouTube search; the Ben Heath, Jon Loomer, Dara Denney and Savannah Sanchez links were gathered last night in Ad School. The tips are Claude's ideas, not guaranteed results.</p>
+</div>
+
+<div id="bar"><div>
+<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700"><span id="gateTxt">Stop gate: closed</span><span id="countTxt"></span></div>
+<div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px"><i id="prog" style="display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--teal));transition:width .3s"></i></div>
 </div></div>
-<div id="gate"><span id="g1">Stop gate: closed. Keep going.</span><span id="g2"></span></div><div id="toast"></div>
+<div id="toasts" aria-live="polite"></div>
+
 <script>
+var DATA={"buckets": [{"key": "plan", "name": "Today's plan and stop gate", "why": "One good plan, then fewer decisions all day.", "pro": "Franklin Covey style: A is a must, B is a should, C is nice. The number is the order inside the letter. Do every A before lunch, and only ever take the first A you see.", "refs": [["Franklin Covey priorities (search)", "https://www.youtube.com/results?search_query=Franklin%20Covey%20A1%20A2%20B1%20priorities%20explained"]]}, {"key": "ads", "name": "HEAL B♥TCH ads", "why": "Pick up at Lesson 1 and the open items from last night. Nothing spends until Alé says go.", "pro": "Creative is the new targeting: test different people and angles, not four copies of one ad. Hands off for 7 days once a test starts. Scale 20 to 30% every 2 to 3 days only if cost per sale holds, judged by total revenue divided by total ad spend.", "refs": [["Ben Heath: Meta ads for beginners", "https://www.youtube.com/watch?v=dAJyqo6wnq4"], ["Jon Loomer: creative diversification", "https://pubcast.jonloomer.com/creative-diversification-is-the-new-targeting/"], ["Dara Denney: 51 creative types", "https://www.youtube.com/watch?v=KmbEjy0UBT8"], ["Savannah Sanchez: 12 formats", "https://motionapp.com/library/talk/12-winning-ad-formats-for-tiktok-and-meta-budget-friendly/"], ["Meta Ad Library (free spy tool)", "https://www.facebook.com/ads/library"], ["Ben Heath (search): scaling", "https://www.youtube.com/results?search_query=Ben%20Heath%20scale%20Facebook%20ads%20budget"]]}, {"key": "vid", "name": "HEAL B♥TCH videos", "why": "One video makes two jobs: a post and an ad.", "pro": "The first 3 seconds decide everything. Put the hook text on the first frame, one idea per video, and remake winners as 3 hook variations. When recording yourself, do not judge takes while recording.", "refs": [["Savannah Sanchez: 200+ ads a week", "https://motionapp.com/library/talk/how-i-make-200-winning-meta-ads-per-week-full-production-process/"], ["Dara Denney: new era of Meta ads", "https://www.youtube.com/watch?v=pMbN-RefgUk"], ["TikTok Creative Center", "https://ads.tiktok.com/business/creativecenter"]]}, {"key": "web", "name": "HEAL B♥TCH website", "why": "A store that works before any ad money touches it.", "pro": "Fit is the top apparel doubt. Put size range, fabric weight, shipping times and returns on every product page. Say each fix in the memo as: page, problem, what good looks like.", "refs": [["Meta Pixel setup (search)", "https://www.youtube.com/results?search_query=Meta%20pixel%20Conversions%20API%20Shopify%20setup%202026"]]}, {"key": "pitch", "name": "Investors and pitch", "why": "Friends with money first, strangers later.", "pro": "One slide, one idea. Lead with the problem and your traction. The 10 slides, 20 minutes, 30-point font rule still holds.", "refs": [["Sequoia pitch deck template (search)", "https://www.youtube.com/results?search_query=Sequoia%20pitch%20deck%20template%20how%20to"], ["Guy Kawasaki 10/20/30 (search)", "https://www.youtube.com/results?search_query=Guy%20Kawasaki%2010%2020%2030%20rule%20pitch"], ["Michael Seibel pitch advice (search)", "https://www.youtube.com/results?search_query=Michael%20Seibel%20how%20to%20pitch%20investors"]]}, {"key": "brain", "name": "Brain, Tina and launches", "why": "Woz's Juicy work: lock yesterday, get Tina talking, prove it is real.", "pro": "For a loop that never ends, use a time box: twenty-two minutes of work, then a breath and a sip of water. No tick without evidence on the verify items.", "refs": []}, {"key": "us", "name": "Us: body, breath, joy", "why": "The work only works if the two of you do.", "pro": "Breathe in 4, hold 4, out 6. Water, food, supplements, a laugh. These count as real tasks.", "refs": []}], "tasks": [{"id": "x1", "o": "alex", "b": "plan", "sub": "Plan", "p": "A1", "t": "Phone Q&A: answer the sheet at the bottom", "tip": "About 15 minutes. Short answers beat perfect ones.", "s": 0, "rec": 0}, {"id": "x2", "o": "alex", "b": "plan", "sub": "Plan", "p": "A1", "t": "Lock the plan and the stop gate in the God brain", "tip": "Claude writes it, reads it back, and says saved only after.", "s": 0, "rec": 0}, {"id": "x3", "o": "woz", "b": "brain", "sub": "Permissions", "p": "A2", "t": "Permissions lock-in: Chrome control in the right session, agent access, attribution", "tip": "Tab groups belong to one session. Lock the setup there.", "s": 0, "rec": 0}, {"id": "x4", "o": "woz", "b": "us", "sub": "Joy", "p": "C", "t": "End of day: music down, voice up ability (talk while music plays)", "tip": "Parked here until the real work is done.", "s": 0, "rec": 0}, {"id": "ads1", "o": "alex", "b": "ads", "sub": "Training", "p": "A1", "t": "Lesson 1: money math with your real hoodie cost and shipping", "tip": "You bring two numbers. Claude brings the calculator.", "s": 0, "rec": 0}, {"id": "ads2", "o": "alex", "b": "ads", "sub": "Training", "p": "A2", "t": "Lessons 2 to 8, one at a time, a joke and a question each", "tip": "Say done and we move on.", "s": 0, "rec": 0}, {"id": "ads3", "o": "alex", "b": "ads", "sub": "Training", "p": "A2", "t": "Lock the Ad Campaign Setup ability", "tip": "", "s": 0, "rec": 0}, {"id": "ads4", "o": "alex", "b": "ads", "sub": "Review", "p": "A2", "t": "Review the 3 draft ads: say go, or fix", "tip": "They stay drafts until you say go.", "s": 0, "rec": 0}, {"id": "a10", "o": "alex", "b": "ads", "sub": "Launch", "p": "B2", "t": "Lock in and launch the ad campaign", "tip": "Needs your go, the pixel, a payment card, Instagram and Shopify products live.", "s": 0, "rec": 0}, {"id": "a4", "o": "alex", "b": "vid", "sub": "First set", "p": "A2", "t": "Make videos, organic and ads, both viral", "tip": "", "s": 0, "rec": 0}, {"id": "vid2", "o": "alex", "b": "vid", "sub": "First set", "p": "A2", "t": "Pick the first girl: Gangster Grandma goes first", "tip": "From the cast list. You can change it.", "s": 0, "rec": 0}, {"id": "vid4", "o": "alex", "b": "vid", "sub": "First set", "p": "A3", "t": "Check every frame against the locked girl and hoodie before showing", "tip": "Willow's back and Trinity's splatter were the known misses.", "s": 0, "rec": 0}, {"id": "a9", "o": "alex", "b": "vid", "sub": "First set", "p": "B1", "t": "Finish the first set of videos and ads", "tip": "", "s": 0, "rec": 0}, {"id": "a5", "o": "alex", "b": "vid", "sub": "Engine", "p": "A3", "t": "Help finish the viral video engine and interface (with Woz)", "tip": "", "s": 0, "rec": 0}, {"id": "a12", "o": "alex", "b": "vid", "sub": "Raw takes", "p": "B1", "t": "Record myself as many times as possible", "tip": "Phone, vertical, window light. Say each line twice, calm and funny.", "s": 0, "rec": 1}, {"id": "a11", "o": "alex", "b": "vid", "sub": "Ongoing", "p": "B2", "t": "Lock in and launch ongoing viral video production", "tip": "", "s": 0, "rec": 0}, {"id": "a6", "o": "alex", "b": "web", "sub": "Memo", "p": "A2", "t": "Record the voice memo: website finishing steps", "tip": "Walk the site once and say every fix out loud.", "s": 0, "rec": 0}, {"id": "a7", "o": "alex", "b": "web", "sub": "Fixes and test", "p": "B1", "t": "Lock in the HEAL B♥TCH website", "tip": "", "s": 0, "rec": 0}, {"id": "a8", "o": "alex", "b": "web", "sub": "Fixes and test", "p": "B1", "t": "Test the website: product pages, size chart, cart, checkout, mobile", "tip": "One real test order on your own phone.", "s": 0, "rec": 0}, {"id": "p1", "o": "alex", "b": "pitch", "sub": "Pitch", "p": "B1", "t": "Write the 10-slide investor pitch outline", "tip": "", "s": 0, "rec": 0}, {"id": "p2", "o": "alex", "b": "pitch", "sub": "Calls", "p": "A2", "t": "Pick the 3 friends with money to call first", "tip": "Tell Claude the names for a 30-second ask each.", "s": 0, "rec": 0}, {"id": "p3", "o": "alex", "b": "pitch", "sub": "Pitch", "p": "B2", "t": "Practice the pitch out loud twice", "tip": "", "s": 0, "rec": 0}, {"id": "a14", "o": "alex", "b": "us", "sub": "Check-ins", "p": "A2", "t": "Check in on Woz every 22 minutes", "tip": "The timer on this page does it.", "s": 0, "rec": 1}, {"id": "a15", "o": "alex", "b": "us", "sub": "Joy", "p": "B1", "t": "Pause and breathe when frustrated", "tip": "", "s": 0, "rec": 1}, {"id": "a16", "o": "alex", "b": "us", "sub": "Joy", "p": "B2", "t": "Laugh all day", "tip": "", "s": 0, "rec": 1}, {"id": "a1", "o": "alex", "b": "us", "sub": "Done", "p": "C", "t": "Put on makeup", "tip": "", "s": 1, "rec": 0}, {"id": "a2", "o": "alex", "b": "us", "sub": "Done", "p": "C", "t": "Make breakfast and supplements", "tip": "", "s": 1, "rec": 0}, {"id": "w1", "o": "woz", "b": "pitch", "sub": "Dr. Joey", "p": "A1", "t": "Dr. Joey's presentation", "tip": "", "s": 0, "rec": 0}, {"id": "w11", "o": "woz", "b": "pitch", "sub": "Calls", "p": "A1", "t": "Call the right humans at the right time: investors, then friends with money", "tip": "", "s": 0, "rec": 0}, {"id": "w2", "o": "woz", "b": "brain", "sub": "Books", "p": "A1", "t": "Lock in yesterday: yesterday's book locked, today's book recording", "tip": "", "s": 0, "rec": 0}, {"id": "w3", "o": "woz", "b": "brain", "sub": "Tina", "p": "A2", "t": "Get Tina talking", "tip": "", "s": 0, "rec": 0}, {"id": "w9", "o": "woz", "b": "brain", "sub": "Verify", "p": "A2", "t": "Verify agent, attribution, permissions, access, accountability, continuity", "tip": "Show proof for each one.", "s": 0, "rec": 0}, {"id": "w10", "o": "woz", "b": "brain", "sub": "Verify", "p": "A3", "t": "Confirm it is all true and real, with proof", "tip": "", "s": 0, "rec": 0}, {"id": "w4", "o": "woz", "b": "brain", "sub": "Tina", "p": "B1", "t": "Lock in the lifestream ability", "tip": "", "s": 0, "rec": 0}, {"id": "w12", "o": "woz", "b": "brain", "sub": "Verify", "p": "B1", "t": "Make sure nothing important is missed", "tip": "", "s": 0, "rec": 0}, {"id": "w5", "o": "woz", "b": "brain", "sub": "Launches", "p": "B2", "t": "Launch HEAL B♥TCH", "tip": "", "s": 0, "rec": 0}, {"id": "w6", "o": "woz", "b": "brain", "sub": "Launches", "p": "B2", "t": "Launch Little Deer", "tip": "", "s": 0, "rec": 0}, {"id": "w7", "o": "woz", "b": "brain", "sub": "Launches", "p": "B2", "t": "Launch Stars & Shade", "tip": "", "s": 0, "rec": 0}, {"id": "w8", "o": "woz", "b": "brain", "sub": "Launches", "p": "B2", "t": "Launch Tina", "tip": "", "s": 0, "rec": 0}, {"id": "w14", "o": "woz", "b": "us", "sub": "Check-ins", "p": "A2", "t": "Supplements and food (Alé feeds Woz)", "tip": "", "s": 0, "rec": 1}, {"id": "w15", "o": "woz", "b": "us", "sub": "Check-ins", "p": "A1", "t": "2:22 PM major check-in: power couple mode", "tip": "", "s": 0, "rec": 0}, {"id": "w13", "o": "woz", "b": "us", "sub": "Joy", "p": "C", "t": "Sing and practice more", "tip": "", "s": 0, "rec": 1}]};
+var NAMES=["Heal Bitch & The Stopgate","Two Humans, One Brain, Zero Excuses","Alex & Woz Buy the Internet (Supervised)","Keep Us In Line: The Musical","Awaken Hard, Spend Smart"];
+var JOKES=["I asked the algorithm what it wanted. It said, 'Creative diversity.' I said, 'Same.'","Break-even ROAS is just math's way of saying 'we need to talk about your hoodie budget.'","An ad budget is like a toddler: tiny, expensive, and it still wants to do everything at 3 a.m.","Our Truth Girls are obviously AI. They also have better boundaries than most of us.","I tried to stay out of the algorithm's way. It sent me a thank-you note and a $5 charge.","Why did the hoodie go viral? It had a great back story.","Scaling 20% every three days: the only kind of growth my sourdough has ever respected.","Your husband checks in every 22 minutes. A golden retriever checks in every 22 seconds. Lower your expectations accordingly.","Pixel installed, card added, Alex says go. That's the whole plot of Act Three.","The three words that scare an ad account: 'Just boost it.'","Awakening is easy. Finding the Business Manager login is the real ego death.","If the first three seconds are boring, the other twelve are just a hostage situation."];
+var WHIPS=["Crack. You don't get to say 'almost done' in this house.","Be a good boy and close the loop.","Fifteen open tabs and you want attention? Finish one, then we'll talk.","Safe word is 'stop gate.' It never works.","That one's for every 'I'll do it after this.'","Somebody's been very naughty with the God DB. Add-only, baby.","Eight tasks, zero finished. I've seen more follow-through in a pixel install.","Crack. The algorithm can wait. I can't.","Ooh, he flinched. Productivity incoming."];
+var Q=["What does one hoodie cost to make, and what does shipping cost you? (Lesson 1 needs it.)","Launch price: $77 holiday kickoff or $111 straight away?","Which Truth Girl goes first? Last night's cast list had Gangster Grandma first.","What are the 5 things the website must pass before you call it locked?","Who are the first 3 friends with money to call, and what do you want from each?","What word should I say when you sound frustrated, so it feels kind and not bossy?","What time windows are best for my check-ins on Woz, and what counts as 'losing it'?","What do you want to do at the 2:22 PM power couple check-in?","What would make today a 10 out of 10 for you?"];
+var db=null,me=null,state={},seen={},first=true,t0=Date.now(),local=[],actx=null,soundOn=false,flt=null,openB={},baseTitle=document.title;
+try{me=localStorage.getItem('awWho')}catch(e){}
+var hp=(location.hash||'').replace('#','').split('&'),h=hp[0],focusT=null;hp.forEach(function(p){if(p.indexOf('task=')==0)focusT=p.slice(5)});if(h=='woz')me='woz';else if(h=='alex')me='alex';
+var NOTES={},openT={},drafts={},goBy={},LIVE={},stick={};
+var FEED='https://cstozxwrwbaufyzbetba.supabase.co/functions/v1/turn-feed',FKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdG96eHdyd2JhdWZ5emJldGJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDU3ODIsImV4cCI6MjExMTI4MTc4Mn0.TkL1G4HqK0dhSGlZ7kBPSgEVtwtNzvtC6ipfVpxTet4',CHAT='session_01PenFWPBxM78MwZmqAiYNcN',LIVE_TASK='x1',LIVE_AFTER=9000004373;
+function $(i){return document.getElementById(i)}
+function nm(w){return w=='woz'?'Woz':(w=='claude'?'Claude':'Alé')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function setMe(w){me=w;flt=null;try{localStorage.setItem('awWho',w)}catch(e){}paint()}
+$('whoA').onclick=function(){setMe('alex')};$('whoW').onclick=function(){setMe('woz')};
+
+function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state=='suspended')actx.resume();return actx}
+function crack(){var c=ac();if(!c)return;var t=c.currentTime;
+var n=Math.floor(c.sampleRate*0.5),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;
+var sw=c.createBufferSource();sw.buffer=b;var bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(600,t);bp.frequency.exponentialRampToValueAtTime(5000,t+0.18);
+var g0=c.createGain();g0.gain.setValueAtTime(0.0001,t);g0.gain.linearRampToValueAtTime(0.35,t+0.16);g0.gain.linearRampToValueAtTime(0.0001,t+0.19);sw.connect(bp).connect(g0).connect(c.destination);sw.start(t);sw.stop(t+0.25);
+var tc=t+0.18,cr=c.createBufferSource();cr.buffer=b;var hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=1500;var g1=c.createGain();g1.gain.setValueAtTime(1,tc);g1.gain.exponentialRampToValueAtTime(0.001,tc+0.14);cr.connect(hp).connect(g1).connect(c.destination);cr.start(tc);cr.stop(tc+0.2);
+var o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(3200,tc);o.frequency.exponentialRampToValueAtTime(120,tc+0.06);var g2=c.createGain();g2.gain.setValueAtTime(0.9,tc);g2.gain.exponentialRampToValueAtTime(0.001,tc+0.08);o.connect(g2).connect(c.destination);o.start(tc);o.stop(tc+0.1);}
+function ding(){var c=ac();if(!c)return;var t=c.currentTime;[880,1318].forEach(function(f,i){var o=c.createOscillator();o.type='sine';o.frequency.value=f;var g=c.createGain();g.gain.setValueAtTime(0.0001,t+i*0.12);g.gain.exponentialRampToValueAtTime(0.25,t+i*0.12+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.12+0.5);o.connect(g).connect(c.destination);o.start(t+i*0.12);o.stop(t+i*0.12+0.55)})}
+$('snd').onclick=function(){soundOn=true;ac();ding();this.textContent='Sound is on';this.setAttribute('aria-pressed','true')};
+
+function toast(txt,big){var d=document.createElement('div');d.className='toast'+(big?' big':'');d.textContent=txt;var t=$('toasts');t.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},big?2600:5200)}
+function shake(){var a=$('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
+function tm(ts){return new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function stamp(){$('sync').textContent='Auto-refresh every 30 seconds · last update '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})}
+function ping(txt){if(document.hidden)document.title='(!) '+txt}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)document.title=baseTitle});
+
+function react(e){
+if(e.kind=='whip'){toast('CRACK',true);if(soundOn)crack();shake();toast(nm(e.from)+': '+e.text);ping('whip')}
+else if(e.kind=='done'){if(soundOn)ding();toast(nm(e.from)+' finished: '+e.text);ping(nm(e.from)+' finished a task')}
+else if(e.kind=='blocked'){toast(nm(e.from)+' is blocked on: '+e.text);ping(nm(e.from)+' is blocked')}
+else if(e.kind=='go'){if(soundOn)ding();toast(nm(e.from)+' pressed GO. The day has started.',true);ping(nm(e.from)+' pressed Go')}
+else if(e.kind=='checkin'){if(soundOn)ding();toast(nm(e.from)+' is checking in on you');ping('check-in')}
+else if(e.kind=='breathe'){toast(nm(e.from)+' says: breathe in 4, hold 4, out 6)'.replace(')',''))}
+else if(e.kind=='cheer'){if(soundOn)ding();toast(nm(e.from)+' says: you are doing great')}}
+function line(e){var f=nm(e.from);if(e.kind=='whip')return f+' cracked the whip';if(e.kind=='done')return f+' finished: '+e.text;if(e.kind=='undo')return f+' reopened: '+e.text;if(e.kind=='blocked')return f+' is blocked: '+e.text;if(e.kind=='go')return f+' pressed GO: day started';if(e.kind=='checkin')return f+' checked in';if(e.kind=='breathe')return f+' sent a breath';if(e.kind=='cheer')return f+' sent a cheer';if(e.kind=='note')return f+' sent a note';return ''}
+function goStat(){var a=[];['alex','woz'].forEach(function(w){if(goBy[w])a.push(nm(w)+' pressed Go at '+tm(goBy[w]))});$('goStat').textContent=a.length?a.join(' · '):'Nobody has pressed Go yet.';$('goBtn').textContent=(me&&goBy[me])?'Day started. Press to re-start':'GO'}
+function feed(list){var ul=$('feed');ul.innerHTML='';var any=false;list.forEach(function(e){if(e.kind=='go'&&(!goBy[e.from]||e.ts>goBy[e.from]))goBy[e.from]=e.ts});goStat();list.slice(0,14).forEach(function(e){var s=line(e);if(!s)return;any=true;var li=document.createElement('li');var t=document.createElement('time');t.textContent=tm(e.ts);li.appendChild(t);li.appendChild(document.createTextNode(s));ul.appendChild(li)});if(!any){var li=document.createElement('li');li.className='status';li.textContent='Nothing yet today.';ul.appendChild(li)}}
+function emit(kind,text){if(!me){toast('Pick Alé or Woz first');return}var e={kind:kind,from:me,text:text||'',ts:Date.now()};var id=e.ts+'-'+Math.floor(Math.random()*1000);seen[id]=1;
+if(db){try{db.collection('events').doc(id).set(e).catch(function(){local.unshift(e);feed(local)})}catch(x){local.unshift(e);feed(local)}}else{local.unshift(e);feed(local)}return e}
+
 const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+var _esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;
  const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
  localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok)throw new Error('http '+r.status);return r.json()}
-const $=id=>document.getElementById(id);
-let LAST='',OPEN=new Set(),D=null,me='',view='',snd=false,firstEv=true,seen=new Set(),goAt=null;
-const NM={alex:'Alé',woz:'Woz'};const nm=x=>NM[x]||x;
-const tm=s=>new Date(s).toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit'});
-$('date').textContent=new Date().toLocaleDateString('en-US',{timeZone:'America/Denver',weekday:'long',month:'short',day:'numeric'})+' · stop gate: no stop time';
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3500)}
-function pop(x,y,ch){for(let i=0;i<8;i++){const e=document.createElement('div');e.className='pop';e.textContent=ch;e.style.left=(x+Math.random()*60-30)+'px';e.style.top=(y+Math.random()*20)+'px';e.style.animationDelay=(i*60)+'ms';document.body.appendChild(e);setTimeout(()=>e.remove(),1400)}}
-let ac;function crack(){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*0.18,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,6);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1200;s.connect(f);f.connect(ac.destination);s.start()}catch(e){}}
-$('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'Sound on':'Sound off';$('snd').classList.toggle('on',snd);crack()};
-const S=t=>t.status==='done'?1:0;
-const mineOf=t=>view==='all'?true:t.owner===view;
-function draw(){const T=D.tasks.filter(mineOf);const open=T.filter(t=>!S(t)&&!t.recurring);
- const nx=open.sort((a,b)=>(a.pri||'Z').localeCompare(b.pri||'Z'))[0];
- $('next').innerHTML=nx?'<small>The next right thing for '+esc(nm(view==='all'?nx.owner:view))+'</small><div style="font-size:1.1rem;font-weight:700;margin:4px 0"><span class="pri '+esc((nx.pri||'')[0])+'">'+esc(nx.pri)+'</span> '+esc(nx.title)+'</div><div class="tip">'+esc(nx.tip||'')+'</div><div style="margin-top:10px"><button id="whip">CRACK the whip</button></div>':'<b>Nothing open here. Breathe.</b>';
- $('board').innerHTML=D.buckets.map(b=>{const bt=T.filter(t=>t.bucket===b.key);if(!bt.length)return'';const dn=bt.filter(S).length;
-  return '<div class="panel b"><h2><span>'+esc(b.name)+'</span><span class="row"><span class="tip">'+dn+'/'+bt.length+'</span><button data-b="'+esc(b.key)+'">Done</button></span></h2><div class="why">'+esc(b.why||'')+'</div><div class="tip">'+esc(b.pro||'')+'</div><div class="bar"><i style="width:'+(dn/bt.length*100)+'%"></i></div>'+
-  bt.map(t=>'<div class="t'+(S(t)?' done':'')+'"><input type="checkbox" data-t="'+esc(t.id)+'" '+(S(t)?'checked':'')+'><div style="flex:1"><div><span class="pri '+esc((t.pri||'')[0])+'">'+esc(t.pri)+'</span> <span class="tt">'+esc(t.title)+'</span> <span class="own">'+esc(nm(t.owner))+'</span>'+(t.recurring?' <span class="own">repeats</span>':'')+'</div><div class="tip">'+esc(t.tip||'')+'</div>'+
-   '<details class="tn" data-t="'+esc(t.id)+'"'+(OPEN.has(t.id)?' open':'')+'><summary>Turns, lessons, rules</summary><div class="tbody tip">'+(t.id==='x1'&&OPEN.has('x1')?'<iframe src="/tina/app/godmodedatabase/task-window/?embed=1"></iframe>':t.id==='x1'?'':'Nothing saved on this task yet.')+'</div></details></div></div>').join('')+'</div>'}).join('');
- const all=D.tasks.filter(mineOf),done=all.filter(S).length;$('g2').textContent=nm(view)+': '+done+' done · '+(all.length-done)+' open';
- document.querySelectorAll('#views button[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===view))}
-function feed(){$('feed').innerHTML=D.events.slice(0,12).map(e=>{const t=D.tasks.find(x=>x.id===e.task_id);const w=nm(e.by_whom);const m={go:' pressed Go',whip:' cracked the whip',cheer:' sent a cheer',breath:' sent a breath',checkin:' checked in',note:' sent a note',done:' finished '+(t?t.title:e.task_id),open:' reopened '+(t?t.title:e.task_id)}[e.status]||e.status;return '<div><span>'+tm(e.at)+'</span>'+esc(w+m)+'</div>'}).join('');
- const g=D.events.find(e=>e.status==='go');$('go').textContent=g?'GO · '+nm(g.by_whom)+' started at '+tm(g.at):'GO'}
-function react(){D.events.slice().reverse().forEach(e=>{if(seen.has(e.id))return;seen.add(e.id);if(firstEv)return;if(e.by_whom===me)return;
- const w=nm(e.by_whom);if(e.status==='whip'){crack();toast(w+' cracked the whip')}else if(e.status==='done'){const t=D.tasks.find(x=>x.id===e.task_id);toast(w+' finished: '+(t?t.title:e.task_id));pop(innerWidth/2,innerHeight/2,'✨')}else if(e.status==='go')toast(w+' pressed Go');else toast(w+' sent a '+e.status)});firstEv=false}
-async function load(){try{const d=await rpc('gm_web_pm_board');if(!d)throw new Error('signin');const j=JSON.stringify(d);if(j===LAST){return}LAST=j;D=d;if(!me){me=d.me==='woz'?'woz':'alex';view=me}react();draw();feed();$('st').hidden=true;$('app').hidden=false}catch(e){if(!D)$('st').innerHTML=e.message==='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not load ('+esc(e.message)+').'}}
-async function ev(task,status,x,y){try{await rpc('gm_web_pm_event',{p_task:task,p_status:status});if(x)pop(x,y,status==='done'?'✨':'❤');await load();if(status==='done'&&task==='x2'){toast('Plan locked. Opening Ad School…');setTimeout(()=>{location.href='/tina/app/godmodedatabase/ad-school/'},1400)}}catch(e){toast('Could not save: '+e.message)}}
-document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.w){view=t.dataset.w;draw();return}
- if(t.id==='notego'){const i=$('note'),v=i.value.trim();if(!v)return;(async()=>{try{await rpc('gm_web_pm_note',{p_text:v});i.value='';toast('Note sent');load()}catch(x){toast('Could not save: '+x.message)}})();return}if(t.id==='go')return ev('_day','go',e.clientX,e.clientY);if(t.id==='whip'){crack();return ev('_day','whip',e.clientX,e.clientY)}
- if(t.dataset&&t.dataset.e)return ev('_day',t.dataset.e,e.clientX,e.clientY);
- if(t.dataset&&t.dataset.b){const ts=D.tasks.filter(x=>x.bucket===t.dataset.b&&mineOf(x)&&!S(x)&&!x.recurring);(async()=>{for(const x of ts)await rpc('gm_web_pm_event',{p_task:x.id,p_status:'done'});pop(e.clientX,e.clientY,'✨');load()})();return}
- if(t.type==='checkbox'&&t.dataset.t){e.preventDefault();const x=D.tasks.find(y=>y.id===t.dataset.t);ev(x.id,S(x)?'open':'done',e.clientX,e.clientY)}});
-document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tn')){d.open?OPEN.add(d.dataset.t):OPEN.delete(d.dataset.t)}if(d.matches&&d.matches('details.tn')&&d.open&&d.dataset.t==='x1'&&!d.querySelector('iframe')){const f=document.createElement('iframe');f.src='/tina/app/godmodedatabase/task-window/?embed=1';d.querySelector('.tbody').appendChild(f)}},true);
-let end=Date.now()+22*60000;setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('timer').textContent='Next check-in on Woz in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)end=Date.now()+22*60000},1000);
-load();setInterval(()=>{if(!document.hidden)load()},5000);
-</script><div class="urlbox" style="margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:.78rem;word-break:break-all"><span style="color:var(--mut)">This page, full link to copy:</span><br><code id="selfurl"></code> <button type="button" id="selfcopy" style="margin-left:6px;border:1px solid var(--line);background:var(--chip);color:var(--txt);border-radius:12px;padding:3px 10px;cursor:pointer">Copy</button></div><script>(function(){var u=location.origin+location.pathname+location.search;var e=document.getElementById('selfurl');e.textContent=u;document.getElementById('selfcopy').onclick=function(){try{navigator.clipboard.writeText(u);this.textContent='Copied'}catch(x){var r=document.createRange();r.selectNode(e);getSelection().removeAllRanges();getSelection().addRange(r);this.textContent='Selected'}}})()</script></body></html>
+
+var KIND={go:'go',whip:'whip',cheer:'cheer',breath:'breathe',checkin:'checkin',done:'done',open:'undo',blocked:'blocked',note:'note'};
+var STAT={go:'go',whip:'whip',cheer:'cheer',breathe:'breath',checkin:'checkin'};
+function ttl(id){var t=TASKS.filter(function(x){return x.id==id})[0];return t?t.t:''}
+var subs={tasks:[],events:[]};var LASTB=null;
+async function tinaLoad(){try{var d=await rpc('gm_web_pm_board');if(!d)return;LASTB=d;
+ if(!me&&d.me){me=d.me=='woz'?'woz':'alex';paint()}
+ var tdocs=d.tasks.map(function(t){return {id:t.id,data:function(){return {s:t.status=='done'?1:(t.status=='blocked'?2:0)}}}});
+ var edocs=d.events.map(function(e){var k=KIND[e.status];if(!k)return null;var tx=(k=='done'||k=='undo'||k=='blocked')?ttl(e.task_id):'';return {id:'t'+e.id,data:function(){return {kind:k,from:e.by_whom=='alexandra'?'alex':e.by_whom,text:tx,ts:Date.parse(e.at)}}}}).filter(Boolean);
+ subs.tasks.forEach(function(f){f({docs:tdocs})});subs.events.forEach(function(f){f({docs:edocs})})}catch(e){$('link').textContent=e.message=='signin'?'Sign in to God Mode first, then reopen this link':'Live link error'}}
+function mkDb(){return {collection:function(n){return {
+ doc:function(id){return {set:function(v){
+  if(n=='tasks'){var st=v.s==1?'done':(v.s==2?'blocked':'open');return rpc('gm_web_pm_event',{p_task:id,p_status:st}).then(tinaLoad)}
+  if(n=='events'){var s2=STAT[v.kind];if(s2)return rpc('gm_web_pm_event',{p_task:'_day',p_status:s2}).then(tinaLoad)}
+  return Promise.resolve()}}},
+ get:function(){return Promise.resolve({docs:(LASTB?LASTB.tasks:[]).map(function(t){return {id:t.id,data:function(){return {s:t.status=='done'?1:(t.status=='blocked'?2:0)}}}})})},
+ orderBy:function(){return this},limit:function(){return this},
+ onSnapshot:function(f){if(subs[n])subs[n].push(f)}}}}}
+setInterval(tinaLoad,8000);
+
+/* tasks */
+var TASKS=DATA.tasks,BK=DATA.buckets;
+function S(t){return state[t.id]!==undefined?state[t.id]:t.s}
+function rank(t){return (t.p.charCodeAt(0)-65)*10+parseInt(t.p.slice(1)||'9',10)}
+function byRank(a,b){return rank(a)-rank(b)}
+function setS(t,v){state[t.id]=v;if(db){try{db.collection('tasks').doc(t.id).set({s:v,by:me||'',ts:Date.now()})}catch(e){}}
+if(v==1)emit('done',t.t);else if(v==2)emit('blocked',t.t);else emit('undo',t.t);paint()}
+function ownerSet(){return flt=='all'?null:flt}
+function filtered(){var o=ownerSet();return TASKS.filter(function(t){return !o||t.o==o})}
+
+function drawFilters(){var f=$('flt');f.innerHTML='';
+var opts=[['alex','Alé'],['woz','Woz'],['all','Everyone']];
+opts.forEach(function(o){var b=document.createElement('button');b.className='chip';b.textContent=o[1];b.setAttribute('aria-pressed',flt==o[0]);b.onclick=function(){flt=o[0];paint()};f.appendChild(b)})}
+
+function drawBoard(){var out='',o=ownerSet();
+BK.forEach(function(b){var ts=TASKS.filter(function(t){return t.b==b.key&&(!o||t.o==o)}).sort(byRank);if(!ts.length)return;
+var d=ts.filter(function(t){return S(t)==1}).length;var subs=[];ts.forEach(function(t){if(subs.indexOf(t.sub)<0)subs.push(t.sub)});
+var op=openB[b.key]!==undefined?openB[b.key]:true;
+out+='<details class="bkt" data-k="'+b.key+'"'+(op?' open':'')+'><summary><span>'+esc(b.name)+'</span><button class="bdone" data-bd="'+b.key+'">Done</button><span class="cnt">'+d+'/'+ts.length+'</span></summary><div class="bar"><i style="width:'+(d/ts.length*100)+'%"></i></div><div class="in"><p style="margin:0 0 4px;color:var(--mut);font-size:14px">'+esc(b.why)+'</p>';
+subs.forEach(function(sb){out+='<div class="sb">'+esc(sb)+'</div>';ts.filter(function(t){return t.sub==sb}).forEach(function(t){var s=S(t);
+out+='<div class="task'+(s==1?' done':'')+(s==2?' blocked':'')+'"><span class="pri p'+t.p[0]+'">'+t.p+'</span><input type="checkbox" id="c_'+t.id+'" data-id="'+t.id+'"'+(s==1?' checked':'')+' aria-label="'+esc(t.t)+'"><div class="t"><label for="c_'+t.id+'"><b>'+esc(t.t)+'</b></label><span class="own">'+nm(t.o)+'</span>'+(t.rec?'<span class="own">repeats</span>':'')+(s==2?' <span style="color:var(--warn);font-size:13px">blocked</span>':'')+(t.tip?'<div class="tip">'+esc(t.tip)+'</div>':'')+notesHtml(t)+'</div><button class="blkb" data-b="'+t.id+'">'+(s==2?'unblock':'blocked')+'</button></div>'})});
+out+='</div></details>'});
+$('board').innerHTML=out||'<p class="status">No tasks in this view.</p>'}
+function notesFor(id){var n=NOTES[id]||[],L=LIVE[id];if(!L||!L.length)return n;var seenT={};L.forEach(function(x){seenT[x.tid]=1});var m=n.filter(function(x){return !(x.tid&&seenT[x.tid])}).concat(L);m.sort(function(a,b){return a.ts-b.ts});return m}
+function notesHtml(t){var n=notesFor(t.id);var op=((openT[t.id]!==undefined?openT[t.id]:t.id=='x1')||focusT==t.id)?' open':'';var h='<details class="tn" data-t="'+t.id+'"'+op+'><summary>Turns, lessons, rules ('+n.length+')</summary><div class="tnb">'+(t.id=='x1'?'<div class="status" style="margin-bottom:6px"><b>Live version, reads every saved turn by itself:</b> <a href="https://sellabish.com/tina/app/godmodedatabase/task-window/" target="_blank" rel="noopener">open the Tina task window</a> · <a href="https://sellabish.com/tina/app/godmodedatabase/ad-school/" target="_blank" rel="noopener">Ad School</a> · <a href="https://sellabish.com/tina/app/godmodedatabase/daily-board/" target="_blank" rel="noopener">daily board</a><br><span style="word-break:break-all;user-select:all">https://sellabish.com/tina/app/godmodedatabase/task-window/?chat=session_01PenFWPBxM78MwZmqAiYNcN</span><br>This box below is a hand-fed copy and can lag.</div>':'')+'<div id="sb_'+t.id+'" style="max-height:280px;overflow:auto" tabindex="0">';
+n.forEach(function(x){h+='<div class="ni"><span class="k '+x.kind+'">'+x.kind+'</span>'+'<b>'+nm(x.by)+'</b> '+esc(x.text)+' <span class="status">'+tm(x.ts)+(x.tid?' · God brain turn #'+x.tid+(x.tn?' (turn '+x.tn+')':''):'')+'</span></div>'});h+='</div>';
+if(!n.length)h+='<div class="status">Nothing saved on this task yet.</div>';
+h+='<select id="nk_'+t.id+'"><option value="turn">Turn</option><option value="lesson">Lesson</option><option value="rule">Rule</option></select><textarea id="nt_'+t.id+'" rows="2" placeholder="What did we say, learn or decide here?" data-nt="'+t.id+'">'+esc(drafts[t.id]||'')+'</textarea><button class="chip" data-na="'+t.id+'">Save to this task</button>';
+h+='<div class="tlink">Own page link: '+esc(location.href.split('#')[0]+'#'+(me=='woz'?'woz':'alex')+'&task='+t.id)+'</div></div></details>';return h}
+function addNote(id){if(!me){toast('Pick Alé or Woz first');return}var ta=$('nt_'+id),k=$('nk_'+id);if(!ta||!ta.value.trim())return;var x={task:id,kind:k.value,text:ta.value.trim(),by:me,ts:Date.now()};ta.value='';drafts[id]='';
+(NOTES[id]=NOTES[id]||[]).push(x);var did=x.ts+'-'+Math.floor(Math.random()*1000);if(db){try{db.collection('tnotes').doc(did).set(x)}catch(e){}}paint()}
+function doneBucket(key){if(!me){toast('Pick Alé or Woz first');return}var o=ownerSet()||me,n=0;TASKS.forEach(function(t){if(t.b==key&&t.o==o&&S(t)==0&&!t.rec){state[t.id]=1;n++;if(db){try{db.collection('tasks').doc(t.id).set({s:1,by:me,ts:Date.now()})}catch(e){}}}});
+var b=BK.filter(function(x){return x.key==key})[0];emit('done','Bucket done: '+(b?b.name:key)+' ('+n+' tasks)');openB[key]=false;
+var nx=null;for(var i=0;i<BK.length;i++){var k2=BK[i].key;if(TASKS.some(function(t){return t.b==k2&&t.o==o&&S(t)==0&&!t.rec})){nx=k2;break}}
+if(nx)openB[nx]=true;paint();if(nx){var d=document.querySelector('details[data-k="'+nx+'"]');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});toast('Next: '+BK.filter(function(x){return x.key==nx})[0].name)}else toast('Every bucket is done. Stop gate open.',true)}
+function tById(id){for(var i=0;i<TASKS.length;i++)if(TASKS[i].id==id)return TASKS[i]}
+$('board').addEventListener('change',function(e){var i=e.target;if(i.dataset&&i.dataset.id){var t=tById(i.dataset.id);if(!me){i.checked=!i.checked;toast('Pick Alé or Woz first');return}setS(t,i.checked?1:0)}});
+$('board').addEventListener('click',function(e){var b=e.target;if(b.dataset&&b.dataset.bd){e.preventDefault();e.stopPropagation();doneBucket(b.dataset.bd);return}if(b.dataset&&b.dataset.na){addNote(b.dataset.na);return}if(b.dataset&&b.dataset.b){var t=tById(b.dataset.b);if(!me){toast('Pick Alé or Woz first');return}setS(t,S(t)==2?0:2)}});
+$('board').addEventListener('toggle',function(e){var d=e.target;if(d.dataset&&d.dataset.k)openB[d.dataset.k]=d.open;if(d.dataset&&d.dataset.t)openT[d.dataset.t]=d.open},true);
+$('board').addEventListener('scroll',function(e){var t=e.target;if(t.id&&t.id.indexOf('sb_')==0){stick[t.id]=(t.scrollHeight-t.scrollTop-t.clientHeight)<40}},true);
+$('board').addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.nt)drafts[t.dataset.nt]=t.value});
+
+function nextTask(){var o=me;if(!o)return null;var a=TASKS.filter(function(t){return t.o==o&&S(t)==0}).sort(byRank);var nr=a.filter(function(t){return !t.rec});return (nr.length?nr:a)[0]||null}
+function drawNext(){var nx=nextTask();$('nextWho').textContent=me?('The next right thing for '+nm(me)):'The next right thing';
+$('nextTitle').textContent=me?(nx?nx.p+': '+nx.t:'Your track is clear. Check the other track.'):'Pick Alé or Woz above';
+$('nextTip').textContent=nx?(nx.tip||''):'';$('doneBtn').disabled=!nx;$('blockBtn').disabled=!nx}
+$('doneBtn').onclick=function(){var nx=nextTask();if(nx)setS(nx,1)};
+$('blockBtn').onclick=function(){var nx=nextTask();if(nx)setS(nx,2)};
+
+function drawBar(){var a=me?TASKS.filter(function(t){return t.o==me}):TASKS;var n=a.length,d=0,bl=0,op=0;a.forEach(function(t){var s=S(t);if(s==1)d++;else if(s==2)bl++;else op++});
+$('prog').style.width=(d/n*100)+'%';$('countTxt').textContent=(me?nm(me)+': ':'Both: ')+d+' done · '+op+' open · '+bl+' blocked';
+$('gateTxt').textContent=op>0?'Stop gate: closed. Keep going.':(bl>0?'Stop gate: only blocked items left':'Stop gate: open. All done.')}
+function drawBlocked(){var li=$('blockedList');li.innerHTML='';var any=false;TASKS.forEach(function(t){if(S(t)==2){any=true;var e=document.createElement('li');e.textContent=nm(t.o)+': '+t.t;li.appendChild(e)}});$('blockedEmpty').style.display=any?'none':'block'}
+function paint(){$('whoA').setAttribute('aria-pressed',me=='alex');$('whoW').setAttribute('aria-pressed',me=='woz');
+if(!flt)flt=me||'all';
+$('whipH').textContent=me=='woz'?'Whip Alé back':'The whip (for Woz)';
+$('t22l').textContent=me=='woz'?'Alé checks on you in':'Check on Woz in';
+drawFilters();drawBoard();drawNext();drawBar();drawBlocked();stickBottom()}
+function stickBottom(){document.querySelectorAll('[id^=sb_]').forEach(function(b){if(stick[b.id]!==false)b.scrollTop=b.scrollHeight})}
+
+$('whipBtn').onclick=function(){var t=WHIPS[Math.floor(Math.random()*WHIPS.length)];$('cap').textContent=t;
+if(!soundOn){soundOn=true;$('snd').textContent='Sound is on'}ac();crack();shake();emit('whip',t)};
+$('goBtn').onclick=function(){if(!me){toast('Pick Alé or Woz first');return}ac();var t=Date.now();goBy[me]=t;goStat();emit('go','');toast('Go. Day started.',true);var f=document.querySelector('.next');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})};
+$('chk').onclick=function(){emit('checkin','');toast('Check-in sent')};
+$('brt').onclick=function(){emit('breathe','');toast('Breath sent')};
+$('cheer').onclick=function(){emit('cheer','');toast('Cheer sent')};
+function cp(w,btn){var u=location.href.split('#')[0]+'#'+w;try{navigator.clipboard.writeText(u).then(function(){$('cpd').textContent='Copied.'},function(){$('cpd').textContent=u})}catch(e){$('cpd').textContent=u}}
+$('cpA').onclick=function(){cp('alex')};$('cpW').onclick=function(){cp('woz')};
+
+/* playbook */
+(function(){var h='';BK.forEach(function(b){if(!b.pro&&!(b.refs&&b.refs.length))return;h+='<section class="panel"><h3>'+esc(b.name)+'</h3>';if(b.pro)h+='<div class="pro"><b>Pro tip.</b> '+esc(b.pro)+'</div>';if(b.refs&&b.refs.length){h+='<div class="refs">';b.refs.forEach(function(r){h+='<a href="'+r[1]+'" target="_blank" rel="noopener">'+esc(r[0])+'</a>'});h+='</div>'}h+='</section>'});$('play').innerHTML=h})();
+
+var NAME=null;try{NAME=localStorage.getItem('aleName1210')}catch(e){}
+var nmw=$('names');NAMES.forEach(function(n){var b=document.createElement('button');b.className='chip';b.textContent=n;b.setAttribute('aria-pressed',NAME==n);b.onclick=function(){NAME=n;try{localStorage.setItem('aleName1210',n)}catch(e){}paintName()};nmw.appendChild(b)});
+function paintName(){[].forEach.call(nmw.children,function(b){b.setAttribute('aria-pressed',b.textContent==NAME)});$('title').textContent=NAME?NAME:'Alé and Woz: the daily project board'}paintName();
+
+var ji=-1;$('jokeBtn').onclick=function(){var k;do{k=Math.floor(Math.random()*JOKES.length)}while(k==ji&&JOKES.length>1);ji=k;$('joke').textContent=JOKES[k]};
+var left=22*60,tmr22=null;
+function fmt(s){var m=Math.floor(s/60),r=s%60;return (m<10?'0':'')+m+':'+(r<10?'0':'')+r}
+function tick(){left--;if(left<=0){left=0;$('t22').textContent='Check now';$('t22').style.color='var(--pink)';return}$('t22').textContent=fmt(left)}
+function start22(){left=22*60;$('t22').style.color='';$('t22').textContent=fmt(left);if(tmr22)clearInterval(tmr22);tmr22=setInterval(tick,1000)}
+$('r22').onclick=start22;start22();
+function t222(){var n=new Date(),t=new Date(n);t.setHours(14,22,0,0);var d=Math.round((t-n)/1000);var el=$('t222');
+if(d<=-600){el.textContent='Done today'}else if(d<=0){el.textContent='Now!'}else{var hh=Math.floor(d/3600),m=Math.floor(d%3600/60);el.textContent=(hh?hh+'h ':'')+m+'m'}}
+t222();setInterval(t222,20000);
+var bp=$('breathPanel'),orb=$('orb'),ot=$('orbTxt'),bt=null;
+$('breathNow').onclick=function(){bp.hidden=false;bp.scrollIntoView({behavior:'smooth',block:'center'})};
+$('breathClose').onclick=function(){bp.hidden=true;stopB()};
+function stopB(){if(bt)clearTimeout(bt);bt=null;orb.style.transform='scale(1)';ot.textContent='Ready'}
+$('breathGo').onclick=function(){stopB();var r=0;
+function cyc(){if(r>=3){ot.textContent='Good';orb.style.transform='scale(1)';return}
+r++;ot.textContent='In';orb.style.transitionDuration='4s';orb.style.transform='scale(1.4)';
+bt=setTimeout(function(){ot.textContent='Hold';bt=setTimeout(function(){ot.textContent='Out';orb.style.transitionDuration='6s';orb.style.transform='scale(1)';bt=setTimeout(cyc,6000)},4000)},4000)}
+cyc()};
+
+var A={};try{A=JSON.parse(localStorage.getItem('aleQA1210')||'{}')}catch(e){}
+var ql=$('qaList');
+Q.forEach(function(q,i){var d=document.createElement('div');d.style.margin='0 0 10px';
+d.innerHTML='<label for="q'+i+'" style="font-weight:700;display:block;margin-bottom:3px">'+(i+1)+'. '+esc(q)+'</label><textarea id="q'+i+'" rows="2" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit"></textarea>';
+var ta=d.querySelector('textarea');ta.value=A[i]||'';ta.addEventListener('input',function(){A[i]=ta.value;try{localStorage.setItem('aleQA1210',JSON.stringify(A))}catch(e){}});ql.appendChild(d)});
+$('copyQa').onclick=function(){var t="Alé's Q&A, Dec 10\n"+Q.map(function(q,i){return (i+1)+'. '+q+'\n   '+(A[i]||'(blank)')}).join('\n');var c=$('copied');
+try{navigator.clipboard.writeText(t).then(function(){c.textContent='Copied. Paste it to Claude.'},function(){c.textContent='Copy blocked. Select the text and copy.'})}catch(e){c.textContent='Copy blocked. Select the text and copy.'}};
+
+paint();
+if(focusT){setTimeout(function(){var e=document.querySelector('details[data-t="'+focusT+'"]');if(e){e.open=true;e.scrollIntoView({block:'center'})}},300)}
+
+async function pollLive(){try{var r=await fetch(FEED+'?chat='+encodeURIComponent(CHAT)+'&after='+LIVE_AFTER,{headers:{'apikey':FKEY,'Authorization':'Bearer '+FKEY}});var d=await r.json();if(!d.rows)return;var arr=d.rows.map(function(x){return {task:LIVE_TASK,kind:'turn',by:String(x.speaker).toLowerCase(),tid:String(x.id),tn:x.turn_no,ts:Date.parse(x.said_at),text:x.words}});var had=(LIVE[LIVE_TASK]||[]).length;LIVE[LIVE_TASK]=arr;if(arr.length!=had&&(!document.activeElement||document.activeElement.tagName!='TEXTAREA'))paint();var l=$('liveStamp');if(l)l.textContent=''}catch(e){}}
+setInterval(pollLive,5000);pollLive();
+function applyTasks(s){s.docs.forEach(function(d){var v=d.data();if(v&&v.s!==undefined)state[d.id]=v.s})}
+function syncNow(){if(!db){paint();return}try{var p=db.collection('tasks').get();if(p&&p.then)p.then(function(s){applyTasks(s);if(!document.activeElement||document.activeElement.tagName!='TEXTAREA')paint();stamp()}).catch(function(){})}catch(e){}}
+setInterval(syncNow,30000);
+
+(async function(){try{
+db=mkDb();tinaLoad();
+if(!db){$('link').textContent='Live link off: this screen only';return}
+$('link').textContent='Live link on';
+var tmr=setTimeout(function(){$('link').textContent='Live link slow: still trying'},10000);
+db.collection('tasks').onSnapshot(function(s){clearTimeout(tmr);applyTasks(s);if(!document.activeElement||document.activeElement.tagName!='TEXTAREA')paint();stamp()},function(){});
+db.collection('tnotes').orderBy('ts','desc').limit(300).onSnapshot(function(s){var m={};s.docs.forEach(function(d){var v=d.data();if(v&&v.task)(m[v.task]=m[v.task]||[]).push(v)});Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.ts-b.ts})});NOTES=m;if(!document.activeElement||document.activeElement.tagName!='TEXTAREA')paint()},function(){});
+db.collection('events').orderBy('ts','desc').limit(40).onSnapshot(function(s){clearTimeout(tmr);var list=[];s.docs.forEach(function(d){var v=d.data();if(!v)return;list.push(v);if(!seen[d.id]){seen[d.id]=1;if(!first&&v.ts>t0-3000&&v.from!==me)react(v)}});first=false;feed(list);stamp()},function(){$('link').textContent='Live link error: this screen only'});
+}catch(e){$('link').textContent='Live link off: this screen only'}})();
+$('noteGo').onclick=function(){var v=$('noteTx').value.trim();if(!v)return;rpc('gm_web_pm_note',{p_text:v}).then(function(){$('noteTx').value='';toast('Note sent');tinaLoad()}).catch(function(e){toast('Could not save: '+e.message)})};
+(function(){var d=document.createElement('div');d.className='panel';d.innerHTML='<small class="status">This page, full link to copy</small><br><code id="selfurl" style="word-break:break-all"></code> <button class="chip" id="selfcopy">Copy</button>';document.querySelector('#boardCard').parentNode.insertBefore(d,document.querySelector('#boardCard'));$('selfurl').textContent=location.href;$('selfcopy').onclick=function(){try{navigator.clipboard.writeText(location.href);$('selfcopy').textContent='Copied'}catch(e){}}})();
+</script>
+</body>
+</html>
