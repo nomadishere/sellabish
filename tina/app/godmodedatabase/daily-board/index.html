@@ -108,10 +108,11 @@ h2{font:800 19px var(--font-d);margin:0 0 6px}
 .shake{animation:shake .5s ease-in-out}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--teal);padding:10px 16px;z-index:10}
 #bar>div{max-width:880px;margin:0 auto}
-@keyframes slide{to{background-position:200% 0}}.go .gostat,.go h2{color:#fff}</style>
+@keyframes slide{to{background-position:200% 0}}.go .gostat,.go h2{color:#fff}.topl{text-decoration:none;background:var(--pink);color:#fff;border-radius:20px;padding:8px 18px;font-weight:700}.conf{position:fixed;top:-14px;z-index:60;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}</style>
 </head>
 <body>
 <div class="wrap" id="app">
+<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 6px"><a class="btn topl" href="/tina/app/godmodedatabase/ad-school/">Ad School</a><a class="btn topl" href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN">All turns</a></div>
 <p class="status" style="color:var(--teal);font-weight:700;margin:0">Thursday, Dec 10 · stop gate: no stop time</p>
 <h1 id="title">Alé and Woz: the daily project board</h1>
 <p class="sub">Your tasks, your partner's tasks, one stop gate. Tick something and the other screen pops up. Heal, bitch.</p>
@@ -140,7 +141,7 @@ h2{font:800 19px var(--font-d);margin:0 0 6px}
 <button class="btn" id="cheer">Send a cheer</button>
 </div>
 <div class="act"><input id="noteTx" placeholder="Send a note…" maxlength="500" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:0;font:inherit;color:#2a1a22;background:#fff"><button class="btn" id="noteGo">Send</button></div>
-<div class="act" style="margin-top:10px"><a href="/tina/app/godmodedatabase/ad-school/" style="color:#fff;font-weight:700">Ad School</a><a href="/tina/app/godmodedatabase/stream/?chat=session_01PenFWPBxM78MwZmqAiYNcN" style="color:#fff;font-weight:700">All turns</a></div>
+
 </section>
 
 <section class="card">
@@ -282,6 +283,8 @@ async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.
  localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
 async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok)throw new Error('http '+r.status);return r.json()}
 
+function confetti(){var C=['#d8336f','#ff7aa8','#2ec4c0','#0e9693','#ffd24a','#fff'];for(var i=0;i<110;i++){var e=document.createElement('i');e.className='conf';var w=6+Math.random()*7;e.style.cssText='left:'+(Math.random()*100)+'vw;width:'+w+'px;height:'+(w*(Math.random()<.5?1:.4))+'px;background:'+C[i%C.length]+';--dx:'+((Math.random()-.5)*240)+'px;--r:'+(Math.random()*900)+'deg;animation-duration:'+(1.6+Math.random()*1.8)+'s;animation-delay:'+(Math.random()*.5)+'s';document.body.appendChild(e);setTimeout(function(x){x.remove()},4200,e)}}
+var PREV=null;
 var KIND={go:'go',whip:'whip',cheer:'cheer',breath:'breathe',checkin:'checkin',done:'done',open:'undo',blocked:'blocked',note:'note'};
 var STAT={go:'go',whip:'whip',cheer:'cheer',breathe:'breath',checkin:'checkin'};
 function ttl(id){var t=TASKS.filter(function(x){return x.id==id})[0];return t?t.t:''}
@@ -290,10 +293,10 @@ async function tinaLoad(){try{var d=await rpc('gm_web_pm_board');if(!d)return;LA
  if(!me&&d.me){me=d.me=='woz'?'woz':'alex';paint()}
  var tdocs=d.tasks.map(function(t){return {id:t.id,data:function(){return {s:t.status=='done'?1:(t.status=='blocked'?2:0)}}}});
  var edocs=d.events.map(function(e){var k=KIND[e.status];if(!k)return null;var tx=(k=='done'||k=='undo'||k=='blocked')?ttl(e.task_id):'';return {id:'t'+e.id,data:function(){return {kind:k,from:e.by_whom=='alexandra'?'alex':e.by_whom,text:tx,ts:Date.parse(e.at)}}}}).filter(Boolean);
- subs.tasks.forEach(function(f){f({docs:tdocs})});subs.events.forEach(function(f){f({docs:edocs})})}catch(e){$('link').textContent=e.message=='signin'?'Sign in to God Mode first, then reopen this link':'Live link error'}}
+ var cur={};d.tasks.forEach(function(t){cur[t.id]=t.status});if(PREV){var nd=d.tasks.some(function(t){return t.status=='done'&&PREV[t.id]!='done'});if(nd){confetti();if(window.soundOn&&typeof ding=='function')ding()}}PREV=cur;subs.tasks.forEach(function(f){f({docs:tdocs})});subs.events.forEach(function(f){f({docs:edocs})})}catch(e){$('link').textContent=e.message=='signin'?'Sign in to God Mode first, then reopen this link':'Live link error'}}
 function mkDb(){return {collection:function(n){return {
  doc:function(id){return {set:function(v){
-  if(n=='tasks'){var st=v.s==1?'done':(v.s==2?'blocked':'open');return rpc('gm_web_pm_event',{p_task:id,p_status:st}).then(tinaLoad)}
+  if(n=='tasks'){var st=v.s==1?'done':(v.s==2?'blocked':'open');if(st=='done'&&id=='x2'){toast('Plan locked. Opening Ad School…',true);setTimeout(function(){location.href='/tina/app/godmodedatabase/ad-school/'},1800)}return rpc('gm_web_pm_event',{p_task:id,p_status:st}).then(tinaLoad)}
   if(n=='events'){var s2=STAT[v.kind];if(s2)return rpc('gm_web_pm_event',{p_task:'_day',p_status:s2}).then(tinaLoad)}
   return Promise.resolve()}}},
  get:function(){return Promise.resolve({docs:(LASTB?LASTB.tasks:[]).map(function(t){return {id:t.id,data:function(){return {s:t.status=='done'?1:(t.status=='blocked'?2:0)}}}})})},
