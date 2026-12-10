@@ -1,0 +1,105 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tina: task window</title>
+<style>
+:root{--pink:#ff6fb5;--blue:#5cc8ff;--gold:#e8c46a;--bg:#0b0a14;--card:#14122a;--line:#3a2f63;--txt:#f3eefc;--mut:#a79fc4}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+body{display:flex;flex-direction:column}
+#bar{flex:none;background:#0b0a14ee;border-bottom:1px solid var(--line);padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.8rem;color:var(--mut);position:relative}
+#bar::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:sweep 4.5s linear infinite}
+@keyframes sweep{from{left:-30%}to{left:100%}}
+#bar b{color:var(--blue)}#bar h1{margin:0;font-size:.95rem;color:var(--txt);font-weight:600}
+#dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fff9a;margin-right:6px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+#wrap{flex:1;display:flex;min-height:0;gap:14px;padding:12px;max-width:1180px;width:100%;margin:0 auto}
+#win{flex:1.6;min-width:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#win header{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:.85rem}
+#win header span{color:var(--mut)}
+#scroll{flex:1;overflow:auto;padding:12px;scroll-behavior:auto}
+#top{color:var(--mut);text-align:center;font-size:.78rem;padding:6px}
+.m{border-radius:14px;padding:9px 12px;margin:0 0 8px;max-width:92%;line-height:1.45;font-size:.93rem;white-space:pre-wrap;overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 90px}
+.m small{display:block;color:var(--mut);font-size:.7rem;margin-bottom:3px}.m small a{color:var(--mut)}
+.alex{background:#2a1530;border:1px solid #8f2e66;margin-right:auto}.woz{background:#16213d;border:1px solid #2e5a8f;margin-left:auto}.claude{background:#102a26;border:1px solid #0e9693;margin-left:auto}.other{background:#241f3d;border:1px solid var(--line);margin-right:auto}
+.m.new{animation:land .7s cubic-bezier(.2,.9,.2,1) both}
+@keyframes land{0%{opacity:0;transform:translateY(22px) scale(.97);box-shadow:0 0 0 0 #e8c46a}60%{box-shadow:0 0 22px 2px #e8c46a88}100%{opacity:1;transform:none;box-shadow:0 0 0 0 #e8c46a00}}
+a{color:var(--blue)}
+#pill{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pink);color:#0b0a14;font-weight:700;border:0;border-radius:20px;padding:9px 16px;display:none;z-index:5;animation:pulse 1.6s infinite}
+#side{flex:1;min-width:240px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:.88rem;line-height:1.5}
+.card h2{margin:0 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.card a.btn{display:inline-block;margin:3px 6px 3px 0;padding:6px 12px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--txt);background:#1c1838;transition:transform .15s,border-color .15s}
+.card a.btn:hover{transform:translateY(-2px);border-color:var(--pink)}
+.lv{display:flex;gap:6px;flex-wrap:wrap}.lv span{padding:4px 10px;border-radius:999px;border:1px dashed var(--line);color:var(--mut);font-size:.78rem}
+.lv span.on{border-style:solid;border-color:var(--gold);color:var(--gold)}
+.mut{color:var(--mut)}
+@media(max-width:760px){#wrap{flex-direction:column;overflow:auto}#win{min-height:70vh;flex:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body>
+<div id="bar"><h1 id="ttl">Task window</h1><span><span id="dot"></span><b id="b1">Live</b> <span id="b2"></span></span></div>
+<div id="wrap">
+ <section id="win"><header><b id="wt">Turns, lessons, rules</b><span id="wc"></span></header><div id="scroll" style="position:relative"><p id="st" role="status" class="mut">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p></div><button id="pill" type="button">New turn ↓</button></section>
+ <aside id="side">
+  <div class="card"><h2>The book</h2><div class="lv" id="lv"><span class="on">L0 turns</span><span>L1</span><span>L2</span><span>L3</span><span>L4</span><span>L5</span><span>L6</span></div><p class="mut" style="margin:8px 0 0">L0 is every turn, word for word, in the window. L1 to L6 are story summaries, small to big. They are written when Done is pressed, from real content only, and each links up to the bigger book and down to its turns.</p><p id="l0"></p></div>
+  <div class="card"><h2>Lessons learned</h2><p class="mut" style="margin:0">Humans: <span id="lh">written on Done</span><br>Agents: <span id="la">written on Done</span><br>Upgrades and abilities: <span id="lu">written on Done</span></p></div>
+  <div class="card"><h2>Links</h2><div id="links"></div></div>
+ </aside>
+</div>
+<script>
+// Task window (Alex and Justin, Dec 10 2026): every saved turn of one chat, newest at the bottom, grows every 5 seconds with a landing animation,
+// scrolls back forever (older batches fetched ahead). Links: every URL, ability/rule/doc N, and everything found in the turns appears in the Links card.
+// Options: ?chat=<chat_ref> (default: the Alex day plan chat), ?title=...
+const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q=new URLSearchParams(location.search);
+const chat=q.get('chat')||'session_01PenFWPBxM78MwZmqAiYNcN';
+const BOARD='https://claude.ai/artifact/NgZ48nEyN1uUPAPQLhDH2X',T='/tina/app/godmodedatabase/thing/',TB='/tina/app/godmodedatabase/table/?name=';
+document.getElementById('ttl').textContent=q.get('title')||'Alex day plan: phone Q&A, turns, lessons, rules';
+async function tok(){try{const s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;if(!s.r)return null;
+ const r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;const n=await r.json();
+ localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(n,b){const t=await tok();if(!t)throw new Error('signin');const r=await fetch(O+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('http '+r.status);return r.json()}
+function short(u){try{const x=new URL(u),h=x.hostname.replace(/^www\./,'');if(h==='claude.ai')return x.pathname.startsWith('/artifact/')?'Claude artifact':x.pathname.startsWith('/chat/')?'Claude chat':'claude.ai';if(h==='github.com'){const p=x.pathname.split('/').filter(Boolean);return 'GitHub '+(p[1]||p[0]||'')}return h+x.pathname.replace(/\/$/,'')}catch(e){return 'link'}}
+const found=new Map();
+function addFound(label,href){if(!found.has(href)){found.set(href,label);renderLinks()}}
+function renderLinks(){const el=document.getElementById('links');const base=[['Board (artifact)',BOARD],['Line bank, live',TB+'mini.v_comm_engine'],['Rule 100022: communication engine',T+'?kind=rule&id=100022'],['Rule 100024: task window and book',T+'?kind=rule&id=100024'],['Ability 10039: silent self-rating',T+'?kind=ability&id=10039'],['All turns, stream',"/tina/app/godmodedatabase/stream/?chat="+encodeURIComponent(chat)]];
+ el.innerHTML=base.concat([...found].map(([h,l])=>[l,h])).map(([l,h])=>'<a class="btn" href="'+esc(h)+'">'+esc(l)+'</a>').join('')}
+function linkW(w){let x=esc(w);
+ x=x.replace(/https?:\/\/[^\s<)]+/g,m=>{const u=m.replace(/&amp;/g,'&');const l=short(u);addFound(l,u);return '<a href="'+esc(u)+'">'+esc(l)+'</a>'});
+ x=x.replace(/\b(ability|rule|doc) (\d{1,6})\b/gi,(m,k,n)=>{const h=T+'?kind='+k.toLowerCase()+'&id='+n;addFound(k+' '+n,h);return '<a href="'+h+'">'+m+'</a>'});return x}
+const mt=s=>new Date(s).toLocaleString('en-US',{timeZone:'America/Denver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+let sc,list,topEl,all=[],oldest=null,newest=null,seen=new Set(),loaded=0,total=null,atStart=false,pre=null,loadingOld=false,updated=null,pinned=true;
+const BATCH=100,POLL=5000;
+const key=r=>r.chat_ref+'|'+r.turn_no+'|'+r.said_at+'|'+r.speaker+'|'+String(r.words).slice(0,80);
+const cur=r=>({p_at:r.said_at,p_ref:r.chat_ref,p_turn:r.turn_no});
+function node(r,isNew){const d=document.createElement('div');const sp=String(r.speaker||'');const cl=/^alex$/i.test(sp)?'alex':/^woz$/i.test(sp)?'woz':/^claude$/i.test(sp)?'claude':'other';
+ d.className='m '+cl+(isNew?' new':'');
+ d.innerHTML='<small>'+esc(mt(r.said_at))+' MT · <b>'+esc(sp)+'</b> · God brain turn '+esc(r.turn_no)+(r.id?' #'+esc(r.id):'')+'</small>'+linkW(r.words);return d}
+function fresh(rows){return rows.filter(r=>{const k=key(r);if(seen.has(k))return false;seen.add(k);return true})}
+function bar(){document.getElementById('wc').textContent=loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' turns';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
+function toBottom(){sc.scrollTop=sc.scrollHeight}
+function nearBottom(){return sc.scrollHeight-sc.scrollTop-sc.clientHeight<160}
+const fetchOld=()=>rpc('gm_web_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:null},oldest?cur(oldest):{}));
+async function older(){if(loadingOld||atStart)return;loadingOld=true;
+ try{const d=await(pre||fetchOld());pre=null;if(total==null)total=d.total;
+  if(!d.rows.length){atStart=true;topEl.textContent='Beginning of the record.';loadingOld=false;bar();return}
+  oldest=d.rows[d.rows.length-1];const rows=fresh(d.rows).reverse();all.unshift(...rows);
+  const h0=sc.scrollHeight,y0=sc.scrollTop;const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r,false)));list.insertBefore(f,list.firstChild);
+  sc.scrollTop=y0+(sc.scrollHeight-h0);loaded+=rows.length;bar();pre=fetchOld().catch(()=>null)}
+ catch(e){topEl.textContent='Could not load older ('+esc(e.message)+'). Scroll up to retry.'}
+ loadingOld=false}
+async function poll(){if(document.hidden||!newest)return;
+ try{const d=await rpc('gm_web_stream',Object.assign({p_dir:'after',p_limit:BATCH,p_chat:chat,p_source:null},cur(newest)));updated=new Date();
+  if(d.rows.length){newest=d.rows[d.rows.length-1];const stick=nearBottom();const rows=fresh(d.rows);all.push(...rows);const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r,true)));list.appendChild(f);loaded+=rows.length;
+   if(total!=null)total+=rows.length;if(stick)toBottom();else document.getElementById('pill').style.display='block'}
+  bar()}catch(e){}}
+async function go(){const st=document.getElementById('st');renderLinks();
+ let d;try{d=await rpc('gm_web_stream',{p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:null})}catch(e){st.innerHTML=e.message==='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not read it ('+esc(e.message)+').';return}
+ sc=document.getElementById('scroll');sc.innerHTML='<div id="top"></div><div id="list"></div>';list=document.getElementById('list');topEl=document.getElementById('top');
+ total=d.total;if(!d.rows.length){topEl.textContent='Nothing saved here yet.';return}
+ oldest=d.rows[d.rows.length-1];newest=d.rows[0];const rows=fresh(d.rows).reverse();all=rows.slice();rows.forEach(r=>list.appendChild(node(r,false)));loaded=rows.length;updated=new Date();bar();
+ toBottom();setTimeout(toBottom,300);pre=fetchOld().catch(()=>null);
+ new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))older()},{root:sc,rootMargin:'2500px 0px 0px 0px'}).observe(topEl);
+ sc.addEventListener('scroll',()=>{if(sc.scrollTop<2500)older();if(nearBottom())document.getElementById('pill').style.display='none'},{passive:true});
+ document.getElementById('pill').onclick=()=>{sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'})};
+ setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
+document.getElementById('l0').innerHTML='<a class="btn" style="display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none" href="/tina/app/godmodedatabase/stream/?chat='+encodeURIComponent(chat)+'">L0: every turn, word for word</a>';
+go();
+</script></body></html>
