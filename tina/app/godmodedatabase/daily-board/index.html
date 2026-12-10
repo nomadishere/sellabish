@@ -1,30 +1,38 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tina: Alé and Woz, the daily project board</title>
 <style>
-:root{--pink:#ff6fb5;--blue:#5cc8ff;--gold:#e8c46a;--bg:#0b0a14;--card:#14122a;--line:#3a2f63;--txt:#f3eefc;--mut:#a79fc4;--ok:#5fff9a}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+:root{--pink:#d8336f;--blue:#0e9693;--gold:#0e9693;--bg:#fff6fa;--card:#ffffff;--line:#f1cfdd;--txt:#2a1a22;--mut:#745f69;--ok:#13805a;--chip:#fde3ee;--font-d:"Bricolage Grotesque",system-ui,sans-serif;--font-b:"DM Sans",system-ui,sans-serif}@media (prefers-color-scheme:dark){:root{--pink:#ff6fa0;--blue:#3fd0cc;--gold:#3fd0cc;--bg:#1a1116;--card:#26181f;--line:#4a2d39;--txt:#fbeef3;--mut:#c9afba;--ok:#5ee0ab;--chip:#3b1f2b}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--font-b)}
 body{padding-bottom:70px}#wrap{max-width:860px;margin:0 auto;padding:14px}
-h1{margin:6px 0 2px;font-size:1.5rem;background:linear-gradient(90deg,var(--pink),var(--gold));-webkit-background-clip:text;color:transparent}
+h1{margin:6px 0 2px;font:800 clamp(26px,6vw,38px)/1.05 var(--font-d);color:var(--pink)}
 .sub{color:var(--mut);font-size:.85rem;margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.chip{font:inherit;background:#1c1838;color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:transform .15s,border-color .15s}
+button,.chip{font:inherit;background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:transform .15s,border-color .15s}
 button:hover{transform:translateY(-2px);border-color:var(--pink)}button.on{border-color:var(--gold);color:var(--gold)}
-.big{width:100%;padding:16px;font-size:1.3rem;font-weight:800;border-radius:16px;border:0;color:#0b0a14;background:linear-gradient(90deg,var(--pink),var(--gold),var(--blue));background-size:200% 100%;animation:slide 6s linear infinite}
+.big{width:100%;padding:16px;font-size:1.3rem;font-weight:800;border-radius:16px;border:0;color:#fff;background:linear-gradient(135deg,var(--pink),#8a2be2,var(--pink));background-size:200% 100%;animation:slide 6s linear infinite;font-family:var(--font-d)}
 @keyframes slide{to{background-position:200% 0}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
 .next{border-color:var(--gold);box-shadow:0 0 0 0 #e8c46a55;animation:glow 3s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 22px 2px #e8c46a44}}
 .next small{color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
 .b h2{margin:0;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center;gap:8px}.b .why{color:var(--mut);font-size:.82rem;margin:2px 0 8px}
-.bar{height:6px;background:#241f3d;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--ok));transition:width .6s}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--ok));transition:width .6s}
 .t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}.t.done .tt{text-decoration:line-through;color:var(--mut)}
-.pri{font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--pink);color:#0b0a14}.pri.B{background:var(--blue)}.pri.C{background:var(--mut)}
+.pri{font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--pink);color:#fff}.pri.B{background:var(--blue)}.pri.C{background:var(--mut)}
 .own{font-size:.68rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);margin-top:2px}.tip{color:var(--mut);font-size:.8rem}
 details.tn summary{cursor:pointer;color:var(--blue);font-size:.82rem;margin-top:4px}details.tn iframe{width:100%;height:420px;border:1px solid var(--line);border-radius:12px;margin-top:6px;background:var(--bg)}
 .feed div{padding:3px 0;border-bottom:1px dashed var(--line);font-size:.85rem}.feed span{color:var(--mut);margin-right:8px}
-#gate{position:fixed;left:0;right:0;bottom:0;background:#0b0a14f2;border-top:2px solid var(--gold);padding:8px 14px;display:flex;justify-content:space-between;gap:10px;font-size:.85rem;z-index:5}
-#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-80px);background:var(--pink);color:#0b0a14;font-weight:800;padding:10px 18px;border-radius:14px;transition:transform .4s cubic-bezier(.2,1.4,.4,1);z-index:9}#toast.show{transform:translate(-50%,0)}
+#gate{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--gold);padding:8px 14px;display:flex;justify-content:space-between;gap:10px;font-size:.85rem;z-index:5}
+#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-80px);background:var(--pink);color:#fff;font-weight:800;padding:10px 18px;border-radius:14px;transition:transform .4s cubic-bezier(.2,1.4,.4,1);z-index:9}#toast.show{transform:translate(-50%,0)}
 .pop{position:fixed;pointer-events:none;font-size:1.4rem;animation:rise 1s ease-out forwards;z-index:8}@keyframes rise{to{transform:translateY(-120px) rotate(40deg);opacity:0}}
 a{color:var(--blue)}#st{color:var(--mut)}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="wrap">
+
+.panel:has(#whip){background:linear-gradient(135deg,var(--pink),#8a2be2);border:0;color:#fff}.panel:has(#whip) a{color:#fff!important;text-decoration:underline}
+.panel:has(#whip) button{background:#fff;color:#2a1a22;border-color:#fff;font-weight:700}
+.panel.next{background:linear-gradient(135deg,#0e9693,#2b6fd6);border:0;color:#fff;box-shadow:none;animation:none}.panel.next small{color:#fff;opacity:.9}
+.panel.next button{background:#fff;color:#2a1a22;border:0;font-weight:700}.panel.next *{color:inherit}.panel.next button{color:#2a1a22}
+.b h2,.panel h2{font-family:var(--font-d)}.panel b{font-family:var(--font-d)}
+.pri{color:#fff}.pri.B{background:var(--blue)}#toast{color:#fff}
+button.on{border-color:var(--pink);background:var(--pink);color:#fff}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body><div id="wrap">
 <div class="row" style="justify-content:space-between"><div><h1>Alé and Woz: the daily project board</h1><div class="sub" id="date"></div></div><div class="row" id="views"><button data-w="alex">Alé</button><button data-w="woz">Woz</button><button data-w="all">Everyone</button><button id="snd">Sound off</button></div></div>
 <p id="st">Checking your God Mode session… <a href="/tina/app/godmodedatabase/">Open God Mode to sign in</a></p>
 <div id="app" hidden>
@@ -77,4 +85,4 @@ document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.w
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tn')){d.open?OPEN.add(d.dataset.t):OPEN.delete(d.dataset.t)}if(d.matches&&d.matches('details.tn')&&d.open&&d.dataset.t==='x1'&&!d.querySelector('iframe')){const f=document.createElement('iframe');f.src='/tina/app/godmodedatabase/task-window/?embed=1';d.querySelector('.tbody').appendChild(f)}},true);
 let end=Date.now()+22*60000;setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('timer').textContent='Next check-in on Woz in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)end=Date.now()+22*60000},1000);
 load();setInterval(()=>{if(!document.hidden)load()},5000);
-</script><div class="urlbox" style="margin-top:10px;padding:8px 10px;border:1px dashed #3a2f63;border-radius:10px;font-size:.78rem;word-break:break-all"><span style="color:#a79fc4">This page, full link to copy:</span><br><code id="selfurl"></code> <button type="button" id="selfcopy" style="margin-left:6px;border:1px solid #3a2f63;background:#1c1838;color:#f3eefc;border-radius:12px;padding:3px 10px;cursor:pointer">Copy</button></div><script>(function(){var u=location.origin+location.pathname+location.search;var e=document.getElementById('selfurl');e.textContent=u;document.getElementById('selfcopy').onclick=function(){try{navigator.clipboard.writeText(u);this.textContent='Copied'}catch(x){var r=document.createRange();r.selectNode(e);getSelection().removeAllRanges();getSelection().addRange(r);this.textContent='Selected'}}})()</script></body></html>
+</script><div class="urlbox" style="margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:.78rem;word-break:break-all"><span style="color:var(--mut)">This page, full link to copy:</span><br><code id="selfurl"></code> <button type="button" id="selfcopy" style="margin-left:6px;border:1px solid var(--line);background:var(--chip);color:var(--txt);border-radius:12px;padding:3px 10px;cursor:pointer">Copy</button></div><script>(function(){var u=location.origin+location.pathname+location.search;var e=document.getElementById('selfurl');e.textContent=u;document.getElementById('selfcopy').onclick=function(){try{navigator.clipboard.writeText(u);this.textContent='Copied'}catch(x){var r=document.createRange();r.selectNode(e);getSelection().removeAllRanges();getSelection().addRange(r);this.textContent='Selected'}}})()</script></body></html>
