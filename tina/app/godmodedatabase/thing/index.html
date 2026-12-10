@@ -41,7 +41,7 @@ async function go(){
  const st=document.getElementById('st'),main=document.getElementById('m');
  if(!kind||!id){
   const KM={ability:'ability',abilities:'ability',rule:'rule',rules:'rule',doc:'doc',document:'doc',documents:'doc',moment:'moment',moments:'moment',experience:'experience',experiences:'experience',engine:'engine',engines:'engine',book:'book',books:'book'};
-  const qq=(q.get('q')||'').trim();
+  const qq=(q.get('q')||'').trim().replace(/^(hey,?\s+)?(tina,?\s+)?(show\s+me|thing\s+viewer)[\s,:]+/i,'');
   const tb=['docs','abilities','rules','turns_unique','turns','agent_wins','chat_link_map','ability_links'];
   const box='<form id="f" style="display:flex;gap:8px;margin:0 0 14px"><input id="n" value="'+esc(qq)+'" placeholder="ability 10038, rule display, doc archive, moment, book, nickname" style="flex:1;padding:12px;border-radius:12px;background:#14122a;color:#f3eefc;border:1px solid #3a2f63"><button style="padding:12px 16px;border-radius:12px;border:0;background:#ff6fb5;color:#0b0a14;font-weight:700">Open</button></form>';
   const wire=()=>{document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=document.getElementById('n').value.trim();if(v)location.href=T+'?q='+encodeURIComponent(v)}};
