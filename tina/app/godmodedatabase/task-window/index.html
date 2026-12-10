@@ -37,6 +37,7 @@ body.plain .m{background:none;border:0;max-width:100%;border-bottom:1px solid va
 .mut{color:var(--mut)}
 @media(max-width:760px){#wrap{flex-direction:column;overflow:auto}#win{min-height:70vh;flex:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body.embed #bar,body.embed #side{display:none}body.embed #wrap{padding:0;max-width:none}body.embed #win{border-radius:0;border:0}
 </style><script src="/tina/app/style/tina-style-v2.js" defer></script></head><body>
 <div id="bar"><h1 id="ttl">Task window</h1><span><span id="dot"></span><b id="b1">Live</b> <span id="b2"></span></span></div>
 <div id="wrap">
@@ -53,7 +54,7 @@ body.plain .m{background:none;border:0;max-width:100%;border-bottom:1px solid va
 // Options: ?chat=<chat_ref> (default: the Alex day plan chat), ?title=...
 const O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const q=new URLSearchParams(location.search);
+const q=new URLSearchParams(location.search);if(q.get('embed'))document.body.classList.add('embed');
 const chat=q.get('chat')||'session_01PenFWPBxM78MwZmqAiYNcN';
 const BOARD='https://claude.ai/artifact/NgZ48nEyN1uUPAPQLhDH2X',T='/tina/app/godmodedatabase/thing/',TB='/tina/app/godmodedatabase/table/?name=';
 document.getElementById('ttl').textContent=q.get('title')||'Alex day plan: phone Q&A, turns, lessons, rules';
@@ -81,7 +82,7 @@ function fresh(rows){return rows.filter(r=>{const k=key(r);if(seen.has(k))return
 function bar(){document.getElementById('wc').textContent=loaded.toLocaleString()+(total!=null?' of '+total.toLocaleString():'')+' turns';document.getElementById('b2').textContent=updated?'updated '+updated.toLocaleTimeString('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'}):''}
 function toBottom(){sc.scrollTop=sc.scrollHeight}
 function nearBottom(){return sc.scrollHeight-sc.scrollTop-sc.clientHeight<160}
-const fetchOld=()=>rpc('gm_web_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:null},oldest?cur(oldest):{}));
+const fetchOld=()=>rpc('gm_web_task_stream',Object.assign({p_dir:'before',p_limit:BATCH,p_chat:chat},oldest?cur(oldest):{}));
 async function older(){if(loadingOld||atStart)return;loadingOld=true;
  try{const d=await(pre||fetchOld());pre=null;if(total==null)total=d.total;
   if(!d.rows.length){atStart=true;topEl.textContent='Beginning of the record.';loadingOld=false;bar();return}
@@ -91,12 +92,12 @@ async function older(){if(loadingOld||atStart)return;loadingOld=true;
  catch(e){topEl.textContent='Could not load older ('+esc(e.message)+'). Scroll up to retry.'}
  loadingOld=false}
 async function poll(){if(document.hidden||!newest)return;
- try{const d=await rpc('gm_web_stream',Object.assign({p_dir:'after',p_limit:BATCH,p_chat:chat,p_source:null},cur(newest)));updated=new Date();
+ try{const d=await rpc('gm_web_task_stream',Object.assign({p_dir:'after',p_limit:BATCH,p_chat:chat},cur(newest)));updated=new Date();
   if(d.rows.length){newest=d.rows[d.rows.length-1];const stick=nearBottom();const rows=fresh(d.rows);all.push(...rows);const f=document.createDocumentFragment();rows.forEach(r=>f.appendChild(node(r,true)));list.appendChild(f);loaded+=rows.length;
    if(total!=null)total+=rows.length;if(stick)toBottom();else document.getElementById('pill').style.display='block'}
   bar()}catch(e){}}
 async function go(){const st=document.getElementById('st');renderLinks();
- let d;try{d=await rpc('gm_web_stream',{p_dir:'before',p_limit:BATCH,p_chat:chat,p_source:null})}catch(e){st.innerHTML=e.message==='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not read it ('+esc(e.message)+').';return}
+ let d;try{d=await rpc('gm_web_task_stream',{p_dir:'before',p_limit:BATCH,p_chat:chat})}catch(e){st.innerHTML=e.message==='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not read it ('+esc(e.message)+').';return}
  sc=document.getElementById('scroll');sc.innerHTML='<div id="top"></div><div id="list"></div>';list=document.getElementById('list');topEl=document.getElementById('top');
  total=d.total;if(!d.rows.length){topEl.textContent='Nothing saved here yet.';return}
  oldest=d.rows[d.rows.length-1];newest=d.rows[0];const rows=fresh(d.rows).reverse();all=rows.slice();rows.forEach(r=>list.appendChild(node(r,false)));loaded=rows.length;updated=new Date();bar();
