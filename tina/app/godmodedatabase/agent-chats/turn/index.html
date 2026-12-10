@@ -27,6 +27,7 @@ async function go(){
  const st=document.getElementById('st'),main=document.getElementById('m');
  if(!chat){st.textContent='Add ?chat=<chat_ref>&id=<turn id> to the link.';return}
  let rows;try{rows=await rpc('gm_web_turns',{p_ref:chat,p_limit:400})}catch(e){st.textContent=e.message==='signin'?'Sign in to God Mode first, then reopen this link.':'Could not read turns ('+esc(e.message)+').';return}
+ {const seen=new Set();rows=rows.filter(r=>{const k=r.speaker+'|'+r.said_at+'|'+(r.words||'').slice(0,200);if(seen.has(k))return false;seen.add(k);return true})}
  if(!rows.length){st.textContent='No saved turns found for that chat (or not signed in).';return}
  const idx=rows.findIndex(r=>wantId?String(r.id)===String(wantId):false);
  const wl=webLink(chat);
