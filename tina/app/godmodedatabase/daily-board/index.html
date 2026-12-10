@@ -141,6 +141,7 @@ h2{font:800 19px var(--font-d);margin:0 0 6px}
 <button class="btn" id="cheer">Send a cheer</button>
 </div>
 <div class="act"><input id="noteTx" placeholder="Send a note…" maxlength="500" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:0;font:inherit;color:#2a1a22;background:#fff"><button class="btn" id="noteGo">Send</button></div>
+<div class="act" style="margin-top:6px"><input id="addTx" placeholder="Add a task…" maxlength="300" style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:0;font:inherit;color:#2a1a22;background:#fff"><select id="addPri" style="border-radius:999px;border:0;padding:8px;font:inherit"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option></select><select id="addOwn" style="border-radius:999px;border:0;padding:8px;font:inherit"><option value="woz">Woz</option><option value="alex">Alex</option></select><button class="btn" id="addGo">Add</button></div>
 
 </section>
 
@@ -290,7 +291,7 @@ var KIND={go:'go',whip:'whip',cheer:'cheer',breath:'breathe',checkin:'checkin',d
 var STAT={go:'go',whip:'whip',cheer:'cheer',breathe:'breath',checkin:'checkin'};
 function ttl(id){var t=TASKS.filter(function(x){return x.id==id})[0];return t?t.t:''}
 var subs={tasks:[],events:[]};var LASTB=null;
-async function tinaLoad(){try{var d=await rpc('gm_web_pm_board');if(!d)return;LASTB=d;
+async function tinaLoad(){try{var d=await rpc('gm_web_pm_board');if(!d)return;LASTB=d;var added=false;d.tasks.forEach(function(t){if(!TASKS.some(function(x){return x.id==t.id})){TASKS.push({id:t.id,o:t.owner,b:t.bucket,sub:t.sub||'Added',p:t.pri,t:t.title,tip:t.tip||'Added by '+t.created_by,s:0,rec:0});added=true}});if(added){try{paint()}catch(e){}}
  if(!me&&d.me){me=d.me=='woz'?'woz':'alex';paint()}
  var tdocs=d.tasks.map(function(t){return {id:t.id,data:function(){return {s:t.status=='done'?1:(t.status=='blocked'?2:0)}}}});
  var edocs=d.events.map(function(e){var k=KIND[e.status];if(!k)return null;var tx=(k=='done'||k=='undo'||k=='blocked')?ttl(e.task_id):'';return {id:'t'+e.id,data:function(){return {kind:k,from:e.by_whom=='alexandra'?'alex':e.by_whom,text:tx,ts:Date.parse(e.at)}}}}).filter(Boolean);
@@ -426,6 +427,7 @@ db.collection('tasks').onSnapshot(function(s){clearTimeout(tmr);applyTasks(s);if
 db.collection('tnotes').orderBy('ts','desc').limit(300).onSnapshot(function(s){var m={};s.docs.forEach(function(d){var v=d.data();if(v&&v.task)(m[v.task]=m[v.task]||[]).push(v)});Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.ts-b.ts})});NOTES=m;if(!document.activeElement||document.activeElement.tagName!='TEXTAREA')paint()},function(){});
 db.collection('events').orderBy('ts','desc').limit(40).onSnapshot(function(s){clearTimeout(tmr);var list=[];s.docs.forEach(function(d){var v=d.data();if(!v)return;list.push(v);if(!seen[d.id]){seen[d.id]=1;if(!first&&v.ts>t0-3000&&v.from!==me)react(v)}});first=false;feed(list);stamp()},function(){$('link').textContent='Live link error: this screen only'});
 }catch(e){$('link').textContent='Live link off: this screen only'}})();
+$('addGo').onclick=function(){var v=$('addTx').value.trim();if(!v)return;rpc('gm_web_pm_add',{p_title:v,p_bucket:'plan',p_pri:$('addPri').value,p_owner:$('addOwn').value}).then(function(){$('addTx').value='';toast('Task added');tinaLoad()}).catch(function(e){toast('Could not add: '+e.message)})};
 $('noteGo').onclick=function(){var v=$('noteTx').value.trim();if(!v)return;rpc('gm_web_pm_note',{p_text:v}).then(function(){$('noteTx').value='';toast('Note sent');tinaLoad()}).catch(function(e){toast('Could not save: '+e.message)})};
 (function(){var d=document.createElement('div');d.className='panel';d.innerHTML='<small class="status">This page, full link to copy</small><br><code id="selfurl" style="word-break:break-all"></code> <button class="chip" id="selfcopy">Copy</button>';document.querySelector('#boardCard').parentNode.insertBefore(d,document.querySelector('#boardCard'));$('selfurl').textContent=location.href;$('selfcopy').onclick=function(){try{navigator.clipboard.writeText(location.href);$('selfcopy').textContent='Copied'}catch(e){}}})();
 </script>
