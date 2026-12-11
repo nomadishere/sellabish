@@ -4,13 +4,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-ap
 h1{font-size:34px;margin:4px 0 2px}h2{font-size:19px;margin:26px 0 8px;color:var(--pink)}a{color:var(--teal)}
 .sub,.meta{color:var(--mut);font-size:13.5px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chip{border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-size:14px;cursor:pointer;background:var(--card);color:var(--ink)}.chip.on{background:var(--pink);color:#fff;border-color:var(--pink)}.chip.f3{border-color:var(--teal)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:7px 0}.card.top{border-left:3px solid var(--teal)}
+.scrollbox{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;padding:0 8px 8px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:7px 0}.card.top{border-left:3px solid var(--teal)}
 .k{display:inline-block;background:var(--line);border-radius:5px;padding:1px 7px;margin-right:5px;font-size:12px}.k.hot{background:var(--teal);color:#fff}
 .react{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.react button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:3px 9px;font-size:12.5px;cursor:pointer}.react button:hover{border-color:var(--teal)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.bad{color:#d33}.good{color:var(--teal)}
 </style></head><body><div class="wrap">
 <h1>Line bank</h1><div class="sub" id="st">Loading&hellip;</div>
-<h2>Top line of each kind</h2><div id="tops"></div>
+<h2>Top line of each kind</h2><div id="tops" class="scrollbox"></div>
 <h2>What each reaction means</h2><div id="sig"></div>
 <h2>All lines in the bank</h2><div class="sub">Tap a reaction under a line to log it as yourself.</div><div class="chips" id="kf"></div><div id="bank"></div>
 <h2>Diary lines said in chats</h2><div class="sub">Position, size and kind are separate things.</div><div class="chips" id="pf"></div><div id="log"></div>
