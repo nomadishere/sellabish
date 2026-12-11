@@ -23,7 +23,7 @@ const topLines = {'2026-12-09': 'Guru funny mode: sticky notes, cousin finders a
 const decemberFive = rewindParam === '2026-12-05';
 const decemberSeven = rewindParam === '2026-12-07';
 const dayLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-const rewindDays = ['2026-12-09','2026-12-08','2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
+const rewindDays = ['2026-12-11','2026-12-10','2026-12-09','2026-12-08','2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03','2026-12-02','2026-12-01','2026-11-30','2026-11-29','2026-11-28','2026-11-27','2026-11-26'];
 const extraDay = rewindDays.includes(rewindParam) && !['2026-12-05','2026-12-07'].includes(rewindParam) ? rewindParam : null;
 const homeDay = extraDay || (decemberSeven ? '2026-12-07' : '2026-12-05');
 const requestedMoment = (decemberFive || decemberSeven || extraDay) && /^[1-9]\d{0,8}$/.test(parameters.get('moment') ?? '')
