@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Line bank</title>
+<style>html{scrollbar-gutter:stable}:root{--bg:#fff6fa;--ink:#2a1a22;--mut:#7a6670;--pink:#e0457b;--teal:#12a3a0;--card:#fff;--line:#f3d3df}@media(prefers-color-scheme:dark){:root{--bg:#1b1217;--ink:#fbeef3;--mut:#c4a9b4;--card:#27191f;--line:#4a2d39;--pink:#ff6fa0;--teal:#3fd0cc}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}.wrap{max-width:760px;margin:auto;padding:14px 14px 60px}
+h1{font-size:34px;margin:4px 0 2px}h2{font-size:19px;margin:26px 0 8px;color:var(--pink)}a{color:var(--teal)}
+.sub,.meta{color:var(--mut);font-size:13.5px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-size:14px;cursor:pointer;background:var(--card);color:var(--ink)}.chip.on{background:var(--pink);color:#fff;border-color:var(--pink)}.chip.f3{border-color:var(--teal)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:7px 0}.card.top{border-left:3px solid var(--teal)}
+.k{display:inline-block;background:var(--line);border-radius:5px;padding:1px 7px;margin-right:5px;font-size:12px}.k.hot{background:var(--teal);color:#fff}
+.react{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.react button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:3px 9px;font-size:12.5px;cursor:pointer}.react button:hover{border-color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.bad{color:#d33}.good{color:var(--teal)}
+</style></head><body><div class="wrap">
+<h1>Line bank</h1><div class="sub" id="st">Loading&hellip;</div>
+<h2>Top line of each kind</h2><div id="tops"></div>
+<h2>What each reaction means</h2><div id="sig"></div>
+<h2>All lines in the bank</h2><div class="sub">Tap a reaction under a line to log it as yourself.</div><div class="chips" id="kf"></div><div id="bank"></div>
+<h2>Diary lines said in chats</h2><div class="sub">Position, size and kind are separate things.</div><div class="chips" id="pf"></div><div id="log"></div>
+</div>
+<script>var O='https://cstozxwrwbaufyzbetba.supabase.co',K='sb_publishable_RLZzx3hwpm9Dvv0qfDq-dA_FlabMEGO',SK='godmode_session_v1';function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+async function tok(){try{var s=JSON.parse(localStorage.getItem(SK));if(!s||!s.a)return null;if(s.e>Date.now()/1000+30)return s.a;var r=await fetch(O+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.r})});if(!r.ok)return null;var n=await r.json();localStorage.setItem(SK,JSON.stringify({a:n.access_token,r:n.refresh_token,e:n.expires_at}));return n.access_token}catch(e){return null}}
+async function rpc(fn,body){var t=await tok();if(!t)throw new Error('signin');var r=await fetch(O+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body||{})});if(!r.ok)throw new Error(r.status);return r.json()}
+var D=null,kSel='all',pSel='all',focus={},kinds=[];
+function card(b,top){var hot=(focus[b.kind]||0)>=3;var rx=(b.sigs||[]).map(function(s){return s.signal+' ('+s.speaker+')'}).join(', ');
+return '<div class="card'+(top?' top':'')+'"><div>'+esc(b.line)+'</div><div class="meta"><span class="k'+(hot?' hot':'')+'">'+esc(b.kind)+'</span>said by <b>'+esc(b.author)+'</b>'+(b.style?' &middot; '+esc(b.style):'')+(b.rank_position?' &middot; rank '+b.rank_position:'')+'<br>'+(rx?'reactions: '+esc(rx):'no reactions yet')+'</div>'+(top?'':'<div class="react">'+['said_good','said_more','laugh','humor','comprehension','meaning_making','relatability','eye_roll'].map(function(s){return '<button data-l="'+b.id+'" data-s="'+s+'">'+s.replace('_',' ')+'</button>'}).join('')+'</div>')+'</div>'}
+function draw(){focus={};D.kinds.forEach(function(k){focus[k.kind]=k.focus});
+kinds=[];D.bank.forEach(function(b){if(kinds.indexOf(b.kind)<0)kinds.push(b.kind)});kinds.sort(function(a,b){return (focus[b]||0)-(focus[a]||0)||a.localeCompare(b)});
+var au={};D.bank.forEach(function(b){au[b.author]=(au[b.author]||0)+1});
+$('st').textContent=D.bank.length+' lines, '+kinds.length+' kinds, '+D.log.length+' diary lines. Said by: '+Object.keys(au).map(function(k){return k+' '+au[k]}).join(', ')+'. You are '+D.me+'.';
+$('tops').innerHTML=kinds.map(function(k){var l=D.bank.filter(function(b){return b.kind==k}).sort(function(a,b){return (b.score||0)-(a.score||0)})[0];return '<div class="meta" style="margin-top:10px">'+esc(k)+(focus[k]>=3?' (focus)':'')+'</div>'+card(l,true)}).join('');
+$('sig').innerHTML='<table>'+D.meanings.map(function(s){return '<tr><td><b>'+esc(s.signal)+'</b></td><td>'+esc(s.meaning)+'</td><td class="'+(/bad/.test(s.verdict)?'bad':'good')+'">'+esc(s.verdict)+'</td></tr>'}).join('')+'</table>';
+drawK();drawP()}
+function drawK(){$('kf').innerHTML=['all'].concat(kinds).map(function(k){return '<span class="chip'+(k==kSel?' on':'')+((focus[k]||0)>=3?' f3':'')+'" data-k="'+k+'">'+k+(k=='all'?'':' '+D.bank.filter(function(b){return b.kind==k}).length)+'</span>'}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('#kf .chip'),function(c){c.onclick=function(){kSel=c.dataset.k;drawK()}});
+$('bank').innerHTML=D.bank.filter(function(b){return kSel=='all'||b.kind==kSel}).sort(function(a,b){return (b.score||0)-(a.score||0)}).map(function(b){return card(b)}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('#bank .react button'),function(b){b.onclick=async function(){b.disabled=true;try{await rpc('gm_web_line_react',{p_line:+b.dataset.l,p_signal:b.dataset.s});b.textContent='saved';await load(true)}catch(e){b.textContent='failed'}}})}
+function drawP(){var ps=['all','opening','body','closing','one-liner'];$('pf').innerHTML=ps.map(function(p){return '<span class="chip'+(p==pSel?' on':'')+'" data-p="'+p+'">'+p+'</span>'}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('#pf .chip'),function(c){c.onclick=function(){pSel=c.dataset.p;drawP()}});
+$('log').innerHTML='<table><tr><th>Line</th><th>Position</th><th>Size</th><th>Kind</th><th>By</th></tr>'+D.log.filter(function(l){return pSel=='all'||l.pos==pSel}).map(function(l){return '<tr><td>'+esc(l.line)+'</td><td>'+esc(l.pos)+'</td><td>'+esc(l.size)+'</td><td>'+esc(l.kind)+'</td><td>'+esc(l.agent)+'</td></tr>'}).join('')+'</table>'}
+async function load(quiet){try{D=await rpc('gm_web_line_bank');draw()}catch(e){if(!quiet)$('st').innerHTML=(e.message=='signin'?'Sign in to God Mode first, then reopen this link. <a href="/tina/app/godmodedatabase/">Open God Mode</a>':'Could not load ('+esc(e.message)+')')}}
+load();setInterval(function(){if(!document.hidden)load(true)},15000);
+</script></body></html>
