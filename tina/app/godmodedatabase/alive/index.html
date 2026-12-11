@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Tina alive (idle loop, $0 per minute) v1</title>
+<style>
+:root{--bg:#0b0c10;--fg:#ece7da;--gold:#c9a24b;--line:rgba(201,162,75,.45)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+#stage{position:relative;height:min(82vh,calc(92vw*4/3));aspect-ratio:3/4;overflow:hidden;border:1px solid var(--line);background:#000}
+#stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#live{opacity:0;transition:opacity .35s}#live.on{opacity:1}
+#badge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);padding:2px 8px;font-size:.78rem;border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{background:transparent;color:var(--fg);border:1px solid var(--line);padding:10px 14px;min-height:44px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--gold)}
+</style></head><body><div id="wrap">
+<div id="stage"><canvas id="c" width="660" height="880"></canvas><video id="live" playsinline muted></video><span id="badge">idle · $0/min</span></div>
+<div class="row"><button id="wake">Wake her up (starts the paid face)</button><button id="mood">Change mood</button></div>
+<p style="margin:0;color:#9d9a90;font-size:.85rem;max-width:520px;text-align:center" id="note">Idle loop uses saved stills only. Nothing on this page spends money until a live stream address is added and you press Wake.</p>
+</div>
+<script>
+const BASE = "../face-stage/stills-v1/";
+// slow-moving moods first, big expressions rare
+const SETS = {
+  calm:  ["idle","listen","glance_left","glance_right","idle","skeptical"],
+  warm:  ["idle","chuckle","flirty_smirk","listen","laugh_soft","idle"],
+  bright:["idle","brows_up","laugh_soft","chuckle","surprise","listen"]
+};
+let mood = "calm";
+const names = [...new Set(Object.values(SETS).flat())];
+const imgs = {};
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+function load(n){ return new Promise(res=>{ const i=new Image(); i.onload=()=>{imgs[n]=i;res()}; i.onerror=()=>res(); i.src=BASE+n+"-native-880x1168.jpg"; }); }
+let from="idle", to="idle", t0=0, hold=0, mix=1;
+function pick(){ const s=SETS[mood].filter(x=>imgs[x]&&x!==to); return s[Math.floor(Math.random()*s.length)]||"idle"; }
+function drawLayer(name,a,t,seed){
+  const im=imgs[name]; if(!im||a<=0) return;
+  const breath=1.012+0.006*Math.sin(t/2600+seed);
+  const dx=Math.sin(t/4100+seed)*5, dy=Math.cos(t/3300+seed)*4, rot=Math.sin(t/5200+seed)*0.0035;
+  g.save(); g.globalAlpha=a; g.translate(cv.width/2+dx,cv.height/2+dy); g.rotate(rot); g.scale(breath,breath);
+  const r=Math.max(cv.width/im.naturalWidth,cv.height/im.naturalHeight);
+  g.drawImage(im,-im.naturalWidth*r/2,-im.naturalHeight*r/2,im.naturalWidth*r,im.naturalHeight*r); g.restore();
+}
+function frame(now){
+  if(!t0){t0=now;hold=now+2500}
+  if(mix>=1 && now>hold){ from=to; to=pick(); mix=0; t0=now; }
+  if(mix<1){ mix=Math.min(1,(now-t0)/900); if(mix>=1) hold=now+2600+Math.random()*3200; }
+  const e=mix*mix*(3-2*mix);
+  g.fillStyle="#000"; g.fillRect(0,0,cv.width,cv.height);
+  drawLayer(from,1,now,0); drawLayer(to,e,now,0);
+  window.__state={from,to,mix:e,mood};
+  requestAnimationFrame(frame);
+}
+document.getElementById("mood").onclick=()=>{ const k=Object.keys(SETS); mood=k[(k.indexOf(mood)+1)%k.length]; document.getElementById("badge").textContent="idle · "+mood+" · $0/min"; };
+// live slot: ?stream=<mp4 or webm address> ; Wake only does something when one is given
+const qs=new URLSearchParams(location.search), stream=qs.get("stream");
+const v=document.getElementById("live");
+document.getElementById("wake").onclick=async()=>{
+  const note=document.getElementById("note");
+  if(!stream){ note.textContent="No live stream address yet, so staying on the free idle loop. The box is off. Nothing was started or charged."; return; }
+  note.textContent="Connecting to the paid face. If no picture appears in 10 seconds I stay on the idle loop.";
+  v.src=stream; v.muted=false;
+  try{ await v.play(); v.classList.add("on"); document.getElementById("badge").textContent="LIVE · paid face"; }
+  catch(e){ v.classList.remove("on"); note.textContent="Live face did not start ("+e.message+"). Still on free idle."; }
+};
+v.addEventListener("ended",()=>{v.classList.remove("on");document.getElementById("badge").textContent="idle · "+mood+" · $0/min"});
+Promise.all(names.map(load)).then(()=>requestAnimationFrame(frame));
+</script></body></html>
