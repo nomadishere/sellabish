@@ -29,6 +29,6 @@ export function installVersionNineOne(doc) {
   (doc.querySelector('main') ?? doc.body).prepend(section);
   const script = doc.createElement('script');
   script.type = 'module';
-  script.src = 'https://sellabish.com/tina/app/godmodedatabase/inner-work-out-loud/version-nine-one-scene.js?v=3';
+  script.src = 'https://sellabish.com/tina/app/godmodedatabase/inner-work-out-loud/version-nine-one-scene.js?v=4';
   section.append(script);
 }
