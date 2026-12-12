@@ -8,7 +8,7 @@ import uvicorn
 from loguru import logger
 from flash_head.inference import get_pipeline, get_base_data, get_infer_params, get_audio_embedding, run_pipeline
 CK='../models/SoulX-FlashHead-1_3B'; W2V='../models/wav2vec2-base-960h'; IMG=os.environ.get('TINA_IMG','../in/tina_sq.jpg')
-VOICE=os.environ.get('TINA_VOICE','bHfau1mCBaYKBl7gyPhq'); EL=os.environ.get('ELEVEN_API_KEY','')
+VOICE=os.environ.get('TINA_VOICE','vHECJvIyq0uejb0FPW09'); EL=os.environ.get('ELEVEN_API_KEY','')
 class Engine:
     def __init__(s):
         s.pipeline=get_pipeline(world_size=1, ckpt_dir=CK, wav2vec_dir=W2V, model_type='lite')
@@ -53,7 +53,7 @@ def job(kind, arg, emit):
             import httpx
             url=f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/stream?output_format=pcm_16000'
             rest=b''
-            with httpx.stream('POST', url, headers={'xi-api-key':EL}, json={'text':arg,'model_id':'eleven_flash_v2_5'}, timeout=60) as r:
+            with httpx.stream('POST', url, headers={'xi-api-key':EL}, json={'text':arg,'model_id':'eleven_v4'}, timeout=60) as r:
                 if r.status_code!=200: logger.error(f'TTS {r.status_code} {r.read()[:200]}'); return
                 for c in r.iter_bytes():
                     rest+=c; n=len(rest)//2*2

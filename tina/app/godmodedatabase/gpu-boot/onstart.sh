@@ -29,6 +29,12 @@ export CUDA_VISIBLE_DEVICES=0 TORCHDYNAMO_DISABLE=1
 cd $R/live
 nohup python -u server.py > server.log 2>&1 &
 for i in $(seq 1 120); do curl -s localhost:8000/idle.jpg -o /dev/null && break; sleep 5; done
-nohup cloudflared tunnel --url http://localhost:8000 > tunnel.log 2>&1 &
-sleep 15; grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel.log | head -1 | sed 's#https://##' > host.txt
+for i in 1 2 3 4 5 6; do
+  pkill -f 'cloudflared tunnel' 2>/dev/null; : > tunnel.log
+  nohup cloudflared tunnel --url http://localhost:8000 > tunnel.log 2>&1 &
+  sleep 15
+  grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel.log | head -1 | sed 's#https://##' > host.txt
+  [ -s host.txt ] && break
+  sleep $((i*10))
+done
 echo "TINA_FACE_READY host=$(cat host.txt)"
