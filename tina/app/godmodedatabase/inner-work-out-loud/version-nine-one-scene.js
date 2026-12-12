@@ -175,6 +175,19 @@ async function start() {
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
     g.clear();
   }
+  // placeholder animation: the being swaying inside a small world, until a real clip is attached
+  function drawBeing(d, t) {
+    const c = d.bc.getContext('2d'), W = 128;
+    const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, 'hsl(' + d.hue + ',55%,18%)'); g.addColorStop(.7, 'hsl(' + (d.hue + 40) + ',60%,38%)'); g.addColorStop(1, '#0e1a22');
+    c.fillStyle = g; c.fillRect(0, 0, W, W);
+    c.fillStyle = '#fff8'; for (let k = 0; k < 9; k++) c.fillRect((k * 53 + d.hue) % W, (k * 29) % 60, 1.5, 1.5);
+    c.fillStyle = '#0b1219'; c.beginPath(); c.moveTo(0, 100); c.quadraticCurveTo(64, 86 + Math.sin(t) * 3, W, 100); c.lineTo(W, W); c.lineTo(0, W); c.fill();
+    const sway = Math.sin(t * 1.3 + d.hue) * 5, ax = 64 + sway;
+    c.fillStyle = '#ffe2ad'; c.beginPath(); c.arc(ax, 52 + Math.sin(t * 2) * 1.5, 11, 0, 7); c.fill();
+    c.strokeStyle = '#ffe2ad'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax, 64); c.lineTo(ax - sway * .4, 92); c.moveTo(ax, 72); c.lineTo(ax - 14 + Math.sin(t * 2.2) * 6, 82); c.moveTo(ax, 72); c.lineTo(ax + 14 - Math.sin(t * 2.2) * 6, 82); c.stroke();
+    c.fillStyle = '#fff'; c.font = 'bold 15px Georgia,serif'; c.textAlign = 'center'; c.fillText(d.name, 64, 120);
+    d.bt.needsUpdate = true;
+  }
   function buildOrbs(items) {
     disposeGroup(orbGroup); orbs = [];
     const n = items.length;
@@ -182,11 +195,15 @@ async function start() {
       const y = 1 - (i + .5) * 2 / n, rr = Math.sqrt(1 - y * y), phi = i * 2.39996, R = 5.6 + ((i * 37) % 5) * .55;
       const pos = new T.Vector3(Math.cos(phi) * rr * R, y * R * .8, Math.sin(phi) * rr * R);
       const color = PALETTE[i % PALETTE.length];
-      const orb = new T.Mesh(sphere, plasma(color, i * 3.7 + 1, 1));
-      const base = .5 + ((i * 53) % 7) * .05;
+      const isBeing = item.title.startsWith('\u2726');
+      const bc = isBeing ? document.createElement('canvas') : null;
+      if (bc) { bc.width = bc.height = 128; }
+      const bt = bc ? new T.CanvasTexture(bc) : null;
+      const orb = new T.Mesh(sphere, bt ? new T.MeshBasicMaterial({ map: bt }) : plasma(color, i * 3.7 + 1, 1));
+      const base = isBeing ? .85 : .5 + ((i * 53) % 7) * .05;
       orb.position.copy(pos); orb.scale.setScalar(base);
       const hl = new T.Mesh(sphere, halo(color, 1)); hl.scale.setScalar(1.5); orb.add(hl);
-      orb.userData = { item, base, ph: i * 1.3, pos: pos.clone(), hover: 0 };
+      orb.userData = { item, base, ph: i * 1.3, pos: pos.clone(), hover: 0, being: isBeing, bc, bt, name: item.title.replace(/^\u2726\s*/, ''), hue: (i * 47) % 360 };
       orbGroup.add(orb); orbs.push(orb);
       const dir = pos.clone().normalize();
       const mid1 = dir.clone().multiplyScalar(R * .35).add(new T.Vector3(Math.sin(i) * .7, Math.cos(i * 1.7) * .6, Math.cos(i) * .7));
@@ -215,7 +232,7 @@ async function start() {
   let lastKey = '', ticks = 0;
   const poll = setInterval(() => {
     const items = readMoments(), key = items.map(x => x.title).join('|');
-    if (key && key !== lastKey) { lastKey = key; buildOrbs(items.slice(0, 22)); status.textContent = items.length + ' moments from this day are orbs now. Hover to read, tap to open.'; }
+    if (key && key !== lastKey) { lastKey = key; buildOrbs(items.slice(0, 60)); status.textContent = items.length + ' moments from this day are orbs now. Hover to read, tap to open.'; }
     if (++ticks > 160) clearInterval(poll);
   }, 1500);
 
@@ -325,7 +342,8 @@ async function start() {
       const d = o.userData; d.hover += ((hovered === o ? 1 : 0) - d.hover) * .15;
       o.position.y = d.pos.y + Math.sin(t * .6 + d.ph) * .18;
       o.scale.setScalar(d.base * (1 + d.hover * .35) * (1 + Math.sin(t * 1.4 + d.ph) * .03));
-      o.rotation.y = t * .1;
+      o.rotation.y = d.being ? 0 : t * .1;
+      if (d.being && frame % 3 === 0) drawBeing(d, t);
     });
     renderer.render(scene, camera);
   }
