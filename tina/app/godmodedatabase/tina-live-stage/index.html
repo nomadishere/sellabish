@@ -55,6 +55,8 @@ const FACE = { x: 30, y: 70, s: 820 };            // where the 512 box face sits
 const MOUTH = { cx: 268, cy: 385, rx: 125, ry: 100 }; // lower-face blend zone, in the 512 box
 const PIVOT = { x: 440, y: 1120 };                 // head and shoulders sway around the base of the neck
 const Q = new URLSearchParams(location.search);
+if (Q.get("zone") === "full") { MOUTH.cx = 256; MOUTH.cy = 270; MOUTH.rx = 235; MOUTH.ry = 270; }   // zone=full: her whole face comes from the GPU video (brows, cheeks, head), only hair and shoulders stay still
+if (Q.get("zone") === "mid") { MOUTH.cx = 262; MOUTH.cy = 330; MOUTH.rx = 190; MOUTH.ry = 190; }    // zone=mid: nose down
 const MOCK = Q.get("mock") === "1";                // no GPU: a fake mouth proves the layers, never shown as her real lip sync
 const MOCKLAG = +(Q.get("mocklag") || 0);          // frames of pretend lag, to test the auto sync check
 const $ = id => document.getElementById(id);
