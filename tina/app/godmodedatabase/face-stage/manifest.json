@@ -77,13 +77,15 @@
   },
   {
    "name": "turn_right",
-   "file": null,
-   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)"
+   "file": "stills-v1/turn_right-native-880x1168.jpg",
+   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)",
+   "thumb": "stills-v1/turn_right-thumb.jpg"
   },
   {
    "name": "skeptical",
-   "file": null,
-   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)"
+   "file": "stills-v1/skeptical-native-880x1168.jpg",
+   "status": "waiting: not generated (blocked by spend-permission check, 2 stills left)",
+   "thumb": "stills-v1/skeptical-thumb.jpg"
   }
  ],
  "source_v2": {
