@@ -195,7 +195,7 @@ async function start() {
       const y = 1 - (i + .5) * 2 / n, rr = Math.sqrt(1 - y * y), phi = i * 2.39996, R = 5.6 + ((i * 37) % 5) * .55;
       const pos = new T.Vector3(Math.cos(phi) * rr * R, y * R * .8, Math.sin(phi) * rr * R);
       const color = PALETTE[i % PALETTE.length];
-      const isBeing = item.title.startsWith('\u2726');
+      const isBeing = item.title.includes('\u2726');
       const bc = isBeing ? document.createElement('canvas') : null;
       if (bc) { bc.width = bc.height = 128; }
       const bt = bc ? new T.CanvasTexture(bc) : null;
@@ -203,7 +203,7 @@ async function start() {
       const base = isBeing ? .85 : .5 + ((i * 53) % 7) * .05;
       orb.position.copy(pos); orb.scale.setScalar(base);
       const hl = new T.Mesh(sphere, halo(color, 1)); hl.scale.setScalar(1.5); orb.add(hl);
-      orb.userData = { item, base, ph: i * 1.3, pos: pos.clone(), hover: 0, being: isBeing, bc, bt, name: item.title.replace(/^\u2726\s*/, ''), hue: (i * 47) % 360 };
+      orb.userData = { item, base, ph: i * 1.3, pos: pos.clone(), hover: 0, being: isBeing, bc, bt, name: item.title.replace(/^.*\u2726\s*/, ''), hue: (i * 47) % 360 };
       orbGroup.add(orb); orbs.push(orb);
       const dir = pos.clone().normalize();
       const mid1 = dir.clone().multiplyScalar(R * .35).add(new T.Vector3(Math.sin(i) * .7, Math.cos(i * 1.7) * .6, Math.cos(i) * .7));
