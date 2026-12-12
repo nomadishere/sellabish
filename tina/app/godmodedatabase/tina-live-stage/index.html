@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tina · Live Stage v2 (hair, sway, breath, hood voice, lip sync)</title>
+<title>Tina · Live Stage v3 (physics hair, eyes, emotion, idle, finish)</title>
 <style>
   :root{--pink:#ffb3d9;--gold:#d4af37;--bg:#0b0710;--ink:#f6eef6}
   *{box-sizing:border-box}
@@ -31,8 +31,13 @@
   <button id="t-ratchet" disabled>Talk · ratchet</button>
 </div>
 <div class="row" id="moods"></div>
-<div class="tag">Her face: FlashHead 1.3B on our own GPU, made from her new high-res still. Her voice: Tina hood C, ElevenLabs v4. Her hair, head sway and breathing move all the time; blink and expressions are her real stills.</div>
+<div class="tag">Her face: FlashHead 1.3B on our own GPU, made from her new high-res still. Her voice: Tina hood C, ElevenLabs v4. Her hair, head and breathing run on spring physics; blinks, eye darts, tiny face moves and expressions come from small engines. Add ?mods=0 to see the old version.</div>
 <div id="dbg"></div>
+<script src="mods/physics.js"></script>
+<script src="mods/idle.js"></script>
+<script src="mods/eyes.js"></script>
+<script src="mods/emotion.js"></script>
+<script src="mods/finish.js"></script>
 <script>
 "use strict";
 const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
@@ -54,6 +59,8 @@ const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image " + src)); i.src = src; });
 const stills = {}; let hair = null;
 let ws, ac, gain, an, anBuf;
+let P = null, I = null, E = null, EM = null, lastT = 0, emoTimer = 0;   // physics, idle, eyes, emotion engines (mods/)
+const NOMODS = Q.get("mods") === "0";
 let frames = [], nextT = 0, first = true, serverDone = true, speaking = false;
 let shown = null;                                   // {name, t0}
 let nextBlink = performance.now() + 2500, blinkT0 = 0;
@@ -99,12 +106,14 @@ function drawFaceZone(img, a) {
 // ---------- always-on motion ----------
 function drawHair(tt) {
   if (!hair) return;
-  const amp = 2.4 + 6.5 * envSlow, S = 6;
-  for (let y = 200; y < H; y += S) {
+  const S = 6;
+  const o0 = P && P.hairOffsets(0), o1 = P && P.hairOffsets(1);
+  for (let y = 200, n = 0; y < H; y += S, n++) {
     const k = sstep((y - 230) / 720);
     for (let side = 0; side < 2; side++) {
-      const ph = side * 1.9;
-      const dx = k * amp * (0.7 * Math.sin(tt * 1.05 + y / 170 + ph) + 0.3 * Math.sin(tt * 2.35 + y / 70 + ph * 0.6 + 1.1));
+      let dx;
+      if (P) dx = (side ? o1 : o0)[n] + k * 0.8 * Math.sin(tt * 0.9 + y / 160 + side * 1.9);   // physics, plus a hair of constant drift
+      else dx = k * (2.4 + 6.5 * envSlow) * (0.7 * Math.sin(tt * 1.05 + y / 170 + side * 1.9) + 0.3 * Math.sin(tt * 2.35 + y / 70 + side * 1.14 + 1.1));
       const x0 = side ? 440 : 0;
       ctx.drawImage(hair, x0, y, 440, S, x0 + dx, y, 440, S);
     }
@@ -115,6 +124,7 @@ function frameNow() { return simNow ?? performance.now(); }
 function draw(nowRaw) {
   const now = simNow ?? nowRaw, tt = now / 1000;
   const t = ac ? ac.currentTime : 0;
+  const dt = clamp((now - (lastT || now - 16)) / 1000, 0.004, 0.06); lastT = now;
   // loudness right now, from what is actually playing
   let e = 0;
   if (an && speaking) { an.getFloatTimeDomainData(anBuf); let s = 0; for (let i = 0; i < anBuf.length; i++) s += anBuf[i] * anBuf[i]; e = clamp(Math.sqrt(s / anBuf.length) * 5.5, 0, 1); }
@@ -124,21 +134,38 @@ function draw(nowRaw) {
   const talking = frames.length && frames[0].t + vOff <= t && speaking;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = "#a39a95"; ctx.fillRect(0, 0, W, H);
-  // head and shoulders: slow sway, a little breath, a nod on loud words
-  const rot = (0.0042 * Math.sin(tt * 0.5) + 0.0022 * Math.sin(tt * 1.3 + 1) + 0.006 * (envSlow) * Math.sin(tt * 2.1)) ;
-  const br = 1 + 0.0035 * Math.sin(tt * 1.05) + 0.0035;
-  const ty = 1.6 * Math.sin(tt * 1.05) + 4.5 * env;      // breath rise, and she lifts a touch on emphasis
-  ctx.translate(PIVOT.x, PIVOT.y); ctx.rotate(rot); ctx.scale(br * 1.01, br * 1.01); ctx.translate(-PIVOT.x, -PIVOT.y + ty);
+  // head and shoulders: idle engine feeds the spring physics; breath, nod on emphasis
+  let rot, br, ty, tx = 0, es = null, is = null;
+  if (P) {
+    EM.step(dt, { env, speaking }); const emoI = EM.state().intensity || 0;
+    E.step(dt, { speaking, emotionIntensity: emoI }); es = E.state();
+    I.step(dt, { env, speaking, listening: false, emotion: emoI, blinking: es.blink > 0.05 }); is = I.state();
+    P.step(dt, { headTargetX: is.swayX * 4 + es.headNudgeX * 0.6, headTargetY: -is.nod * 5 + is.shoulder * -1.5 - 4.5 * env, headTargetRot: is.tilt * 0.006 + is.swayX * 0.003 + es.headNudgeX * 0.0012, env });
+    const hd = P.head(); tx = hd.x; rot = hd.rot; ty = hd.y; br = 1.0035 + 0.0035 * is.breath;
+  } else {
+    rot = (0.0042 * Math.sin(tt * 0.5) + 0.0022 * Math.sin(tt * 1.3 + 1) + 0.006 * envSlow * Math.sin(tt * 2.1));
+    br = 1 + 0.0035 * Math.sin(tt * 1.05) + 0.0035; ty = 1.6 * Math.sin(tt * 1.05) + 4.5 * env;
+  }
+  ctx.translate(PIVOT.x, PIVOT.y); ctx.rotate(rot); ctx.scale(br * 1.01, br * 1.01); ctx.translate(-PIVOT.x + tx, -PIVOT.y + ty);
 
   ctx.drawImage(stills.neutral, 0, 0, W, H);
   if (talking) drawMouth(frames[0].bitmap);
-  if (!speaking && shown) {
+  if (P && !(shown && /^turn/.test(shown.name))) {
+    const wts = EM.weights(), Z = EM.zoneWeights();
+    if (!speaking) Object.entries(wts).filter(([n, a]) => a > 0.02 && stills[n]).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([n, a]) => drawFaceZone(stills[n], a));
+    else Object.entries(Z.eyes).filter(([n, a]) => a > 0.04 && stills[n]).sort((a, b) => b[1] - a[1]).slice(0, 1).forEach(([n, a]) => drawEyeBand(stills[n], Math.min(.9, a)));
+  }
+  if (!speaking && shown && (!P || /^turn/.test(shown.name))) {
     const e2 = now - shown.t0, a = e2 < 250 ? e2 / 250 : e2 < 2250 ? 1 : e2 < 2500 ? (2500 - e2) / 250 : 0;
     if (a <= 0) shown = null; else if (/^turn/.test(shown.name)) { ctx.globalAlpha = a; ctx.drawImage(stills[shown.name], 0, 0, W, H); ctx.globalAlpha = 1; } else drawFaceZone(stills[shown.name], a);
   }
   drawHair(tt);
   // blinks run all the time, also while she talks
-  if (!shown || speaking) {
+  if (P) {
+    const b = es.blink; const img = b > 0.75 ? stills.blink_closed : b > 0.25 ? stills.blink_half : null;
+    if (img) drawEyeBand(img, 1);
+    E.drawFinish(ctx, EYE, 0.5);
+  } else if (!shown || speaking) {
     if (!blinkT0 && now > nextBlink) blinkT0 = now;
     if (blinkT0) {
       const e3 = now - blinkT0;
@@ -265,9 +292,17 @@ async function main() {
   const row = $("moods");
   Object.keys(stills).filter(n => !/^(neutral|blink)/.test(n)).forEach(n => {
     const b = document.createElement("button"); b.className = "alt"; b.textContent = n.replace(/_/g, " ");
-    b.onclick = () => { if (!speaking) shown = { name: n, t0: performance.now() }; };
+    b.onclick = () => {
+      if (speaking) return;
+      if (P && !/^turn/.test(n)) { EM.setTarget(n, 1); clearTimeout(emoTimer); emoTimer = setTimeout(() => EM.setTarget("neutral", 1), 2600); }
+      else shown = { name: n, t0: performance.now() };
+    };
     row.append(b);
   });
+  if (!NOMODS && window.Physics && window.Idle && window.Eyes && window.Emotion) {
+    try { P = Physics.create({ fps: FPS }); I = Idle.create({ seed: 7 }); E = Eyes.create({ seed: 11 }); EM = Emotion.create(man, { seed: 5 }); window.__mods = true; }
+    catch (e) { P = I = E = EM = null; dbg("motion engines failed: " + e.message); }
+  }
   requestAnimationFrame(draw);
   window.__ready = true;
   const wire = () => ["guru", "normal", "ratchet"].forEach(l => { $("t-" + l).onclick = () => say(l); });
