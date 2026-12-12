@@ -291,7 +291,7 @@ async function start() {
     }
     if (obj && obj.userData.being && obj.userData.name === 'Alexandra' && !worldOpen) {
       worldOpen = true; showTip(null);
-      import('./alexandra-planet.js?v=1').then(m => m.openPlanet(T, document.querySelector('#v91-wrap'), () => { worldOpen = false; })).catch(() => { worldOpen = false; status.textContent = 'Alexandra\'s planet could not open on this device.'; });
+      import('./alexandra-planet.js?v=2').then(m => m.openPlanet(T, document.querySelector('#v91-wrap'), () => { worldOpen = false; })).catch(() => { worldOpen = false; status.textContent = 'Alexandra\'s planet could not open on this device.'; });
       return;
     }
     if (obj && !obj.userData.centre) {
