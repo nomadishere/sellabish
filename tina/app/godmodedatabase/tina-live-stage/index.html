@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tina · Live Stage (own GPU, her hood voice, expressions, blink)</title>
+<style>
+  :root{--pink:#ffb3d9;--gold:#d4af37;--bg:#0b0710;--ink:#f6eef6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100dvh}
+  h1{font-size:18px;margin:14px 12px 2px;text-align:center;font-weight:600}
+  #status{font-size:14px;color:#cfc3cf;margin:2px 12px 8px;text-align:center;min-height:20px}
+  #status.bad{color:#ff9aa8}
+  #wrap{position:relative;width:min(92vw,calc((100dvh - 250px)*880/1168),560px);aspect-ratio:880/1168;border:1px solid rgba(212,175,55,.45);border-radius:14px;overflow:hidden;background:#000}
+  canvas{display:block;width:100%;height:100%}
+  .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 10px 0;max-width:640px}
+  button{border:0;border-radius:999px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--pink);color:#1a0f1e}
+  button.alt{background:#241a2b;color:var(--ink);border:1px solid rgba(255,179,217,.35);font-weight:500;padding:8px 13px;font-size:14px}
+  button:disabled{opacity:.45;cursor:default}
+  .tag{font-size:12px;color:#9b8fa0;margin:12px 12px 18px;text-align:center;max-width:560px}
+</style>
+</head>
+<body>
+<h1>Tina · Live Stage</h1>
+<div id="status">Starting…</div>
+<div id="wrap"><canvas id="c" width="880" height="1168"></canvas></div>
+<div class="row" id="talk">
+  <button id="t-guru" disabled>Talk · slow, calm guru</button>
+  <button id="t-normal" disabled>Talk · normal</button>
+  <button id="t-ratchet" disabled>Talk · ratchet</button>
+</div>
+<div class="row" id="moods"></div>
+<div class="tag">Her face: FlashHead 1.3B on our own GPU, made from her new high-res still. Her voice: Tina hood C, ElevenLabs v4. Expressions and blink are her real stills. Blink and expressions pause while she talks.</div>
+<script>
+"use strict";
+const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdG96eHdyd2JhdWZ5emJldGJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDU3ODIsImV4cCI6MjExMTI4MTc4Mn0.TkL1G4HqK0dhSGlZ7kBPSgEVtwtNzvtC6ipfVpxTet4";
+const FPS = 25, W = 880, H = 1168;
+const FACE = { x: 30, y: 70, s: 820 };           // where the 512 box face sits on the big still
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const status = (t, bad) => { $("status").textContent = t; $("status").className = bad ? "bad" : ""; };
+
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image " + src)); i.src = src; });
+const stills = {};
+let ws, ac, gain;
+let frames = [], sources = [], nextT = 0, first = true, serverDone = true, speaking = false;
+let shown = null;              // {name, t0}
+let nextBlink = performance.now() + 2500, blinkT0 = 0;
+
+// the 512 frame is blended into the big still through a soft-edged oval so the seam disappears
+const mask = document.createElement("canvas"); mask.width = mask.height = 512;
+(() => { const m = mask.getContext("2d"); const g = m.createRadialGradient(256, 256, 150, 256, 256, 256); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); m.fillStyle = g; m.fillRect(0, 0, 512, 512); })();
+const tmp = document.createElement("canvas"); tmp.width = tmp.height = 512; const tctx = tmp.getContext("2d");
+function drawFace(bitmap) {
+  tctx.clearRect(0, 0, 512, 512); tctx.globalCompositeOperation = "source-over"; tctx.drawImage(bitmap, 0, 0, 512, 512);
+  tctx.globalCompositeOperation = "destination-in"; tctx.drawImage(mask, 0, 0);
+  ctx.drawImage(tmp, FACE.x, FACE.y, FACE.s, FACE.s);
+}
+
+function draw(now) {
+  const t = ac ? ac.currentTime : 0;
+  while (frames.length > 1 && frames[1].t <= t) frames.shift().bitmap.close?.();
+  const talking = frames.length && frames[0].t <= t;
+  ctx.globalAlpha = 1;
+  if (talking) {
+    ctx.drawImage(stills.neutral, 0, 0, W, H);
+    drawFace(frames[0].bitmap);
+  } else {
+    ctx.drawImage(stills.neutral, 0, 0, W, H);
+    if (shown) {
+      const e = now - shown.t0, a = e < 250 ? e / 250 : e < 2250 ? 1 : e < 2500 ? (2500 - e) / 250 : 0;
+      if (a <= 0) shown = null; else { ctx.globalAlpha = a; ctx.drawImage(stills[shown.name], 0, 0, W, H); ctx.globalAlpha = 1; }
+    } else {
+      if (!blinkT0 && now > nextBlink && !speaking) blinkT0 = now;
+      if (blinkT0) {
+        const e = now - blinkT0;
+        const img = e < 70 ? stills.blink_half : e < 160 ? stills.blink_closed : e < 230 ? stills.blink_half : null;
+        if (img) ctx.drawImage(img, 0, 0, W, H); else { blinkT0 = 0; nextBlink = now + 2500 + Math.random() * 3500; }
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+}
+
+async function connect(host) {
+  ws = new WebSocket("wss://" + host + "/ws"); ws.binaryType = "arraybuffer";
+  await new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error("The box did not answer. Is it on?")), 15000); ws.onopen = () => { clearTimeout(tm); res(); }; ws.onerror = () => { clearTimeout(tm); rej(new Error("Box connection failed.")); }; });
+  ac = new (window.AudioContext || window.webkitAudioContext)(); gain = ac.createGain(); gain.connect(ac.destination);
+  ws.onmessage = async ev => {
+    if (typeof ev.data === "string") return;
+    if (ev.data.byteLength === 3) { serverDone = true; return; }
+    const v = new DataView(ev.data); const count = v.getUint32(8, true), alen = v.getUint32(12, true);
+    let off = 16; const pcm = new Int16Array(ev.data.slice(off, off + alen)); off += alen;
+    const pend = [];
+    for (let i = 0; i < count; i++) { const L = v.getUint32(off, true); off += 4; pend.push(createImageBitmap(new Blob([ev.data.slice(off, off + L)], { type: "image/jpeg" }))); off += L; }
+    if (first || nextT < ac.currentTime + 0.02) { nextT = ac.currentTime + 0.12; first = false; }
+    const buf = ac.createBuffer(1, pcm.length, 16000), ch = buf.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(gain); src.start(nextT); sources.push(src);
+    const startAt = nextT; nextT += pcm.length / 16000;
+    (await Promise.all(pend)).forEach((b, i) => frames.push({ t: startAt + i / FPS, bitmap: b }));
+  };
+  ws.onclose = () => status("The box connection closed.", true);
+}
+
+async function say(line) {
+  if (speaking) return;
+  speaking = true; shown = null; setButtons(false);
+  try {
+    await ac.resume();
+    status("Getting her voice…");
+    const r = await fetch(SB + "/functions/v1/tina-say?line=" + line, { headers: { apikey: ANON, Authorization: "Bearer " + ANON } });
+    const d = await r.json(); if (!d.ok) throw new Error(d.error || "voice failed");
+    const bin = atob(d.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    status("Talking…"); first = true; serverDone = false;
+    ws.send(JSON.stringify({ cmd: "pcm_begin" }));
+    for (let o = 0; o < bytes.length; o += 32000) ws.send(bytes.slice(o, o + 32000));
+    ws.send(JSON.stringify({ cmd: "pcm_end" }));
+    const t0 = performance.now();
+    while (performance.now() - t0 < 120000 && (!serverDone || frames.length > 1 || ac.currentTime < nextT)) await new Promise(r => setTimeout(r, 150));
+    status("Ready. Pick a line or an expression.");
+  } catch (e) { status(e.message || "Something failed.", true); }
+  speaking = false; nextBlink = performance.now() + 1500; setButtons(true);
+}
+function setButtons(on) { document.querySelectorAll("button").forEach(b => b.disabled = !on); }
+
+async function main() {
+  const host = new URLSearchParams(location.search).get("own");
+  const ok = host && /^[a-z0-9-]+\.trycloudflare\.com$/.test(host);
+  const man = await (await fetch("../face-stage/manifest.json")).json();
+  const base = "../face-stage/";
+  const want = {}; man.clips.forEach(c => { want[c.name] = c.file; });
+  want.neutral = want.neutral || "stills-v1/idle-native-880x1168.jpg";
+  want.blink_half = "stills-v1/blink_half-native-880x1168.jpg"; want.blink_closed = "stills-v1/blink_closed-native-880x1168.jpg";
+  await Promise.all(Object.entries(want).map(async ([n, f]) => { try { stills[n] = await loadImg(base + f); } catch {} }));
+  const row = $("moods");
+  Object.keys(stills).filter(n => !/^(neutral|blink)/.test(n)).forEach(n => {
+    const b = document.createElement("button"); b.className = "alt"; b.textContent = n.replace(/_/g, " ");
+    b.onclick = () => { if (!speaking) shown = { name: n, t0: performance.now() }; };
+    row.append(b);
+  });
+  requestAnimationFrame(draw);
+  if (!ok) { status("Add &own=<the box address>.trycloudflare.com to this page address.", true); document.querySelectorAll("#moods button").forEach(b => b.disabled = false); return; }
+  try {
+    status("Connecting to her face on the box…");
+    await connect(host);
+    ["guru", "normal", "ratchet"].forEach(l => { $("t-" + l).onclick = () => say(l); });
+    setButtons(true); status("Ready. Pick a line or an expression.");
+  } catch (e) { status(e.message, true); document.querySelectorAll("#moods button").forEach(b => b.disabled = false); }
+}
+main();
+</script>
+</body>
+</html>
