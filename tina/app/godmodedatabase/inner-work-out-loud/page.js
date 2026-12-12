@@ -1,5 +1,5 @@
 import { installVersionEleven } from "./version-eleven.js?v=1";
-import { installVersionNineOne } from "./version-nine-one.js?v=2";
+import { installVersionNineOne } from "./version-nine-one.js?v=3";
 import { installVersionTen } from "./version-ten.js?v=1";
 import { installVersionNine } from "./version-nine.js?v=2";
 import { addSceneLab } from "./scene-lab.js?v=addons";
@@ -710,7 +710,7 @@ async function syncRewind() {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
     const selectedDay = extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : null);
-    const route = selectedDay ? 'inner_work_day_rewind_v5' : 'inner_work_december_rewind';
+    const route = selectedDay ? 'inner_work_day_rewind_v6' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
