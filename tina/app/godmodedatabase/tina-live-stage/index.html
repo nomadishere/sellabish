@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tina · Live Stage (own GPU, her hood voice, expressions, blink)</title>
+<title>Tina · Live Stage v2 (hair, sway, breath, hood voice, lip sync)</title>
 <style>
   :root{--pink:#ffb3d9;--gold:#d4af37;--bg:#0b0710;--ink:#f6eef6}
   *{box-sizing:border-box}
@@ -17,7 +17,8 @@
   button{border:0;border-radius:999px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--pink);color:#1a0f1e}
   button.alt{background:#241a2b;color:var(--ink);border:1px solid rgba(255,179,217,.35);font-weight:500;padding:8px 13px;font-size:14px}
   button:disabled{opacity:.45;cursor:default}
-  .tag{font-size:12px;color:#9b8fa0;margin:12px 12px 18px;text-align:center;max-width:560px}
+  .tag{font-size:12px;color:#9b8fa0;margin:12px 12px 6px;text-align:center;max-width:560px}
+  #dbg{font:11px/1.4 ui-monospace,Menlo,monospace;color:#7e7384;margin:0 12px 18px;text-align:center;max-width:560px;min-height:15px}
 </style>
 </head>
 <body>
@@ -30,63 +31,171 @@
   <button id="t-ratchet" disabled>Talk · ratchet</button>
 </div>
 <div class="row" id="moods"></div>
-<div class="tag">Her face: FlashHead 1.3B on our own GPU, made from her new high-res still. Her voice: Tina hood C, ElevenLabs v4. Expressions and blink are her real stills. Blink and expressions pause while she talks.</div>
+<div class="tag">Her face: FlashHead 1.3B on our own GPU, made from her new high-res still. Her voice: Tina hood C, ElevenLabs v4. Her hair, head sway and breathing move all the time; blink and expressions are her real stills.</div>
+<div id="dbg"></div>
 <script>
 "use strict";
 const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdG96eHdyd2JhdWZ5emJldGJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDU3ODIsImV4cCI6MjExMTI4MTc4Mn0.TkL1G4HqK0dhSGlZ7kBPSgEVtwtNzvtC6ipfVpxTet4";
 const FPS = 25, W = 880, H = 1168;
-const FACE = { x: 30, y: 70, s: 820 };           // where the 512 box face sits on the big still
+const FACE = { x: 30, y: 70, s: 820 };            // where the 512 box face sits on the big still
+const MOUTH = { cx: 268, cy: 385, rx: 125, ry: 100 }; // lower-face blend zone, in the 512 box
+const PIVOT = { x: 440, y: 1120 };                 // head and shoulders sway around the base of the neck
+const Q = new URLSearchParams(location.search);
+const MOCK = Q.get("mock") === "1";                // no GPU: a fake mouth proves the layers, never shown as her real lip sync
+const MOCKLAG = +(Q.get("mocklag") || 0);          // frames of pretend lag, to test the auto sync check
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d");
 const status = (t, bad) => { $("status").textContent = t; $("status").className = bad ? "bad" : ""; };
+const dbg = t => { $("dbg").textContent = t; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image " + src)); i.src = src; });
-const stills = {};
-let ws, ac, gain;
-let frames = [], sources = [], nextT = 0, first = true, serverDone = true, speaking = false;
-let shown = null;              // {name, t0}
+const stills = {}; let hair = null;
+let ws, ac, gain, an, anBuf;
+let frames = [], nextT = 0, first = true, serverDone = true, speaking = false;
+let shown = null;                                   // {name, t0}
 let nextBlink = performance.now() + 2500, blinkT0 = 0;
+let env = 0, envSlow = 0;                           // how loud she is right now (0..1), fast and slow
+let vOff = 0; try { vOff = clamp(+localStorage.getItem("tina_vOff") || 0, -0.4, 0.4); } catch {}
+let sync = null;                                    // series collected for the sync check
+const timeScale = +(Q.get("ts") || 1);              // test clock only
+let simNow = null;                                  // set by tests to step the clock
 
-// the 512 frame is blended into the big still through a soft-edged oval so the seam disappears
-const mask = document.createElement("canvas"); mask.width = mask.height = 512;
-(() => { const m = mask.getContext("2d"); const g = m.createRadialGradient(256, 256, 150, 256, 256, 256); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); m.fillStyle = g; m.fillRect(0, 0, 512, 512); })();
-const tmp = document.createElement("canvas"); tmp.width = tmp.height = 512; const tctx = tmp.getContext("2d");
-function drawFace(bitmap) {
-  tctx.clearRect(0, 0, 512, 512); tctx.globalCompositeOperation = "source-over"; tctx.drawImage(bitmap, 0, 0, 512, 512);
-  tctx.globalCompositeOperation = "destination-in"; tctx.drawImage(mask, 0, 0);
+// ---------- soft masks ----------
+function mk(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+// lower-face zone of the 512 box: only mouth, cheeks and chin come from the GPU face; eyes and brows stay on the big still
+const mouthMask = mk(512, 512);
+(() => { const m = mouthMask.getContext("2d"); m.translate(MOUTH.cx, MOUTH.cy); m.scale(1, MOUTH.ry / MOUTH.rx);
+  const g = m.createRadialGradient(0, 0, MOUTH.rx * 0.45, 0, 0, MOUTH.rx); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  m.fillStyle = g; m.fillRect(-300, -300 * (MOUTH.rx / MOUTH.ry), 600, 600 * (MOUTH.rx / MOUTH.ry)); })();
+const tmp = mk(512, 512), tctx = tmp.getContext("2d");
+function drawMouth(bitmap) {
+  tctx.globalCompositeOperation = "source-over"; tctx.clearRect(0, 0, 512, 512); tctx.drawImage(bitmap, 0, 0, 512, 512);
+  tctx.globalCompositeOperation = "destination-in"; tctx.drawImage(mouthMask, 0, 0);
   ctx.drawImage(tmp, FACE.x, FACE.y, FACE.s, FACE.s);
 }
+// eye band for blinks so hair keeps moving while she blinks
+const EYE = { x: 235, y: 372, w: 420, h: 110 };
+const eyeMask = mk(EYE.w, EYE.h);
+(() => { const m = eyeMask.getContext("2d"); m.filter = "blur(10px)"; m.fillStyle = "#000"; m.fillRect(18, 18, EYE.w - 36, EYE.h - 36); })();
+const eyeTmp = mk(EYE.w, EYE.h), etx = eyeTmp.getContext("2d");
+function drawEyeBand(img, a) {
+  etx.globalCompositeOperation = "source-over"; etx.clearRect(0, 0, EYE.w, EYE.h); etx.drawImage(img, EYE.x, EYE.y, EYE.w, EYE.h, 0, 0, EYE.w, EYE.h);
+  etx.globalCompositeOperation = "destination-in"; etx.drawImage(eyeMask, 0, 0);
+  ctx.globalAlpha = a; ctx.drawImage(eyeTmp, EYE.x, EYE.y); ctx.globalAlpha = 1;
+}
+// whole-face zone for expression stills so hair keeps moving through them
+const faceMask = mk(W, H);
+(() => { const m = faceMask.getContext("2d"); m.filter = "blur(26px)"; m.fillStyle = "#000"; m.beginPath(); m.ellipse(440, 600, 190, 330, 0, 0, Math.PI * 2); m.fill(); })();
+const faceTmp = mk(W, H), ftx = faceTmp.getContext("2d");
+function drawFaceZone(img, a) {
+  ftx.globalCompositeOperation = "source-over"; ftx.clearRect(0, 0, W, H); ftx.drawImage(img, 0, 0, W, H);
+  ftx.globalCompositeOperation = "destination-in"; ftx.drawImage(faceMask, 0, 0);
+  ctx.globalAlpha = a; ctx.drawImage(faceTmp, 0, 0); ctx.globalAlpha = 1;
+}
 
-function draw(now) {
-  const t = ac ? ac.currentTime : 0;
-  while (frames.length > 1 && frames[1].t <= t) frames.shift().bitmap.close?.();
-  const talking = frames.length && frames[0].t <= t;
-  ctx.globalAlpha = 1;
-  if (talking) {
-    ctx.drawImage(stills.neutral, 0, 0, W, H);
-    drawFace(frames[0].bitmap);
-  } else {
-    ctx.drawImage(stills.neutral, 0, 0, W, H);
-    if (shown) {
-      const e = now - shown.t0, a = e < 250 ? e / 250 : e < 2250 ? 1 : e < 2500 ? (2500 - e) / 250 : 0;
-      if (a <= 0) shown = null; else { ctx.globalAlpha = a; ctx.drawImage(stills[shown.name], 0, 0, W, H); ctx.globalAlpha = 1; }
-    } else {
-      if (!blinkT0 && now > nextBlink && !speaking) blinkT0 = now;
-      if (blinkT0) {
-        const e = now - blinkT0;
-        const img = e < 70 ? stills.blink_half : e < 160 ? stills.blink_closed : e < 230 ? stills.blink_half : null;
-        if (img) ctx.drawImage(img, 0, 0, W, H); else { blinkT0 = 0; nextBlink = now + 2500 + Math.random() * 3500; }
-      }
+// ---------- always-on motion ----------
+function drawHair(tt) {
+  if (!hair) return;
+  const amp = 2.4 + 6.5 * envSlow, S = 6;
+  for (let y = 200; y < H; y += S) {
+    const k = sstep((y - 230) / 720);
+    for (let side = 0; side < 2; side++) {
+      const ph = side * 1.9;
+      const dx = k * amp * (0.7 * Math.sin(tt * 1.05 + y / 170 + ph) + 0.3 * Math.sin(tt * 2.35 + y / 70 + ph * 0.6 + 1.1));
+      const x0 = side ? 440 : 0;
+      ctx.drawImage(hair, x0, y, 440, S, x0 + dx, y, 440, S);
     }
   }
-  requestAnimationFrame(draw);
+}
+
+function frameNow() { return simNow ?? performance.now(); }
+function draw(nowRaw) {
+  const now = simNow ?? nowRaw, tt = now / 1000;
+  const t = ac ? ac.currentTime : 0;
+  // loudness right now, from what is actually playing
+  let e = 0;
+  if (an && speaking) { an.getFloatTimeDomainData(anBuf); let s = 0; for (let i = 0; i < anBuf.length; i++) s += anBuf[i] * anBuf[i]; e = clamp(Math.sqrt(s / anBuf.length) * 5.5, 0, 1); }
+  if (testEnv != null) e = testEnv;
+  env += (e - env) * 0.35; envSlow += (e - envSlow) * 0.04;
+  while (frames.length > 1 && frames[1].t + vOff <= t) frames.shift().bitmap.close?.();
+  const talking = frames.length && frames[0].t + vOff <= t && speaking;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = "#a39a95"; ctx.fillRect(0, 0, W, H);
+  // head and shoulders: slow sway, a little breath, a nod on loud words
+  const rot = (0.0042 * Math.sin(tt * 0.5) + 0.0022 * Math.sin(tt * 1.3 + 1) + 0.006 * (envSlow) * Math.sin(tt * 2.1)) ;
+  const br = 1 + 0.0035 * Math.sin(tt * 1.05) + 0.0035;
+  const ty = 1.6 * Math.sin(tt * 1.05) + 4.5 * env;      // breath rise, and she lifts a touch on emphasis
+  ctx.translate(PIVOT.x, PIVOT.y); ctx.rotate(rot); ctx.scale(br * 1.01, br * 1.01); ctx.translate(-PIVOT.x, -PIVOT.y + ty);
+
+  ctx.drawImage(stills.neutral, 0, 0, W, H);
+  if (talking) drawMouth(frames[0].bitmap);
+  if (!speaking && shown) {
+    const e2 = now - shown.t0, a = e2 < 250 ? e2 / 250 : e2 < 2250 ? 1 : e2 < 2500 ? (2500 - e2) / 250 : 0;
+    if (a <= 0) shown = null; else if (/^turn/.test(shown.name)) { ctx.globalAlpha = a; ctx.drawImage(stills[shown.name], 0, 0, W, H); ctx.globalAlpha = 1; } else drawFaceZone(stills[shown.name], a);
+  }
+  drawHair(tt);
+  // blinks run all the time, also while she talks
+  if (!shown || speaking) {
+    if (!blinkT0 && now > nextBlink) blinkT0 = now;
+    if (blinkT0) {
+      const e3 = now - blinkT0;
+      const img = e3 < 70 ? stills.blink_half : e3 < 160 ? stills.blink_closed : e3 < 230 ? stills.blink_half : null;
+      if (img) drawEyeBand(img, 1); else { blinkT0 = 0; nextBlink = now + 2200 + Math.random() * 3600; }
+    }
+  }
+  if (!simNow) requestAnimationFrame(draw);
+}
+let testEnv = null;
+
+// ---------- the sync check: does her mouth move when the sound does? ----------
+const mcv = mk(48, 24), mctx = mcv.getContext("2d", { willReadFrequently: true });
+let mouthRef = null;
+function mouthOpen(bitmap) {
+  mctx.drawImage(bitmap, 200, 358, 140, 70, 0, 0, 48, 24);
+  const d = mctx.getImageData(0, 0, 48, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  s /= 48 * 24; if (mouthRef == null) mouthRef = s; return Math.abs(mouthRef - s);
+}
+function corr(a, b) { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let sa = 0, sb = 0, sab = 0; for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; sa += x * x; sb += y * y; sab += x * y; } return sa && sb ? sab / Math.sqrt(sa * sb) : 0; }
+function finishSync() {
+  if (!sync || sync.open.length < 40) { sync = null; return; }
+  const o = sync.open, a = sync.env; let best = null;
+  for (let L = -10; L <= 10; L++) {                // open[i] against env[i+L]
+    const xs = [], ys = []; for (let i = 0; i < o.length; i++) { const j = i + L; if (j >= 0 && j < a.length) { xs.push(o[i]); ys.push(a[j]); } }
+    if (xs.length < 30) continue; const c = corr(xs, ys); if (!best || c > best.c) best = { L, c };
+  }
+  sync = null; if (!best) return;
+  const ms = Math.round(best.L * 1000 / FPS);
+  // mouth best matches sound L frames later  => video leads => delay video by L frames
+  const correction = clamp(vOff + best.L / FPS, -0.4, 0.4);
+  const good = best.c > 0.35;
+  dbg("sync check: video " + (best.L >= 0 ? "ahead" : "behind") + " by " + Math.abs(ms) + " ms, match " + best.c.toFixed(2) + (good ? (Math.abs(ms) >= 40 ? " · corrected for next line" : " · in sync") : " · too quiet to judge"));
+  window.__sync = { frames: best.L, ms, c: best.c };
+  if (good && Math.abs(ms) >= 40) { vOff = correction; try { localStorage.setItem("tina_vOff", String(vOff)); } catch {} }
+}
+
+// ---------- playing one packet: sound plus its frames ----------
+function enqueue(pcm, bitmaps) {
+  if (first || nextT < ac.currentTime + 0.02) { nextT = ac.currentTime + 0.4; first = false; mouthRef = null; }
+  const buf = ac.createBuffer(1, pcm.length, 16000), ch = buf.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(gain); src.start(nextT);
+  const startAt = nextT; nextT += pcm.length / 16000;
+  const spf = Math.round(16000 / FPS);
+  bitmaps.forEach((b, i) => {
+    frames.push({ t: startAt + i / FPS, bitmap: b });
+    if (sync) {
+      let s = 0; const a0 = i * spf, a1 = Math.min(pcm.length, a0 + spf); for (let k = a0; k < a1; k++) s += pcm[k] * pcm[k];
+      sync.env.push(a1 > a0 ? Math.sqrt(s / (a1 - a0)) / 32768 : 0); sync.open.push(mouthOpen(b));
+    }
+  });
 }
 
 async function connect(host) {
   ws = new WebSocket("wss://" + host + "/ws"); ws.binaryType = "arraybuffer";
   await new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error("The box did not answer. Is it on?")), 15000); ws.onopen = () => { clearTimeout(tm); res(); }; ws.onerror = () => { clearTimeout(tm); rej(new Error("Box connection failed.")); }; });
-  ac = new (window.AudioContext || window.webkitAudioContext)(); gain = ac.createGain(); gain.connect(ac.destination);
   ws.onmessage = async ev => {
     if (typeof ev.data === "string") return;
     if (ev.data.byteLength === 3) { serverDone = true; return; }
@@ -94,31 +203,49 @@ async function connect(host) {
     let off = 16; const pcm = new Int16Array(ev.data.slice(off, off + alen)); off += alen;
     const pend = [];
     for (let i = 0; i < count; i++) { const L = v.getUint32(off, true); off += 4; pend.push(createImageBitmap(new Blob([ev.data.slice(off, off + L)], { type: "image/jpeg" }))); off += L; }
-    if (first || nextT < ac.currentTime + 0.02) { nextT = ac.currentTime + 0.12; first = false; }
-    const buf = ac.createBuffer(1, pcm.length, 16000), ch = buf.getChannelData(0);
-    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
-    const src = ac.createBufferSource(); src.buffer = buf; src.connect(gain); src.start(nextT); sources.push(src);
-    const startAt = nextT; nextT += pcm.length / 16000;
-    (await Promise.all(pend)).forEach((b, i) => frames.push({ t: startAt + i / FPS, bitmap: b }));
+    enqueue(pcm, await Promise.all(pend));
   };
   ws.onclose = () => status("The box connection closed.", true);
+}
+function audioInit() {
+  if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)(); gain = ac.createGain();
+  an = ac.createAnalyser(); an.fftSize = 1024; anBuf = new Float32Array(an.fftSize); gain.connect(an); gain.connect(ac.destination);
+}
+
+// a pretend box, for testing everything but the real lip sync with no GPU
+async function mockSpeak(bytes) {
+  const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1), spf = Math.round(16000 / FPS), n = Math.floor(pcm.length / spf);
+  const e = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < spf; k++) { const x = pcm[i * spf + k] / 32768; s += x * x; } e[i] = clamp(Math.sqrt(s / spf) * 7, 0, 1); }
+  const c = mk(512, 512), x = c.getContext("2d"), per = 24;
+  for (let p = 0; p * per < n; p++) {
+    const lo = p * per, hi = Math.min(n, lo + per), bm = [];
+    for (let i = lo; i < hi; i++) {
+      x.drawImage(stills.neutral, FACE.x, FACE.y, FACE.s, FACE.s, 0, 0, 512, 512);
+      const ev = e[clamp(i - MOCKLAG, 0, n - 1)];
+      x.fillStyle = "rgba(70,18,24,.95)"; x.beginPath(); x.ellipse(MOUTH.cx, 372 + ev * 12, 36 + ev * 14, 3 + ev * 26, 0, 0, Math.PI * 2); x.fill();
+      bm.push(await createImageBitmap(c));
+    }
+    enqueue(pcm.subarray(lo * spf, hi * spf), bm);
+    await new Promise(r => setTimeout(r, 120));
+  }
+  serverDone = true;
 }
 
 async function say(line) {
   if (speaking) return;
   speaking = true; shown = null; setButtons(false);
   try {
-    await ac.resume();
+    audioInit(); await ac.resume();
     status("Getting her voice…");
     const r = await fetch(SB + "/functions/v1/tina-say?line=" + line, { headers: { apikey: ANON, Authorization: "Bearer " + ANON } });
     const d = await r.json(); if (!d.ok) throw new Error(d.error || "voice failed");
     const bin = atob(d.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    status("Talking…"); first = true; serverDone = false;
-    ws.send(JSON.stringify({ cmd: "pcm_begin" }));
-    for (let o = 0; o < bytes.length; o += 32000) ws.send(bytes.slice(o, o + 32000));
-    ws.send(JSON.stringify({ cmd: "pcm_end" }));
+    status("Talking…"); first = true; serverDone = false; sync = { env: [], open: [] };
+    if (MOCK) mockSpeak(bytes);
+    else { ws.send(JSON.stringify({ cmd: "pcm_begin" })); for (let o = 0; o < bytes.length; o += 32000) ws.send(bytes.slice(o, o + 32000)); ws.send(JSON.stringify({ cmd: "pcm_end" })); }
     const t0 = performance.now();
     while (performance.now() - t0 < 120000 && (!serverDone || frames.length > 1 || ac.currentTime < nextT)) await new Promise(r => setTimeout(r, 150));
+    finishSync();
     status("Ready. Pick a line or an expression.");
   } catch (e) { status(e.message || "Something failed.", true); }
   speaking = false; nextBlink = performance.now() + 1500; setButtons(true);
@@ -126,7 +253,7 @@ async function say(line) {
 function setButtons(on) { document.querySelectorAll("button").forEach(b => b.disabled = !on); }
 
 async function main() {
-  const host = new URLSearchParams(location.search).get("own");
+  const host = Q.get("own");
   const ok = host && /^[a-z0-9-]+\.trycloudflare\.com$/.test(host);
   const man = await (await fetch("../face-stage/manifest.json")).json();
   const base = "../face-stage/";
@@ -134,6 +261,7 @@ async function main() {
   want.neutral = want.neutral || "stills-v1/idle-native-880x1168.jpg";
   want.blink_half = "stills-v1/blink_half-native-880x1168.jpg"; want.blink_closed = "stills-v1/blink_closed-native-880x1168.jpg";
   await Promise.all(Object.entries(want).map(async ([n, f]) => { try { stills[n] = await loadImg(base + f); } catch {} }));
+  try { hair = await loadImg("hair-layer-v1.webp"); } catch {}
   const row = $("moods");
   Object.keys(stills).filter(n => !/^(neutral|blink)/.test(n)).forEach(n => {
     const b = document.createElement("button"); b.className = "alt"; b.textContent = n.replace(/_/g, " ");
@@ -141,11 +269,13 @@ async function main() {
     row.append(b);
   });
   requestAnimationFrame(draw);
+  window.__ready = true;
+  const wire = () => ["guru", "normal", "ratchet"].forEach(l => { $("t-" + l).onclick = () => say(l); });
+  if (MOCK) { wire(); setButtons(true); status("TEST MODE, no GPU: a fake mouth. Real lip sync needs the box."); return; }
   if (!ok) { status("Add &own=<the box address>.trycloudflare.com to this page address.", true); document.querySelectorAll("#moods button").forEach(b => b.disabled = false); return; }
   try {
     status("Connecting to her face on the box…");
-    await connect(host);
-    ["guru", "normal", "ratchet"].forEach(l => { $("t-" + l).onclick = () => say(l); });
+    await connect(host); wire();
     setButtons(true); status("Ready. Pick a line or an expression.");
   } catch (e) { status(e.message, true); document.querySelectorAll("#moods button").forEach(b => b.disabled = false); }
 }
