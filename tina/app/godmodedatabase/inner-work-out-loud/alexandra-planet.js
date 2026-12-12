@@ -126,9 +126,9 @@ export async function openPlanet(T, wrap, onClose) {
     m.compose(new T.Vector3(x, y + s * 4.2, z), q, sc.set(s, s, s)); crown.setMatrixAt(i, m);
   });
   scene.add(trunk, crown);
-  const fl = new T.InstancedMesh(new T.SphereGeometry(.12, 6, 5), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0x552244 }), 900);
-  for (let i = 0; i < 900; i++) {
-    const a = rnd() * 6.283, r = 4 + rnd() * 60, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z);
+  const fl = new T.InstancedMesh(new T.SphereGeometry(.045, 6, 5), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0x552244 }), 2500);
+  for (let i = 0; i < 2500; i++) {
+    const a = rnd() * 6.283, r = 4 + rnd() * 70, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z);
     m.compose(new T.Vector3(x, y + .25, z), q, sc.set(1, 1, 1)); fl.setMatrixAt(i, m);
     fl.setColorAt(i, new T.Color().setHSL([.92, .08, .13, .55][i % 4], .85, .65));
   }
@@ -237,6 +237,7 @@ export async function openPlanet(T, wrap, onClose) {
       buildNotes(files); intro.style.display = 'none';
     } catch (err) { if (err && err.name !== 'AbortError') intro.querySelector('p').textContent = 'That folder could not be read on this device.'; }
   }
+  layer.__build = buildNotes;
   layer.querySelector('[data-a=pick]').addEventListener('click', pickFolder);
   layer.querySelector('[data-a=folder]').addEventListener('click', pickFolder);
   layer.querySelector('[data-a=empty]').addEventListener('click', () => { intro.style.display = 'none'; });

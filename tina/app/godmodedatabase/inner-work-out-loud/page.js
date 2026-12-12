@@ -1,5 +1,5 @@
 import { installVersionEleven } from "./version-eleven.js?v=1";
-import { installVersionNineOne } from "./version-nine-one.js?v=5";
+import { installVersionNineOne } from "./version-nine-one.js?v=6";
 import { installVersionTen } from "./version-ten.js?v=1";
 import { installVersionNine } from "./version-nine.js?v=2";
 import { addSceneLab } from "./scene-lab.js?v=addons";
