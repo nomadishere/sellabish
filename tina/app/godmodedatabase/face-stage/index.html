@@ -124,7 +124,7 @@ $("reactions").replaceChildren(...REACTIONS.map(n => { const b = document.create
   const clip = man.clips.find(c => c.name === n); const route = routeReaction(adapter, n, !!(clip && clip.file));
   const ctx = { speaking: gate.speaking, mouthOpen: gate.speaking, headSpeed: gate.fast ? 40 : 3, now: performance.now() };
   const want = route === "vendor" ? "vendor" : route === "clip" ? "clip" : "still";
-  const r = want === "still" ? (gate.speaking ? { ok: false, reason: "mouth busy, vendor keeps the stage" } : { ok: true, reason: "preview of the still" }) : blender.request(want, ctx);
+  const r = (want === "still" || stills[n]) ? (gate.speaking ? { ok: false, reason: "mouth busy, vendor keeps the stage" } : { ok: true, reason: stills[n] ? "showing the real still" : "preview of the still" }) : blender.request(want, ctx);
   log(n + " → route " + route + ": " + (r.ok ? "OK, " : "BLOCKED, ") + r.reason);
   if (r.ok) { if (!gate.fast) { if (stills[n]) shown = { name: n, t0: performance.now() }; else preview = { name: n, t0: performance.now() }; } else log("preview skipped, head too fast"); }
 }; return b; }));
