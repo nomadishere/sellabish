@@ -56,6 +56,7 @@ const MOUTH = { cx: 268, cy: 385, rx: 125, ry: 100 }; // lower-face blend zone, 
 const PIVOT = { x: 440, y: 1120 };                 // head and shoulders sway around the base of the neck
 const Q = new URLSearchParams(location.search);
 if (Q.get("zone") === "full") { MOUTH.cx = 256; MOUTH.cy = 270; MOUTH.rx = 235; MOUTH.ry = 270; }   // zone=full: her whole face comes from the GPU video (brows, cheeks, head), only hair and shoulders stay still
+const VEYES = Q.get("zone") === "full" && Q.get("eyes") !== "photo"; // zone=full: while she talks, her eyes and blinks come from the GPU video, no photo eye overlays (add &eyes=photo to bring them back)
 if (Q.get("zone") === "mid") { MOUTH.cx = 262; MOUTH.cy = 330; MOUTH.rx = 190; MOUTH.ry = 190; }    // zone=mid: nose down
 const MOCK = Q.get("mock") === "1";                // no GPU: a fake mouth proves the layers, never shown as her real lip sync
 const MOCKLAG = +(Q.get("mocklag") || 0);          // frames of pretend lag, to test the auto sync check
@@ -182,7 +183,7 @@ function draw(nowRaw) {
   if (P && !(shown && /^turn/.test(shown.name))) {
     const wts = EM.weights(), Z = EM.zoneWeights();
     if (!speaking) Object.entries(wts).filter(([n, a]) => a > 0.02 && stills[n]).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([n, a]) => drawFaceZone(stills[n], a));
-    else Object.entries(Z.eyes).filter(([n, a]) => a > 0.04 && stills[n]).sort((a, b) => b[1] - a[1]).slice(0, 1).forEach(([n, a]) => drawEyeBand(stills[n], Math.min(.9, a)));
+    else if (!(VEYES && talking)) Object.entries(Z.eyes).filter(([n, a]) => a > 0.04 && stills[n]).sort((a, b) => b[1] - a[1]).slice(0, 1).forEach(([n, a]) => drawEyeBand(stills[n], Math.min(.9, a)));
   }
   if (!speaking && shown && (!P || /^turn/.test(shown.name))) {
     const e2 = now - shown.t0, a = e2 < 250 ? e2 / 250 : e2 < 2250 ? 1 : e2 < 2500 ? (2500 - e2) / 250 : 0;
@@ -190,7 +191,7 @@ function draw(nowRaw) {
   }
   drawHair(tt);
   // blinks run all the time, also while she talks
-  if (P) {
+  if (P && !(VEYES && talking)) {
     const b = lm ? lm.blink : es.blink; const img = b > 0.75 ? stills.blink_closed : b > 0.25 ? stills.blink_half : null;
     if (img) drawEyeBand(img, 1);
     E.drawFinish(ctx, EYE, 0.5);
