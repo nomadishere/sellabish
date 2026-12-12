@@ -710,7 +710,7 @@ async function syncRewind() {
     const token = await accessToken();
     if (!token) { clearPrivateRewind(port); return; }
     const selectedDay = extraDay || (decemberSeven ? '2026-12-07' : decemberFive ? '2026-12-05' : null);
-    const route = selectedDay ? 'inner_work_day_rewind_v4' : 'inner_work_december_rewind';
+    const route = selectedDay ? 'inner_work_day_rewind_v5' : 'inner_work_december_rewind';
     const response = await fetch(origin + '/rest/v1/rpc/' + route, {
       method: 'POST',
       cache: 'no-store',
