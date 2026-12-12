@@ -39,7 +39,7 @@
       const k = partial ? 0.7 : 1;
       B.close = CLOSE_S * k * (0.9 + 0.2 * rnd()); B.open = OPEN_S * k * (0.9 + 0.2 * rnd());
       B.t = 0; B.sinceEnd = 0;
-      if (stats.lastBlinkStart != null) stats.blinks.push(stats.time - stats.lastBlinkStart);
+      if (stats.lastBlinkStart != null) stats.blinks.push(stats.time - stats.lastBlinkStart); if (stats.blinks.length > 4000) stats.blinks.splice(0, 2000);
       stats.lastBlinkStart = stats.time;
       if (extra) stats.extraBlinks++;
     }
@@ -73,11 +73,11 @@
       if (a < 0.3) return;
       S.active = true; S.t = 0; S.fx = G.x; S.fy = G.y; S.tx = tx; S.ty = ty;
       S.dur = (25 + 2.4 * a) / 1000;
-      stats.saccades.push({ amp: a, dur: S.dur * 1000 });
+      stats.saccades.push({ amp: a, dur: S.dur * 1000 }); if (stats.saccades.length > 4000) stats.saccades.splice(0, 2000);
       // head coupling for large shifts
       if (a >= 10) {
         const share = 0.3 + 0.2 * rnd();
-        stats.headShares.push(share);
+        stats.headShares.push(share); if (stats.headShares.length > 4000) stats.headShares.splice(0, 2000);
         H.fx = H.x; H.fy = H.y;
         H.tx = H.x + (tx - G.x) * share; H.ty = H.y + (ty - G.y) * share;
         H.delay = 0.05 + 0.05 * rnd();       // eyes lead head by 50-100 ms

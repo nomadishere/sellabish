@@ -54,7 +54,7 @@
       br.depth = clamp(uni(0.45, 0.85) + br.boost, 0.3, 1);
       br.boost *= 0.35; // used up (mostly) by this breath
       br.t0 = start;
-      br.started.push(start);
+      br.started.push(start); if (br.started.length > 4000) br.started.splice(0, 2000);
     }
     newBreath(0);
     let shoulderLP = 0;
@@ -65,6 +65,7 @@
       return {
         ph: swayFreqs.map(() => uni(0, TAU)),
         amp: swayFreqs.map(() => uni(0.5, 1)),
+        fm: swayFreqs.map(() => 0),   // slow per-component frequency wander (breaks the ~72 s quasi-period)
         n1: 0, n2: 0
       };
     }
@@ -75,8 +76,11 @@
       ax.n1 += (gauss() - ax.n1) * a;
       ax.n2 += (ax.n1 - ax.n2) * a;
       let s = 0, w = 0;
+      const af = 1 - Math.exp(-TAU * 0.02 * dt);
       for (let i = 0; i < swayFreqs.length; i++) {
-        s += ax.amp[i] * Math.sin(TAU * swayFreqs[i] * t + ax.ph[i]); w += ax.amp[i];
+        ax.fm[i] += (gauss() - ax.fm[i]) * af;
+        ax.ph[i] += TAU * swayFreqs[i] * (1 + 0.3 * clamp(ax.fm[i] * 3, -1, 1)) * dt;
+        s += ax.amp[i] * Math.sin(ax.ph[i]); w += ax.amp[i];
       }
       const noise = Math.tanh(ax.n2 * 3.2); // filtered noise has small variance; scale then bound
       return clamp((0.7 * s / w + 0.3 * noise) * scale, -1, 1);

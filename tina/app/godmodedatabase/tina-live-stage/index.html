@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tina · Live Stage v3 (physics hair, eyes, emotion, idle, finish)</title>
+<title>Tina · Live Stage v3.1 (physics hair, eyes, emotion, listening, sync v2)</title>
 <style>
   :root{--pink:#ffb3d9;--gold:#d4af37;--bg:#0b0710;--ink:#f6eef6}
   *{box-sizing:border-box}
@@ -38,6 +38,8 @@
 <script src="mods/eyes.js"></script>
 <script src="mods/emotion.js"></script>
 <script src="mods/finish.js"></script>
+<script src="mods/listening.js"></script>
+<script src="mods/sync.js"></script>
 <script>
 "use strict";
 const SB = "https://cstozxwrwbaufyzbetba.supabase.co";
@@ -59,13 +61,15 @@ const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image " + src)); i.src = src; });
 const stills = {}; let hair = null;
 let ws, ac, gain, an, anBuf;
-let P = null, I = null, E = null, EM = null, lastT = 0, emoTimer = 0;   // physics, idle, eyes, emotion engines (mods/)
+let P = null, I = null, E = null, EM = null, L = null, lm = null, lastT = 0, emoTimer = 0;   // physics, idle, eyes, emotion engines (mods/)
 const NOMODS = Q.get("mods") === "0";
 let frames = [], nextT = 0, first = true, serverDone = true, speaking = false;
 let shown = null;                                   // {name, t0}
 let nextBlink = performance.now() + 2500, blinkT0 = 0;
 let env = 0, envSlow = 0;                           // how loud she is right now (0..1), fast and slow
 let vOff = 0; try { vOff = clamp(+localStorage.getItem("tina_vOff") || 0, -0.4, 0.4); } catch {}
+const syncTr = new TinaSync.Tracker(vOff); vOff = syncTr.vOff;
+let micOn = false, micLevel = 0, userQuestion = false;   // user-voice input: placeholder until the page listens to the mic
 let sync = null;                                    // series collected for the sync check
 const timeScale = +(Q.get("ts") || 1);              // test clock only
 let simNow = null;                                  // set by tests to step the clock
@@ -139,8 +143,10 @@ function draw(nowRaw) {
   if (P) {
     EM.step(dt, { env, speaking }); const emoI = EM.state().intensity || 0;
     E.step(dt, { speaking, emotionIntensity: emoI }); es = E.state();
+    if (L) L.step(dt, { userSpeaking: micOn && micLevel > 0.1, userLevel: micLevel, question: userQuestion, botSpeaking: speaking });
     I.step(dt, { env, speaking, listening: false, emotion: emoI, blinking: es.blink > 0.05 }); is = I.state();
-    P.step(dt, { headTargetX: is.swayX * 4 + es.headNudgeX * 0.6, headTargetY: -is.nod * 5 + is.shoulder * -1.5 - 4.5 * env, headTargetRot: is.tilt * 0.006 + is.swayX * 0.003 + es.headNudgeX * 0.0012, env });
+    lm = L ? L.mix(es, is) : { gazeX: es.gazeX, gazeY: es.gazeY, blink: es.blink, nod: is.nod };
+    P.step(dt, { headTargetX: is.swayX * 4 + es.headNudgeX * 0.6, headTargetY: -lm.nod * 5 + is.shoulder * -1.5 - 4.5 * env, headTargetRot: is.tilt * 0.006 + is.swayX * 0.003 + es.headNudgeX * 0.0012, env });
     const hd = P.head(); tx = hd.x; rot = hd.rot; ty = hd.y; br = 1.0035 + 0.0035 * is.breath;
   } else {
     rot = (0.0042 * Math.sin(tt * 0.5) + 0.0022 * Math.sin(tt * 1.3 + 1) + 0.006 * envSlow * Math.sin(tt * 2.1));
@@ -162,7 +168,7 @@ function draw(nowRaw) {
   drawHair(tt);
   // blinks run all the time, also while she talks
   if (P) {
-    const b = es.blink; const img = b > 0.75 ? stills.blink_closed : b > 0.25 ? stills.blink_half : null;
+    const b = lm ? lm.blink : es.blink; const img = b > 0.75 ? stills.blink_closed : b > 0.25 ? stills.blink_half : null;
     if (img) drawEyeBand(img, 1);
     E.drawFinish(ctx, EYE, 0.5);
   } else if (!shown || speaking) {
@@ -185,22 +191,14 @@ function mouthOpen(bitmap) {
   const d = mctx.getImageData(0, 0, 48, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
   s /= 48 * 24; if (mouthRef == null) mouthRef = s; return Math.abs(mouthRef - s);
 }
-function corr(a, b) { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let sa = 0, sb = 0, sab = 0; for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; sa += x * x; sb += y * y; sab += x * y; } return sa && sb ? sab / Math.sqrt(sa * sb) : 0; }
 function finishSync() {
-  if (!sync || sync.open.length < 40) { sync = null; return; }
-  const o = sync.open, a = sync.env; let best = null;
-  for (let L = -10; L <= 10; L++) {                // open[i] against env[i+L]
-    const xs = [], ys = []; for (let i = 0; i < o.length; i++) { const j = i + L; if (j >= 0 && j < a.length) { xs.push(o[i]); ys.push(a[j]); } }
-    if (xs.length < 30) continue; const c = corr(xs, ys); if (!best || c > best.c) best = { L, c };
-  }
-  sync = null; if (!best) return;
-  const ms = Math.round(best.L * 1000 / FPS);
-  // mouth best matches sound L frames later  => video leads => delay video by L frames
-  const correction = clamp(vOff + best.L / FPS, -0.4, 0.4);
-  const good = best.c > 0.35;
-  dbg("sync check: video " + (best.L >= 0 ? "ahead" : "behind") + " by " + Math.abs(ms) + " ms, match " + best.c.toFixed(2) + (good ? (Math.abs(ms) >= 40 ? " · corrected for next line" : " · in sync") : " · too quiet to judge"));
-  window.__sync = { frames: best.L, ms, c: best.c };
-  if (good && Math.abs(ms) >= 40) { vOff = correction; try { localStorage.setItem("tina_vOff", String(vOff)); } catch {} }
+  if (!sync) return;
+  const m = TinaSync.measure(sync.env, sync.open); sync = null;
+  const u = syncTr.update(m);
+  if (m.L != null) dbg("sync check: video " + (m.L >= 0 ? "ahead" : "behind") + " by " + Math.abs(Math.round(m.L * 1000 / FPS)) + " ms, conf " + m.conf.toFixed(2) + " · " + u.action + " (" + u.why + ") vOff " + Math.round(u.vOff * 1000) + " ms");
+  else dbg("sync check: skipped (" + m.reason + ") · vOff " + Math.round(u.vOff * 1000) + " ms");
+  window.__sync = { frames: m.L, ms: m.L == null ? null : Math.round(m.L * 1000 / FPS), c: m.conf, reason: m.reason, action: u.action, vOff: u.vOff };
+  if (u.vOff !== vOff) { vOff = u.vOff; try { localStorage.setItem("tina_vOff", String(vOff)); } catch {} }
 }
 
 // ---------- playing one packet: sound plus its frames ----------
@@ -300,7 +298,7 @@ async function main() {
     row.append(b);
   });
   if (!NOMODS && window.Physics && window.Idle && window.Eyes && window.Emotion) {
-    try { P = Physics.create({ fps: FPS }); I = Idle.create({ seed: 7 }); E = Eyes.create({ seed: 11 }); EM = Emotion.create(man, { seed: 5 }); window.__mods = true; }
+    try { P = Physics.create({ fps: FPS }); I = Idle.create({ seed: 7 }); E = Eyes.create({ seed: 11 }); EM = Emotion.create(man, { seed: 5 }); L = Listening.create({ seed: 3, emotion: EM }); window.__mods = true; }
     catch (e) { P = I = E = EM = null; dbg("motion engines failed: " + e.message); }
   }
   requestAnimationFrame(draw);

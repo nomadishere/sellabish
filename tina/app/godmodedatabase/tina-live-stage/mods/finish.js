@@ -243,9 +243,10 @@
       return face;
     };
     f.masks = function () { return masks; };
+    f.plate = function () { return plate; }; /* finish-fast patch */
     return f;
   }
 
-  var Finish = { create: create, seamMask: seamMask, toLab: toLab, labStats: labStats, FACE: FACE, MOUTH: MOUTH };
+  var Finish = { create: create, seamMask: seamMask, toLab: toLab, fromLab: fromLab, labStats: labStats, FACE: FACE, MOUTH: MOUTH };
   if (typeof module !== 'undefined' && module.exports) module.exports = Finish; else root.Finish = Finish;
 })(typeof self !== 'undefined' ? self : this);

@@ -129,7 +129,7 @@
       }
       if (!idle.mix && emoQuiet && t >= idle.nextAt) {
         const c = chooseIdle(speaking);
-        if (c) { idle.mix = c; idle.until = t + Math.max(.8, .8 - Math.log(1 - rand()) * 1.2); idleLog.push({ t, name: c.name, speaking }); }
+        if (c) { idle.mix = c; idle.until = t + Math.max(.8, .8 - Math.log(1 - rand()) * 1.2); idleLog.push({ t, name: c.name, speaking }); if (idleLog.length > 4000) idleLog.splice(0, 2000); }
         else idle.nextAt = t + 2;
       }
       const iGoal = {}; names.forEach(n => { iGoal[n] = 0; });
